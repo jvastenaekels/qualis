@@ -6,7 +6,7 @@
  */
 
 export interface BodyUploadAudioApiAudioUploadPost {
-    file: Blob;
+    file: Blob | File;
     session_token: string;
     question_key: string;
     duration_seconds?: number | null;

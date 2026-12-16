@@ -233,7 +233,7 @@ export function FactorCanvas({
     );
 }
 
-type TFn = (key: string, fallback: string, opts?: Record<string, unknown>) => string;
+type TFn = ReturnType<typeof useTranslation>['t'];
 
 function formatQuote(t: TFn, comment: ParticipantCardComment, participantLabel: string): string {
     const stmtFull = comment.statement_text ?? '';

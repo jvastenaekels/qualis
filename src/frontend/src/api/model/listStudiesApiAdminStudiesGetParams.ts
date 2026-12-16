@@ -11,8 +11,6 @@ export type ListStudiesApiAdminStudiesGetParams = {
      * @maximum 100
      */
     limit?: number;
-    /**
-     * @minimum 0
-     */
+    /** @minimum 0 */
     offset?: number;
 };

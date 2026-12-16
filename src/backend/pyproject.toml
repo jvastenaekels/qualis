@@ -36,7 +36,9 @@ dependencies = [
     "requests>=2.33.0",       # CVE-2026-25645 floor (Wave 1 F-02-003)
     "mako>=1.3.12",           # CVE-2026-44307 floor
     "urllib3>=2.8.0",         # CVE-2026-97687 / CVE-2026-97688 / CVE-2026-97689 floor
-    "orjson>=3.11.9",
+    # 3.12 and 3.13 add a heap buffer overflow in dumps() (CVE-2026-111186), and every
+    # JSON response goes through it. No fixed release yet: lift the cap when one ships.
+    "orjson>=3.11.9,<3.12",
 ]
 
 [dependency-groups]

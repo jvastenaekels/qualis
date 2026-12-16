@@ -7,16 +7,10 @@
 
 export type GetStudyApiStudySlugGetParams = {
     lang?: string | null;
-    /**
-     * Participant session token for deterministic randomization
-     */
+    /** Participant session token for deterministic randomization */
     session_token?: string | null;
-    /**
-     * Recruitment link token
-     */
+    /** Recruitment link token */
     link_token?: string | null;
-    /**
-     * Study access password
-     */
+    /** Study access password */
     password?: string | null;
 };

@@ -161,7 +161,7 @@ import type {
 import { faker } from '@faker-js/faker';
 
 import { HttpResponse, http } from 'msw';
-import type { RequestHandlerOptions } from 'msw';
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'msw';
 
 import {
     ConcourseItemStatus,
@@ -197,7 +197,12 @@ export const readUsersMeApiMeGet = (signal?: AbortSignal) => {
 };
 
 export const getReadUsersMeApiMeGetQueryKey = () => {
-    return [`/api/me`] as const;
+    const queryKey = [`/api/me`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
+        unknown
+    >;
 };
 
 export const getReadUsersMeApiMeGetQueryOptions = <
@@ -219,7 +224,7 @@ export const getReadUsersMeApiMeGetQueryOptions = <
         Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError> };
 };
 
 export type ReadUsersMeApiMeGetQueryResult = NonNullable<
@@ -227,6 +232,10 @@ export type ReadUsersMeApiMeGetQueryResult = NonNullable<
 >;
 export type ReadUsersMeApiMeGetQueryError = unknown;
 
+/**
+ * Get current active user.
+ * @summary Read Users Me
+ */
 export function useReadUsersMeApiMeGet<
     TData = Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
     TError = unknown,
@@ -245,7 +254,13 @@ export function useReadUsersMeApiMeGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError>;
+};
+/**
+ * Get current active user.
+ * @summary Read Users Me
+ */
 export function useReadUsersMeApiMeGet<
     TData = Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
     TError = unknown,
@@ -264,22 +279,13 @@ export function useReadUsersMeApiMeGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useReadUsersMeApiMeGet<
-    TData = Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
-    TError = unknown,
->(
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError>;
+};
 /**
+ * Get current active user.
  * @summary Read Users Me
  */
-
 export function useReadUsersMeApiMeGet<
     TData = Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
     TError = unknown,
@@ -290,11 +296,30 @@ export function useReadUsersMeApiMeGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError>;
+};
+/**
+ * Get current active user.
+ * @summary Read Users Me
+ */
+export function useReadUsersMeApiMeGet<
+    TData = Awaited<ReturnType<typeof readUsersMeApiMeGet>>,
+    TError = unknown,
+>(
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError>;
+} {
     const queryOptions = getReadUsersMeApiMeGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUsersMeApiMeGet>>, TError>;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -376,6 +401,24 @@ export type UpdateUserMeApiMePatchMutationError = HTTPValidationError;
 export type UpdateUserMeApiMePatchMutationVariables = { data: UserUpdate };
 
 /**
+ * Update current user profile.
+ *
+ * Email changes go through a dual-confirmation flow (F-03-011):
+ * instead of overwriting ``users.email`` directly, the requested
+ * address is parked on ``users.pending_email`` and two single-use
+ * JWTs are emailed:
+ *
+ * * a confirmation link to the **new** address (consume → swap),
+ * * a cancellation link to the **old** address (consume → clear
+ *   ``pending_email`` only).
+ *
+ * The PATCH response carries the user with ``email`` unchanged and
+ * ``pending_email`` populated; clients should surface a "check your
+ * new inbox to confirm" hint to the user. This response shape is
+ * identical whether the requested address is free, already taken
+ * by another user, or matches a pending request: the address-taken
+ * case fails at confirm time, not at PATCH time, so that PATCH
+ * callers cannot enumerate registered emails through this endpoint.
  * @summary Update User Me
  */
 export const useUpdateUserMeApiMePatch = <TError = HTTPValidationError, TContext = unknown>(
@@ -495,6 +538,15 @@ export type LoginForAccessTokenApiTokenPostMutationVariables = {
 };
 
 /**
+ * OAuth2 compatible token login, getting an access token for future requests.
+ *
+ * Validation Flow:
+ * 1. Verify username (email) and password.
+ * 2. If the user has 2FA enabled:
+ *    - Check for `x-totp-token` header.
+ *    - If missing, return a special Token response indicating `requires_2fa=True`.
+ *    - If present, verify the TOTP token.
+ * 3. If all checks pass, issue a Bearer access token.
  * @summary Login For Access Token
  */
 export const useLoginForAccessTokenApiTokenPost = <
@@ -603,6 +655,31 @@ export type RegisterUserApiRegisterPostMutationError = HTTPValidationError;
 export type RegisterUserApiRegisterPostMutationVariables = { data: UserCreate };
 
 /**
+ * Register a new user, optionally via an invitation token.
+ *
+ * Anti-enumeration (F-06-007): the response body and status code are
+ * identical whether the submitted email is fresh or already registered.
+ * A registered email triggers an out-of-band notification to the address
+ * ("you already have a Qualis account") with a password-reset link
+ * instead of leaking the duplicate via the API.
+ *
+ * The verification gate depends only on whether verification is active
+ * (EMAIL_VERIFICATION_REQUIRED=True AND SMTP configured). Invitation
+ * tokens grant project membership but never bypass the gate
+ * (spec amendment 2026-05-02).
+ *
+ * - Verification active (fresh-email path): is_active=False,
+ *   email_verified_at=NULL, verification email sent,
+ *   requires_email_verification=True. If an invitation token was
+ *   provided, the project membership is still created so access
+ *   applies as soon as verification completes.
+ * - Verification inactive (operator disabled it OR SMTP not configured):
+ *   is_active=True, email_verified_at=NOW(), requires_email_verification=False.
+ *   Membership (if any) is applied in the same transaction. This SMTP-fallback
+ *   rule keeps the app usable on deployments that cannot deliver mail.
+ * - Duplicate-email path: no row is created, no invitation is processed,
+ *   a "you already have an account" email is dispatched to the address,
+ *   and the response mirrors the fresh-email shape.
  * @summary Register User
  */
 export const useRegisterUserApiRegisterPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -687,6 +764,7 @@ export type ChangePasswordApiMePasswordPostMutationError = HTTPValidationError;
 export type ChangePasswordApiMePasswordPostMutationVariables = { data: PasswordChange };
 
 /**
+ * Change current user password.
  * @summary Change Password
  */
 export const useChangePasswordApiMePasswordPost = <
@@ -720,7 +798,12 @@ export const setupTotpApiMe2faSetupGet = (signal?: AbortSignal) => {
 };
 
 export const getSetupTotpApiMe2faSetupGetQueryKey = () => {
-    return [`/api/me/2fa/setup`] as const;
+    const queryKey = [`/api/me/2fa/setup`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
+        unknown
+    >;
 };
 
 export const getSetupTotpApiMe2faSetupGetQueryOptions = <
@@ -743,7 +826,9 @@ export const getSetupTotpApiMe2faSetupGetQueryOptions = <
         Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
+    };
 };
 
 export type SetupTotpApiMe2faSetupGetQueryResult = NonNullable<
@@ -751,6 +836,10 @@ export type SetupTotpApiMe2faSetupGetQueryResult = NonNullable<
 >;
 export type SetupTotpApiMe2faSetupGetQueryError = unknown;
 
+/**
+ * Start 2FA setup by generating a secret and QR code URI.
+ * @summary Setup Totp
+ */
 export function useSetupTotpApiMe2faSetupGet<
     TData = Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
     TError = unknown,
@@ -769,7 +858,13 @@ export function useSetupTotpApiMe2faSetupGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
+};
+/**
+ * Start 2FA setup by generating a secret and QR code URI.
+ * @summary Setup Totp
+ */
 export function useSetupTotpApiMe2faSetupGet<
     TData = Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
     TError = unknown,
@@ -788,22 +883,13 @@ export function useSetupTotpApiMe2faSetupGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useSetupTotpApiMe2faSetupGet<
-    TData = Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
-    TError = unknown,
->(
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
+};
 /**
+ * Start 2FA setup by generating a secret and QR code URI.
  * @summary Setup Totp
  */
-
 export function useSetupTotpApiMe2faSetupGet<
     TData = Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
     TError = unknown,
@@ -814,11 +900,30 @@ export function useSetupTotpApiMe2faSetupGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
+};
+/**
+ * Start 2FA setup by generating a secret and QR code URI.
+ * @summary Setup Totp
+ */
+export function useSetupTotpApiMe2faSetupGet<
+    TData = Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>,
+    TError = unknown,
+>(
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
+} {
     const queryOptions = getSetupTotpApiMe2faSetupGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof setupTotpApiMe2faSetupGet>>, TError>;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -890,6 +995,10 @@ export type EnableTotpApiMe2faEnablePostMutationError = HTTPValidationError;
 export type EnableTotpApiMe2faEnablePostMutationVariables = { data: TwoFAEnableRequest };
 
 /**
+ * Enable TOTP authenticator-app 2FA.
+ *
+ * Caller must have already called /me/2fa/setup to seed the TOTP secret
+ * and must provide a valid TOTP token in payload.token.
  * @summary Enable Totp
  */
 export const useEnableTotpApiMe2faEnablePost = <TError = HTTPValidationError, TContext = unknown>(
@@ -974,6 +1083,7 @@ export type DisableTotpApiMe2faDisablePostMutationError = HTTPValidationError;
 export type DisableTotpApiMe2faDisablePostMutationVariables = { data: PasswordConfirm };
 
 /**
+ * Disable 2FA after verifying current password.
  * @summary Disable Totp
  */
 export const useDisableTotpApiMe2faDisablePost = <TError = HTTPValidationError, TContext = unknown>(
@@ -1061,6 +1171,10 @@ export type VerifyEmailApiEmailVerifyPostMutationError = HTTPValidationError;
 export type VerifyEmailApiEmailVerifyPostMutationVariables = { data: EmailTokenSubmit };
 
 /**
+ * Consume an email-verification JWT and activate the user account.
+ *
+ * Idempotent: re-verifying an already-verified account returns 200 silently.
+ * Anti-enum: a valid JWT whose email matches no user also returns 200.
  * @summary Verify Email
  */
 export const useVerifyEmailApiEmailVerifyPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -1154,6 +1268,16 @@ export type ResendVerificationApiEmailVerifyResendPostMutationError = HTTPValida
 export type ResendVerificationApiEmailVerifyResendPostMutationVariables = { data: EmailRequest };
 
 /**
+ * Resend a verification email to an unverified account.
+ *
+ * Always returns 200 (anti-enum). If the user exists and is unverified,
+ * a fresh token is emailed.
+ *
+ * Constant-time: a single ``get_password_hash`` runs unconditionally so
+ * the known and unknown arms take comparable wall-clock. Pre-fix
+ * (F-03-006) the bcrypt pad sat in the ``else`` branch only, so the
+ * known-unverified path returned ~7 ms while the unknown path took
+ * ~540 ms — a clear enumeration signal.
  * @summary Resend Verification
  */
 export const useResendVerificationApiEmailVerifyResendPost = <
@@ -1253,6 +1377,14 @@ export type PasswordResetRequestApiPasswordResetRequestPostMutationVariables = {
 };
 
 /**
+ * Request a password-reset email.
+ *
+ * Always returns 200 (anti-enum). If a user exists with the submitted
+ * email, a fresh JWT carrying a `pwa` (password_changed_at epoch) claim
+ * is emailed; otherwise a fake bcrypt call equalises latency. The
+ * `pwa` claim is the replay-defense token: confirm-time compares it
+ * to the user's current password_changed_at, so a token issued before
+ * the password was last rotated is rejected.
  * @summary Password Reset Request
  */
 export const usePasswordResetRequestApiPasswordResetRequestPost = <
@@ -1349,6 +1481,11 @@ export type PasswordResetConfirmApiPasswordResetConfirmPostMutationVariables = {
 };
 
 /**
+ * Consume a password-reset JWT, rotate the password, kill in-flight OTPs.
+ *
+ * Returns 400 (not 200 anti-enum) on token/user/pwa failure: the token
+ * itself is the secret, and an attacker cannot guess valid ones, so a
+ * specific status here does not enable enumeration.
  * @summary Password Reset Confirm
  */
 export const usePasswordResetConfirmApiPasswordResetConfirmPost = <
@@ -1461,6 +1598,27 @@ export type EmailChangeConfirmApiEmailChangeConfirmPostMutationVariables = {
 };
 
 /**
+ * Confirm an email-change request (F-03-011).
+ *
+ * Consume an ``email_change_confirm`` JWT and swap
+ * ``users.email <- users.pending_email``. Single-use semantics
+ * are enforced two ways:
+ *
+ * 1. The token's ``new_email`` claim must equal the user's current
+ *    ``pending_email``. A second PATCH /me overwrites
+ *    ``pending_email`` with a new value, so the prior confirm
+ *    token now fails this check.
+ * 2. The swap clears ``pending_email``, so a re-played token
+ *    finds nothing to swap and returns 400.
+ *
+ * Returns 400 (not 200 anti-enum) on token / user / pending
+ * mismatch: the token itself is the secret, an attacker cannot
+ * guess valid ones, so a specific status here does not enable
+ * enumeration. Returns 409 when the new email is taken — the
+ * swap would violate the unique constraint on ``users.email``.
+ * Note: ``password_changed_at`` is **not** bumped — an email
+ * change is not a credential rotation, so existing access tokens
+ * remain valid.
  * @summary Email Change Confirm
  */
 export const useEmailChangeConfirmApiEmailChangeConfirmPost = <
@@ -1560,6 +1718,16 @@ export type EmailChangeCancelApiEmailChangeCancelPostMutationError = HTTPValidat
 export type EmailChangeCancelApiEmailChangeCancelPostMutationVariables = { data: EmailTokenSubmit };
 
 /**
+ * Cancel an in-flight email-change request (F-03-011).
+ *
+ * Consume an ``email_change_cancel`` JWT and clear
+ * ``users.pending_email`` without touching ``users.email``. No
+ * other side-effect: the cancellation link is a safety valve for
+ * the legitimate account owner, not a security boundary.
+ *
+ * Idempotent: a cancellation token whose user has no pending
+ * change still returns 200 — the desired end-state (no pending
+ * request) is already reached.
  * @summary Email Change Cancel
  */
 export const useEmailChangeCancelApiEmailChangeCancelPost = <
@@ -1659,6 +1827,16 @@ export type TwofaDisableRequestApi2faDisableRequestPostMutationError = HTTPValid
 export type TwofaDisableRequestApi2faDisableRequestPostMutationVariables = { data: EmailRequest };
 
 /**
+ * Self-serve 2FA disable — request the link.
+ *
+ * Anti-enum: returns 200 regardless of whether the user exists or has
+ * 2FA enabled.
+ *
+ * Constant-time: a single ``get_password_hash`` runs unconditionally
+ * on every call so the known and unknown arms take comparable
+ * wall-clock. Pre-fix (F-03-007) the pad was only on the no-op
+ * branch, so a known-with-2FA email returned ~5 ms while an unknown
+ * email took ~600 ms — leaking which addresses had 2FA enabled.
  * @summary Twofa Disable Request
  */
 export const useTwofaDisableRequestApi2faDisableRequestPost = <
@@ -1760,6 +1938,16 @@ export type TwofaDisableConfirmApi2faDisableConfirmPostMutationVariables = {
 };
 
 /**
+ * Self-serve 2FA disable — confirm via single-use JWT.
+ *
+ * Single-use enforced via the consumed_email_tokens table (jti PK).
+ * The mark_jti_consumed call is atomic — concurrent attempts on the
+ * same token: exactly one inserts, the other hits a PK collision and
+ * we map it to 409.
+ *
+ * The jti is consumed BEFORE the user lookup so that an attacker who
+ * somehow obtained a token cannot probe for valid email addresses by
+ * replaying it; whether or not the user exists, the token is burned.
  * @summary Twofa Disable Confirm
  */
 export const useTwofaDisableConfirmApi2faDisableConfirmPost = <
@@ -1849,6 +2037,9 @@ export type CreateStudyApiAdminStudiesPostMutationError = HTTPValidationError;
 export type CreateStudyApiAdminStudiesPostMutationVariables = { data: StudyCreate };
 
 /**
+ * Create a new study in the active project.
+ *
+ * Requires Owner or Researcher project role.
  * @summary Create Study
  */
 export const useCreateStudyApiAdminStudiesPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -1889,7 +2080,12 @@ export const listStudiesApiAdminStudiesGet = (
 export const getListStudiesApiAdminStudiesGetQueryKey = (
     params?: ListStudiesApiAdminStudiesGetParams
 ) => {
-    return [`/api/admin/studies`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/studies`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListStudiesApiAdminStudiesGetQueryOptions = <
@@ -1919,7 +2115,13 @@ export const getListStudiesApiAdminStudiesGetQueryOptions = <
         Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListStudiesApiAdminStudiesGetQueryResult = NonNullable<
@@ -1927,6 +2129,10 @@ export type ListStudiesApiAdminStudiesGetQueryResult = NonNullable<
 >;
 export type ListStudiesApiAdminStudiesGetQueryError = HTTPValidationError;
 
+/**
+ * List studies in the active project with pagination.
+ * @summary List Studies
+ */
 export function useListStudiesApiAdminStudiesGet<
     TData = Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
     TError = HTTPValidationError,
@@ -1950,7 +2156,13 @@ export function useListStudiesApiAdminStudiesGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>, TError>;
+};
+/**
+ * List studies in the active project with pagination.
+ * @summary List Studies
+ */
 export function useListStudiesApiAdminStudiesGet<
     TData = Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
     TError = HTTPValidationError,
@@ -1974,27 +2186,13 @@ export function useListStudiesApiAdminStudiesGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListStudiesApiAdminStudiesGet<
-    TData = Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
-    TError = HTTPValidationError,
->(
-    params?: ListStudiesApiAdminStudiesGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>, TError>;
+};
 /**
+ * List studies in the active project with pagination.
  * @summary List Studies
  */
-
 export function useListStudiesApiAdminStudiesGet<
     TData = Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
     TError = HTTPValidationError,
@@ -2010,11 +2208,39 @@ export function useListStudiesApiAdminStudiesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>, TError>;
+};
+/**
+ * List studies in the active project with pagination.
+ * @summary List Studies
+ */
+export function useListStudiesApiAdminStudiesGet<
+    TData = Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
+    TError = HTTPValidationError,
+>(
+    params?: ListStudiesApiAdminStudiesGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>, TError>;
+} {
     const queryOptions = getListStudiesApiAdminStudiesGetQueryOptions(params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudiesApiAdminStudiesGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -2045,7 +2271,12 @@ export const listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet = (signal
 };
 
 export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryKey = () => {
-    return [`/api/admin/studies/across-projects`] as const;
+    const queryKey = [`/api/admin/studies/across-projects`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+        unknown
+    >;
 };
 
 export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryOptions = <
@@ -2074,7 +2305,13 @@ export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryOp
         Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryResult = NonNullable<
@@ -2082,6 +2319,22 @@ export type ListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryResult
 >;
 export type ListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryError = unknown;
 
+/**
+ * Every study in the projects the current user belongs to.
+ *
+ * The Researcher Hub lists projects together with their studies before any
+ * single project is selected, so it cannot use the list endpoint above — that
+ * one is scoped to one project via the X-Project-ID header and 400s without
+ * it. This returns all studies the user can reach, each carrying project_id so
+ * the client can group them by project.
+ *
+ * Access mirrors the projects list: membership-based, not superuser-wide, so a
+ * superuser sees only the projects they actually belong to. Loading options
+ * match the per-project list (participant_count is a column_property computed
+ * in the query; statements/recruitment_links are never serialised by
+ * StudyListRead, so they are lazyloaded to keep them off the query).
+ * @summary List Studies Across Projects
+ */
 export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
     TData = Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
     TError = unknown,
@@ -2110,7 +2363,29 @@ export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+        TError
+    >;
+};
+/**
+ * Every study in the projects the current user belongs to.
+ *
+ * The Researcher Hub lists projects together with their studies before any
+ * single project is selected, so it cannot use the list endpoint above — that
+ * one is scoped to one project via the X-Project-ID header and 400s without
+ * it. This returns all studies the user can reach, each carrying project_id so
+ * the client can group them by project.
+ *
+ * Access mirrors the projects list: membership-based, not superuser-wide, so a
+ * superuser sees only the projects they actually belong to. Loading options
+ * match the per-project list (participant_count is a column_property computed
+ * in the query; statements/recruitment_links are never serialised by
+ * StudyListRead, so they are lazyloaded to keep them off the query).
+ * @summary List Studies Across Projects
+ */
 export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
     TData = Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
     TError = unknown,
@@ -2139,28 +2414,29 @@ export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
-    TData = Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
-    TError = unknown,
->(
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+        TError
+    >;
+};
 /**
+ * Every study in the projects the current user belongs to.
+ *
+ * The Researcher Hub lists projects together with their studies before any
+ * single project is selected, so it cannot use the list endpoint above — that
+ * one is scoped to one project via the X-Project-ID header and 400s without
+ * it. This returns all studies the user can reach, each carrying project_id so
+ * the client can group them by project.
+ *
+ * Access mirrors the projects list: membership-based, not superuser-wide, so a
+ * superuser sees only the projects they actually belong to. Loading options
+ * match the per-project list (participant_count is a column_property computed
+ * in the query; statements/recruitment_links are never serialised by
+ * StudyListRead, so they are lazyloaded to keep them off the query).
  * @summary List Studies Across Projects
  */
-
 export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
     TData = Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
     TError = unknown,
@@ -2177,12 +2453,61 @@ export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+        TError
+    >;
+};
+/**
+ * Every study in the projects the current user belongs to.
+ *
+ * The Researcher Hub lists projects together with their studies before any
+ * single project is selected, so it cannot use the list endpoint above — that
+ * one is scoped to one project via the X-Project-ID header and 400s without
+ * it. This returns all studies the user can reach, each carrying project_id so
+ * the client can group them by project.
+ *
+ * Access mirrors the projects list: membership-based, not superuser-wide, so a
+ * superuser sees only the projects they actually belong to. Loading options
+ * match the per-project list (participant_count is a column_property computed
+ * in the query; statements/recruitment_links are never serialised by
+ * StudyListRead, so they are lazyloaded to keep them off the query).
+ * @summary List Studies Across Projects
+ */
+export function useListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet<
+    TData = Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+    TError = unknown,
+>(
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+        TError
+    >;
+} {
     const queryOptions =
         getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -2197,7 +2522,12 @@ export const getStudyApiAdminStudiesSlugGet = (slug: string, signal?: AbortSigna
 };
 
 export const getGetStudyApiAdminStudiesSlugGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}`] as const;
+    const queryKey = [`/api/admin/studies/${slug}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyApiAdminStudiesSlugGetQueryOptions = <
@@ -2232,7 +2562,13 @@ export const getGetStudyApiAdminStudiesSlugGetQueryOptions = <
         Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyApiAdminStudiesSlugGetQueryResult = NonNullable<
@@ -2240,6 +2576,10 @@ export type GetStudyApiAdminStudiesSlugGetQueryResult = NonNullable<
 >;
 export type GetStudyApiAdminStudiesSlugGetQueryError = HTTPValidationError;
 
+/**
+ * Get study details.
+ * @summary Get Study
+ */
 export function useGetStudyApiAdminStudiesSlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
     TError = HTTPValidationError,
@@ -2263,7 +2603,13 @@ export function useGetStudyApiAdminStudiesSlugGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>, TError>;
+};
+/**
+ * Get study details.
+ * @summary Get Study
+ */
 export function useGetStudyApiAdminStudiesSlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
     TError = HTTPValidationError,
@@ -2287,27 +2633,13 @@ export function useGetStudyApiAdminStudiesSlugGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetStudyApiAdminStudiesSlugGet<
-    TData = Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>, TError>;
+};
 /**
+ * Get study details.
  * @summary Get Study
  */
-
 export function useGetStudyApiAdminStudiesSlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
     TError = HTTPValidationError,
@@ -2323,11 +2655,39 @@ export function useGetStudyApiAdminStudiesSlugGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>, TError>;
+};
+/**
+ * Get study details.
+ * @summary Get Study
+ */
+export function useGetStudyApiAdminStudiesSlugGet<
+    TData = Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>, TError>;
+} {
     const queryOptions = getGetStudyApiAdminStudiesSlugGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyApiAdminStudiesSlugGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -2400,6 +2760,7 @@ export type UpdateStudyApiAdminStudiesSlugPatchMutationVariables = {
 };
 
 /**
+ * Update study configuration (draft only).
  * @summary Update Study
  */
 export const useUpdateStudyApiAdminStudiesSlugPatch = <
@@ -2478,6 +2839,7 @@ export type DeleteStudyApiAdminStudiesSlugDeleteMutationError = HTTPValidationEr
 export type DeleteStudyApiAdminStudiesSlugDeleteMutationVariables = { slug: string };
 
 /**
+ * Delete a study: superuser, project owner, and the study archived.
  * @summary Delete Study
  */
 export const useDeleteStudyApiAdminStudiesSlugDelete = <
@@ -2566,6 +2928,7 @@ export type ValidateStudyApiAdminStudiesSlugValidatePostMutationError = HTTPVali
 export type ValidateStudyApiAdminStudiesSlugValidatePostMutationVariables = { slug: string };
 
 /**
+ * Check if study is ready for activation.
  * @summary Validate Study
  */
 export const useValidateStudyApiAdminStudiesSlugValidatePost = <
@@ -2659,6 +3022,7 @@ export type ChangeStudyStateApiAdminStudiesSlugStatePostMutationVariables = {
 };
 
 /**
+ * Change study state (Draft <-> Active <-> Closed <-> Archived).
  * @summary Change Study State
  */
 export const useChangeStudyStateApiAdminStudiesSlugStatePost = <
@@ -2747,6 +3111,7 @@ export type ResetStudyParticipantsApiAdminStudiesSlugResetPostMutationError = HT
 export type ResetStudyParticipantsApiAdminStudiesSlugResetPostMutationVariables = { slug: string };
 
 /**
+ * Delete all participants for the study (Owner only).
  * @summary Reset Study Participants
  */
 export const useResetStudyParticipantsApiAdminStudiesSlugResetPost = <
@@ -2843,6 +3208,7 @@ export type ImportFromConcourseApiAdminStudiesSlugImportConcoursePostMutationVar
 };
 
 /**
+ * Import concourse items into a study as statements (copies, no reference).
  * @summary Import From Concourse
  */
 export const useImportFromConcourseApiAdminStudiesSlugImportConcoursePost = <
@@ -2888,7 +3254,12 @@ export const checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet = (
 export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryKey = (
     slug: string
 ) => {
-    return [`/api/admin/studies/${slug}/stale-statements`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/stale-statements`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryOptions = <
@@ -2927,7 +3298,13 @@ export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryOp
         Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+            TError
+        >;
+    };
 };
 
 export type CheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryResult = NonNullable<
@@ -2936,6 +3313,10 @@ export type CheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryResult
 export type CheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryError =
     HTTPValidationError;
 
+/**
+ * Check which imported statements have stale concourse sources.
+ * @summary Check Stale Statements
+ */
 export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
     TData = Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
     TError = HTTPValidationError,
@@ -2965,7 +3346,17 @@ export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+        TError
+    >;
+};
+/**
+ * Check which imported statements have stale concourse sources.
+ * @summary Check Stale Statements
+ */
 export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
     TData = Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
     TError = HTTPValidationError,
@@ -2995,29 +3386,17 @@ export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
-    TData = Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+        TError
+    >;
+};
 /**
+ * Check which imported statements have stale concourse sources.
  * @summary Check Stale Statements
  */
-
 export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
     TData = Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
     TError = HTTPValidationError,
@@ -3035,14 +3414,52 @@ export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+        TError
+    >;
+};
+/**
+ * Check which imported statements have stale concourse sources.
+ * @summary Check Stale Statements
+ */
+export function useCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGet<
+    TData = Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof checkStaleStatementsApiAdminStudiesSlugStaleStatementsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -3131,6 +3548,7 @@ export type SyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatementI
     { slug: string; statementId: number };
 
 /**
+ * Sync a single statement's text from its concourse source.
  * @summary Sync Statement From Concourse
  */
 export const useSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatementIdPost = <
@@ -3230,6 +3648,7 @@ export type SyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostMutationVar
 };
 
 /**
+ * Sync all stale statements from their concourse sources.
  * @summary Sync All Stale Statements
  */
 export const useSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePost = <
@@ -3278,7 +3697,15 @@ export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryKey 
     slug: string,
     params?: ListStudyParticipantsApiAdminStudiesSlugParticipantsGetParams
 ) => {
-    return [`/api/admin/studies/${slug}/participants`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${slug}/participants`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryOptions = <
@@ -3317,7 +3744,13 @@ export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryOpti
         Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryResult = NonNullable<
@@ -3325,6 +3758,10 @@ export type ListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryResult =
 >;
 export type ListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryError = HTTPValidationError;
 
+/**
+ * List participants for a specific study with pagination.
+ * @summary List Study Participants
+ */
 export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
     TData = Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
     TError = HTTPValidationError,
@@ -3353,7 +3790,17 @@ export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+        TError
+    >;
+};
+/**
+ * List participants for a specific study with pagination.
+ * @summary List Study Participants
+ */
 export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
     TData = Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
     TError = HTTPValidationError,
@@ -3382,28 +3829,17 @@ export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
-    TData = Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params?: ListStudyParticipantsApiAdminStudiesSlugParticipantsGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+        TError
+    >;
+};
 /**
+ * List participants for a specific study with pagination.
  * @summary List Study Participants
  */
-
 export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
     TData = Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
     TError = HTTPValidationError,
@@ -3420,7 +3856,40 @@ export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+        TError
+    >;
+};
+/**
+ * List participants for a specific study with pagination.
+ * @summary List Study Participants
+ */
+export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
+    TData = Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params?: ListStudyParticipantsApiAdminStudiesSlugParticipantsGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListStudyParticipantsApiAdminStudiesSlugParticipantsGetQueryOptions(
         slug,
         params,
@@ -3428,7 +3897,11 @@ export function useListStudyParticipantsApiAdminStudiesSlugParticipantsGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudyParticipantsApiAdminStudiesSlugParticipantsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -3498,6 +3971,7 @@ export type ClearAllParticipantsApiAdminStudiesSlugParticipantsDeleteMutationVar
 };
 
 /**
+ * Delete ALL participants for this study. Only allowed in DRAFT state.
  * @summary Clear All Participants
  */
 export const useClearAllParticipantsApiAdminStudiesSlugParticipantsDelete = <
@@ -3543,7 +4017,12 @@ export const getParticipantApiAdminStudiesParticipantsParticipantIdGet = (
 export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryKey = (
     participantId: number
 ) => {
-    return [`/api/admin/studies/participants/${participantId}`] as const;
+    const queryKey = [`/api/admin/studies/participants/${participantId}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryOptions = <
@@ -3583,7 +4062,13 @@ export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryOp
         Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryResult = NonNullable<
@@ -3592,6 +4077,10 @@ export type GetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryResult
 export type GetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryError =
     HTTPValidationError;
 
+/**
+ * Get detailed participant info including responses.
+ * @summary Get Participant
+ */
 export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
     TData = Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
     TError = HTTPValidationError,
@@ -3621,7 +4110,17 @@ export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+        TError
+    >;
+};
+/**
+ * Get detailed participant info including responses.
+ * @summary Get Participant
+ */
 export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
     TData = Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
     TError = HTTPValidationError,
@@ -3651,29 +4150,17 @@ export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
-    TData = Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
-    TError = HTTPValidationError,
->(
-    participantId: number,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+        TError
+    >;
+};
 /**
+ * Get detailed participant info including responses.
  * @summary Get Participant
  */
-
 export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
     TData = Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
     TError = HTTPValidationError,
@@ -3691,14 +4178,52 @@ export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+        TError
+    >;
+};
+/**
+ * Get detailed participant info including responses.
+ * @summary Get Participant
+ */
+export function useGetParticipantApiAdminStudiesParticipantsParticipantIdGet<
+    TData = Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+    TError = HTTPValidationError,
+>(
+    participantId: number,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetParticipantApiAdminStudiesParticipantsParticipantIdGetQueryOptions(
         participantId,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getParticipantApiAdminStudiesParticipantsParticipantIdGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -3790,6 +4315,7 @@ export type DiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscardPat
     { participantId: number; data: ParticipantDiscardUpdate };
 
 /**
+ * Flag or unflag a participant for exclusion from stats/exports.
  * @summary Discard Participant
  */
 export const useDiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscardPatch = <
@@ -3916,6 +4442,15 @@ export type AdminEraseParticipantPersonalDataApiAdminStudiesSlugParticipantsPart
     { slug: string; participantId: number };
 
 /**
+ * Admin-mediated GDPR Art. 17 erasure of a participant's personal data.
+ *
+ * Use this endpoint when a participant has emailed the researcher to
+ * request erasure (the most common channel under GDPR practice). The
+ * participant's PII is removed; their Q-sort entries are preserved as
+ * anonymous research data.
+ *
+ * For participant-initiated self-erasure (using their session token),
+ * see DELETE /api/study/{slug}/personal-data instead.
  * @summary Admin Erase Participant Personal Data
  */
 export const useAdminEraseParticipantPersonalDataApiAdminStudiesSlugParticipantsParticipantIdPersonalDataDelete =
@@ -3964,7 +4499,12 @@ export const getStudyStatsApiAdminStudiesSlugStatsGet = (slug: string, signal?: 
 };
 
 export const getGetStudyStatsApiAdminStudiesSlugStatsGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/stats`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/stats`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyStatsApiAdminStudiesSlugStatsGetQueryOptions = <
@@ -4000,7 +4540,13 @@ export const getGetStudyStatsApiAdminStudiesSlugStatsGetQueryOptions = <
         Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyStatsApiAdminStudiesSlugStatsGetQueryResult = NonNullable<
@@ -4008,6 +4554,10 @@ export type GetStudyStatsApiAdminStudiesSlugStatsGetQueryResult = NonNullable<
 >;
 export type GetStudyStatsApiAdminStudiesSlugStatsGetQueryError = HTTPValidationError;
 
+/**
+ * Get aggregated study statistics.
+ * @summary Get Study Stats
+ */
 export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
     TData = Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
     TError = HTTPValidationError,
@@ -4031,7 +4581,17 @@ export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+        TError
+    >;
+};
+/**
+ * Get aggregated study statistics.
+ * @summary Get Study Stats
+ */
 export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
     TData = Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
     TError = HTTPValidationError,
@@ -4055,27 +4615,17 @@ export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
-    TData = Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+        TError
+    >;
+};
 /**
+ * Get aggregated study statistics.
  * @summary Get Study Stats
  */
-
 export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
     TData = Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
     TError = HTTPValidationError,
@@ -4091,11 +4641,47 @@ export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+        TError
+    >;
+};
+/**
+ * Get aggregated study statistics.
+ * @summary Get Study Stats
+ */
+export function useGetStudyStatsApiAdminStudiesSlugStatsGet<
+    TData = Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetStudyStatsApiAdminStudiesSlugStatsGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyStatsApiAdminStudiesSlugStatsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -4118,7 +4704,12 @@ export const exportStudyConfigApiAdminStudiesSlugExportConfigGet = (
 };
 
 export const getExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/export/config`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/export/config`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryOptions = <
@@ -4155,7 +4746,13 @@ export const getExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryOptions 
         Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryResult = NonNullable<
@@ -4163,6 +4760,11 @@ export type ExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryResult = Non
 >;
 export type ExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryError = HTTPValidationError;
 
+/**
+ * Export study configuration without participant data.
+ * Returns clean JSON suitable for import.
+ * @summary Export Study Config
+ */
 export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
     TData = Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
     TError = HTTPValidationError,
@@ -4186,7 +4788,18 @@ export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+        TError
+    >;
+};
+/**
+ * Export study configuration without participant data.
+ * Returns clean JSON suitable for import.
+ * @summary Export Study Config
+ */
 export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
     TData = Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
     TError = HTTPValidationError,
@@ -4210,27 +4823,18 @@ export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
-    TData = Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+        TError
+    >;
+};
 /**
+ * Export study configuration without participant data.
+ * Returns clean JSON suitable for import.
  * @summary Export Study Config
  */
-
 export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
     TData = Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
     TError = HTTPValidationError,
@@ -4246,14 +4850,51 @@ export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+        TError
+    >;
+};
+/**
+ * Export study configuration without participant data.
+ * Returns clean JSON suitable for import.
+ * @summary Export Study Config
+ */
+export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
+    TData = Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportStudyConfigApiAdminStudiesSlugExportConfigGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportStudyConfigApiAdminStudiesSlugExportConfigGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -4329,6 +4970,11 @@ export type ValidateStudyImportApiAdminStudiesValidateImportPostMutationVariable
 };
 
 /**
+ * Validate an imported study payload without creating the study.
+ *
+ * Each section is checked by a dedicated `_check_*` helper that returns
+ * its own error / warning lists; this orchestrator aggregates them and
+ * builds the summary.
  * @summary Validate Study Import
  */
 export const useValidateStudyImportApiAdminStudiesValidateImportPost = <
@@ -4422,6 +5068,8 @@ export type ImportStudyConfigApiAdminStudiesImportPostMutationVariables = {
 };
 
 /**
+ * Import study configuration from exported JSON.
+ * Creates a new study in draft state.
  * @summary Import Study Config
  */
 export const useImportStudyConfigApiAdminStudiesImportPost = <
@@ -4468,7 +5116,12 @@ export const getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet = (
 };
 
 export const getGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/storage-usage`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/storage-usage`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryOptions = <
@@ -4505,7 +5158,13 @@ export const getGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryOptio
         Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryResult = NonNullable<
@@ -4513,6 +5172,13 @@ export type GetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryResult = 
 >;
 export type GetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryError = HTTPValidationError;
 
+/**
+ * Get audio storage usage statistics for a study.
+ *
+ * Returns:
+ *     Dictionary with total_bytes, total_mb, file_count, quota_mb, quota_bytes, usage_percent
+ * @summary Get Study Storage Usage
+ */
 export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
     TData = Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
     TError = HTTPValidationError,
@@ -4540,7 +5206,20 @@ export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+        TError
+    >;
+};
+/**
+ * Get audio storage usage statistics for a study.
+ *
+ * Returns:
+ *     Dictionary with total_bytes, total_mb, file_count, quota_mb, quota_bytes, usage_percent
+ * @summary Get Study Storage Usage
+ */
 export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
     TData = Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
     TError = HTTPValidationError,
@@ -4568,27 +5247,20 @@ export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
-    TData = Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+        TError
+    >;
+};
 /**
+ * Get audio storage usage statistics for a study.
+ *
+ * Returns:
+ *     Dictionary with total_bytes, total_mb, file_count, quota_mb, quota_bytes, usage_percent
  * @summary Get Study Storage Usage
  */
-
 export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
     TData = Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
     TError = HTTPValidationError,
@@ -4604,14 +5276,53 @@ export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+        TError
+    >;
+};
+/**
+ * Get audio storage usage statistics for a study.
+ *
+ * Returns:
+ *     Dictionary with total_bytes, total_mb, file_count, quota_mb, quota_bytes, usage_percent
+ * @summary Get Study Storage Usage
+ */
+export function useGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGet<
+    TData = Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyStorageUsageApiAdminStudiesSlugStorageUsageGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -4635,7 +5346,12 @@ export const getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet = (
 export const getGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryKey = (
     slug: string
 ) => {
-    return [`/api/admin/studies/${slug}/analysis/eigenvalues`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/analysis/eigenvalues`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryOptions = <
@@ -4672,7 +5388,13 @@ export const getGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryOpti
         Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryResult = NonNullable<
@@ -4680,6 +5402,10 @@ export type GetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryResult =
 >;
 export type GetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryError = HTTPValidationError;
 
+/**
+ * Compute eigenvalues for the scree plot (before running full analysis).
+ * @summary Get Eigenvalues
+ */
 export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
     TData = Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
     TError = HTTPValidationError,
@@ -4707,7 +5433,17 @@ export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+        TError
+    >;
+};
+/**
+ * Compute eigenvalues for the scree plot (before running full analysis).
+ * @summary Get Eigenvalues
+ */
 export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
     TData = Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
     TError = HTTPValidationError,
@@ -4735,27 +5471,17 @@ export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
-    TData = Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+        TError
+    >;
+};
 /**
+ * Compute eigenvalues for the scree plot (before running full analysis).
  * @summary Get Eigenvalues
  */
-
 export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
     TData = Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
     TError = HTTPValidationError,
@@ -4771,14 +5497,50 @@ export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+        TError
+    >;
+};
+/**
+ * Compute eigenvalues for the scree plot (before running full analysis).
+ * @summary Get Eigenvalues
+ */
+export function useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet<
+    TData = Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -4856,6 +5618,12 @@ export type RunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostMutationVariables
 };
 
 /**
+ * Run a complete Q-method factor analysis and persist it as an AnalysisRun.
+ *
+ * Every successful run is saved to `analysis_runs` for audit-trail purposes
+ * (critical Q-methodology transparency requirement). The returned payload
+ * is unchanged for backward compatibility; the persisted run is retrievable
+ * via the list / get endpoints below.
  * @summary Run Factor Analysis
  */
 export const useRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPost = <
@@ -4957,6 +5725,12 @@ export type PreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePostMutationVaria
 };
 
 /**
+ * Compute summaries for a range of n_factors values without persisting.
+ *
+ * Gated to PCA + varimax (or no rotation): centroid extraction (Brown 1980)
+ * and judgmental rotation are path-dependent, so previewing them would
+ * silently mislead. Bootstrap is excluded — it is not a retention criterion
+ * and would dominate the cost budget.
  * @summary Preview Range
  */
 export const usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost = <
@@ -5000,7 +5774,12 @@ export const listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet = (
 };
 
 export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/analysis/runs`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/analysis/runs`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryOptions = <
@@ -5037,7 +5816,13 @@ export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryOptions =
         Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryResult = NonNullable<
@@ -5045,6 +5830,10 @@ export type ListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryResult = NonN
 >;
 export type ListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryError = HTTPValidationError;
 
+/**
+ * List all persisted analysis runs for this study, newest first.
+ * @summary List Analysis Runs
+ */
 export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
     TData = Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
     TError = HTTPValidationError,
@@ -5068,7 +5857,17 @@ export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+        TError
+    >;
+};
+/**
+ * List all persisted analysis runs for this study, newest first.
+ * @summary List Analysis Runs
+ */
 export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
     TData = Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
     TError = HTTPValidationError,
@@ -5092,27 +5891,17 @@ export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
-    TData = Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+        TError
+    >;
+};
 /**
+ * List all persisted analysis runs for this study, newest first.
  * @summary List Analysis Runs
  */
-
 export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
     TData = Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
     TError = HTTPValidationError,
@@ -5128,14 +5917,50 @@ export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+        TError
+    >;
+};
+/**
+ * List all persisted analysis runs for this study, newest first.
+ * @summary List Analysis Runs
+ */
+export function useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet<
+    TData = Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -5161,7 +5986,12 @@ export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryKey = 
     slug: string,
     runId: number
 ) => {
-    return [`/api/admin/studies/${slug}/analysis/runs/${runId}`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/analysis/runs/${runId}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryOptions = <
@@ -5199,7 +6029,13 @@ export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryOption
         Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryResult = NonNullable<
@@ -5207,6 +6043,10 @@ export type GetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryResult = N
 >;
 export type GetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryError = HTTPValidationError;
 
+/**
+ * Retrieve a single persisted run including its full result payload.
+ * @summary Get Analysis Run
+ */
 export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
     TData = Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
     TError = HTTPValidationError,
@@ -5235,7 +6075,17 @@ export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+        TError
+    >;
+};
+/**
+ * Retrieve a single persisted run including its full result payload.
+ * @summary Get Analysis Run
+ */
 export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
     TData = Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
     TError = HTTPValidationError,
@@ -5264,28 +6114,17 @@ export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
-    TData = Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    runId: number,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+        TError
+    >;
+};
 /**
+ * Retrieve a single persisted run including its full result payload.
  * @summary Get Analysis Run
  */
-
 export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
     TData = Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
     TError = HTTPValidationError,
@@ -5302,7 +6141,40 @@ export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+        TError
+    >;
+};
+/**
+ * Retrieve a single persisted run including its full result payload.
+ * @summary Get Analysis Run
+ */
+export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
+    TData = Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    runId: number,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryOptions(
         slug,
         runId,
@@ -5310,7 +6182,11 @@ export function useGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -5393,6 +6269,13 @@ export type UpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatchMutationVa
 };
 
 /**
+ * Update the researcher annotations on a persisted run.
+ *
+ * `notes` (run-level) and `factor_notes` (per-factor) are mutable;
+ * analytical choices and the result payload are immutable for audit-trail
+ * integrity. `factor_notes` keys must correspond to actual factors of the
+ * run (1 ≤ int(k) ≤ run.n_factors); the schema validates format and per-
+ * value length, and the route validates the upper bound against the run.
  * @summary Update Analysis Run
  */
 export const useUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatch = <
@@ -5490,6 +6373,11 @@ export type DeleteAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdDeleteMutationV
 };
 
 /**
+ * Delete a persisted run.
+ *
+ * Use sparingly: deleting a run removes evidence of an analytical choice
+ * from the audit trail. Researchers should normally annotate (via PATCH)
+ * rather than delete.
  * @summary Delete Analysis Run
  */
 export const useDeleteAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdDelete = <
@@ -5556,7 +6444,15 @@ export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQue
     slug: string,
     params?: ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetParams
 ) => {
-    return [`/api/admin/studies/${slug}/analysis/audios`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${slug}/analysis/audios`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQueryOptions = <
@@ -5599,7 +6495,15 @@ export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQue
         Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
+            >,
+            TError
+        >;
+    };
 };
 
 export type ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQueryResult = NonNullable<
@@ -5608,6 +6512,28 @@ export type ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQueryRe
 export type ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQueryError =
     HTTPValidationError;
 
+/**
+ * Fetch audio recordings (with presigned URLs) for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort audio responses linked to
+ * factor membership: the frontend looks up which participants are
+ * flagged on a factor (from the analysis result), then calls this
+ * endpoint with their participant_db_ids to render a "voices on this
+ * factor" panel. This supports the critical Q-methodology practice of
+ * grounding factor interpretation in the words of the people who
+ * define each factor (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Always returns the *current* state of audio recordings (not a
+ * snapshot). If the user reloads a historical analysis run, the
+ * audios shown are still the up-to-date ones — researchers see the
+ * voices, not a frozen view.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Audios For Participants
+ */
 export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet<
     TData = Awaited<
         ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
@@ -5644,7 +6570,35 @@ export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
+        TError
+    >;
+};
+/**
+ * Fetch audio recordings (with presigned URLs) for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort audio responses linked to
+ * factor membership: the frontend looks up which participants are
+ * flagged on a factor (from the analysis result), then calls this
+ * endpoint with their participant_db_ids to render a "voices on this
+ * factor" panel. This supports the critical Q-methodology practice of
+ * grounding factor interpretation in the words of the people who
+ * define each factor (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Always returns the *current* state of audio recordings (not a
+ * snapshot). If the user reloads a historical analysis run, the
+ * audios shown are still the up-to-date ones — researchers see the
+ * voices, not a frozen view.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Audios For Participants
+ */
 export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet<
     TData = Awaited<
         ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
@@ -5681,32 +6635,35 @@ export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet<
-    TData = Awaited<
-        ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params: ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
+        TError
+    >;
+};
 /**
+ * Fetch audio recordings (with presigned URLs) for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort audio responses linked to
+ * factor membership: the frontend looks up which participants are
+ * flagged on a factor (from the analysis result), then calls this
+ * endpoint with their participant_db_ids to render a "voices on this
+ * factor" panel. This supports the critical Q-methodology practice of
+ * grounding factor interpretation in the words of the people who
+ * define each factor (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Always returns the *current* state of audio recordings (not a
+ * snapshot). If the user reloads a historical analysis run, the
+ * audios shown are still the up-to-date ones — researchers see the
+ * voices, not a frozen view.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
  * @summary List Audios For Participants
  */
-
 export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet<
     TData = Awaited<
         ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
@@ -5727,7 +6684,62 @@ export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
+        TError
+    >;
+};
+/**
+ * Fetch audio recordings (with presigned URLs) for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort audio responses linked to
+ * factor membership: the frontend looks up which participants are
+ * flagged on a factor (from the analysis result), then calls this
+ * endpoint with their participant_db_ids to render a "voices on this
+ * factor" panel. This supports the critical Q-methodology practice of
+ * grounding factor interpretation in the words of the people who
+ * define each factor (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Always returns the *current* state of audio recordings (not a
+ * snapshot). If the user reloads a historical analysis run, the
+ * audios shown are still the up-to-date ones — researchers see the
+ * voices, not a frozen view.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Audios For Participants
+ */
+export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet<
+    TData = Awaited<
+        ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params: ListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>>,
+        TError
+    >;
+} {
     const queryOptions =
         getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetQueryOptions(
             slug,
@@ -5736,7 +6748,13 @@ export function useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof listAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet>
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -5781,7 +6799,17 @@ export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGe
     slug: string,
     params?: ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetParams
 ) => {
-    return [`/api/admin/studies/${slug}/analysis/comments`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${slug}/analysis/comments`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<
+            ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+        >,
+        HTTPValidationError
+    >;
 };
 
 export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetQueryOptions = <
@@ -5830,7 +6858,15 @@ export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGe
         >,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+            >,
+            TError
+        >;
+    };
 };
 
 export type ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetQueryResult =
@@ -5842,6 +6878,28 @@ export type ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetQue
 export type ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetQueryError =
     HTTPValidationError;
 
+/**
+ * Fetch non-empty `card_comment` entries for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort textual rationales linked to
+ * factor membership: the frontend looks up which participants are flagged
+ * on a factor (from the analysis result), then calls this endpoint with
+ * their participant_db_ids to render the written rationales beside the
+ * audio recordings already returned by `/analysis/audios`. Together the two
+ * endpoints support the critical Q-methodology practice of grounding factor
+ * interpretation in the words of the people who define each factor
+ * (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Comments are returned ordered per participant by descending |grid_score|
+ * (extreme placements first) — typically the most interpretable rationales
+ * when reading a factor.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Comments For Participants
+ */
 export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet<
     TData = Awaited<
         ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
@@ -5880,7 +6938,37 @@ export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisComment
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+        >,
+        TError
+    >;
+};
+/**
+ * Fetch non-empty `card_comment` entries for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort textual rationales linked to
+ * factor membership: the frontend looks up which participants are flagged
+ * on a factor (from the analysis result), then calls this endpoint with
+ * their participant_db_ids to render the written rationales beside the
+ * audio recordings already returned by `/analysis/audios`. Together the two
+ * endpoints support the critical Q-methodology practice of grounding factor
+ * interpretation in the words of the people who define each factor
+ * (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Comments are returned ordered per participant by descending |grid_score|
+ * (extreme placements first) — typically the most interpretable rationales
+ * when reading a factor.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Comments For Participants
+ */
 export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet<
     TData = Awaited<
         ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
@@ -5919,34 +7007,37 @@ export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisComment
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet<
-    TData = Awaited<
-        ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params: ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<
-                        typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet
-                    >
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+        >,
+        TError
+    >;
+};
 /**
+ * Fetch non-empty `card_comment` entries for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort textual rationales linked to
+ * factor membership: the frontend looks up which participants are flagged
+ * on a factor (from the analysis result), then calls this endpoint with
+ * their participant_db_ids to render the written rationales beside the
+ * audio recordings already returned by `/analysis/audios`. Together the two
+ * endpoints support the critical Q-methodology practice of grounding factor
+ * interpretation in the words of the people who define each factor
+ * (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Comments are returned ordered per participant by descending |grid_score|
+ * (extreme placements first) — typically the most interpretable rationales
+ * when reading a factor.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
  * @summary List Comments For Participants
  */
-
 export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet<
     TData = Awaited<
         ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
@@ -5969,7 +7060,68 @@ export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisComment
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+        >,
+        TError
+    >;
+};
+/**
+ * Fetch non-empty `card_comment` entries for a set of participants.
+ *
+ * Used by the analysis UI to show post-sort textual rationales linked to
+ * factor membership: the frontend looks up which participants are flagged
+ * on a factor (from the analysis result), then calls this endpoint with
+ * their participant_db_ids to render the written rationales beside the
+ * audio recordings already returned by `/analysis/audios`. Together the two
+ * endpoints support the critical Q-methodology practice of grounding factor
+ * interpretation in the words of the people who define each factor
+ * (Sneegas 2020; Robbins & Krueger 2000).
+ *
+ * Comments are returned ordered per participant by descending |grid_score|
+ * (extreme placements first) — typically the most interpretable rationales
+ * when reading a factor.
+ *
+ * Query params:
+ *     participant_ids: comma-separated participant database ids
+ *         (e.g., "12,17,22"). Empty string returns []. Up to 200 ids
+ *         accepted (a single factor rarely flags more than ~20).
+ * @summary List Comments For Participants
+ */
+export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet<
+    TData = Awaited<
+        ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params: ListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<
+                        typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet
+                    >
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetQueryOptions(
             slug,
@@ -5978,7 +7130,13 @@ export function useListCommentsForParticipantsApiAdminStudiesSlugAnalysisComment
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof listCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet>
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6003,7 +7161,12 @@ export const getDataInventoryApiAdminStudiesSlugDataInventoryGet = (
 };
 
 export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/data-inventory`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/data-inventory`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryOptions = <
@@ -6040,7 +7203,13 @@ export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryOptions 
         Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryResult = NonNullable<
@@ -6048,6 +7217,13 @@ export type GetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryResult = Non
 >;
 export type GetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryError = HTTPValidationError;
 
+/**
+ * Read-only snapshot of the study's data footprint.
+ *
+ * Designed to be cheap (a handful of aggregated counts); refreshes on
+ * every page load. Refresh frequency is up to the operator.
+ * @summary Get Data Inventory
+ */
 export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
     TData = Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
     TError = HTTPValidationError,
@@ -6071,7 +7247,20 @@ export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+        TError
+    >;
+};
+/**
+ * Read-only snapshot of the study's data footprint.
+ *
+ * Designed to be cheap (a handful of aggregated counts); refreshes on
+ * every page load. Refresh frequency is up to the operator.
+ * @summary Get Data Inventory
+ */
 export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
     TData = Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
     TError = HTTPValidationError,
@@ -6095,27 +7284,20 @@ export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
-    TData = Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+        TError
+    >;
+};
 /**
+ * Read-only snapshot of the study's data footprint.
+ *
+ * Designed to be cheap (a handful of aggregated counts); refreshes on
+ * every page load. Refresh frequency is up to the operator.
  * @summary Get Data Inventory
  */
-
 export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
     TData = Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
     TError = HTTPValidationError,
@@ -6131,14 +7313,53 @@ export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+        TError
+    >;
+};
+/**
+ * Read-only snapshot of the study's data footprint.
+ *
+ * Designed to be cheap (a handful of aggregated counts); refreshes on
+ * every page load. Refresh frequency is up to the operator.
+ * @summary Get Data Inventory
+ */
+export function useGetDataInventoryApiAdminStudiesSlugDataInventoryGet<
+    TData = Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getDataInventoryApiAdminStudiesSlugDataInventoryGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6172,7 +7393,17 @@ export const getPreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet
     slug: string,
     params?: PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetParams
 ) => {
-    return [`/api/admin/studies/${slug}/anonymise-preview`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${slug}/anonymise-preview`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<
+            ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+        >,
+        HTTPValidationError
+    >;
 };
 
 export const getPreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetQueryOptions = <
@@ -6219,7 +7450,15 @@ export const getPreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet
         >,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+            >,
+            TError
+        >;
+    };
 };
 
 export type PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetQueryResult =
@@ -6229,6 +7468,17 @@ export type PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetQuer
 export type PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetQueryError =
     HTTPValidationError;
 
+/**
+ * Return the exact number of participants that bulk anonymisation
+ * would touch for the given cutoff.
+ *
+ * Use case: replace the year-bucketed UI estimate with a precise
+ * figure as the user adjusts the cutoff date. Filters out
+ * already-anonymised rows so the preview matches what the bulk
+ * endpoint would actually anonymise (not the larger
+ * BulkAnonymiseResult.candidates which counts skipped ones too).
+ * @summary Preview Anonymise Candidates
+ */
 export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet<
     TData = Awaited<
         ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
@@ -6267,7 +7517,26 @@ export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreview
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+        >,
+        TError
+    >;
+};
+/**
+ * Return the exact number of participants that bulk anonymisation
+ * would touch for the given cutoff.
+ *
+ * Use case: replace the year-bucketed UI estimate with a precise
+ * figure as the user adjusts the cutoff date. Filters out
+ * already-anonymised rows so the preview matches what the bulk
+ * endpoint would actually anonymise (not the larger
+ * BulkAnonymiseResult.candidates which counts skipped ones too).
+ * @summary Preview Anonymise Candidates
+ */
 export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet<
     TData = Awaited<
         ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
@@ -6306,34 +7575,26 @@ export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreview
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet<
-    TData = Awaited<
-        ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params: PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<
-                        typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet
-                    >
-                >,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+        >,
+        TError
+    >;
+};
 /**
+ * Return the exact number of participants that bulk anonymisation
+ * would touch for the given cutoff.
+ *
+ * Use case: replace the year-bucketed UI estimate with a precise
+ * figure as the user adjusts the cutoff date. Filters out
+ * already-anonymised rows so the preview matches what the bulk
+ * endpoint would actually anonymise (not the larger
+ * BulkAnonymiseResult.candidates which counts skipped ones too).
  * @summary Preview Anonymise Candidates
  */
-
 export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet<
     TData = Awaited<
         ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
@@ -6356,7 +7617,57 @@ export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreview
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+        >,
+        TError
+    >;
+};
+/**
+ * Return the exact number of participants that bulk anonymisation
+ * would touch for the given cutoff.
+ *
+ * Use case: replace the year-bucketed UI estimate with a precise
+ * figure as the user adjusts the cutoff date. Filters out
+ * already-anonymised rows so the preview matches what the bulk
+ * endpoint would actually anonymise (not the larger
+ * BulkAnonymiseResult.candidates which counts skipped ones too).
+ * @summary Preview Anonymise Candidates
+ */
+export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet<
+    TData = Awaited<
+        ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params: PreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<
+                        typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet
+                    >
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getPreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGetQueryOptions(
             slug,
@@ -6365,7 +7676,13 @@ export function usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreview
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<typeof previewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet>
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6457,6 +7774,18 @@ export type BulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPostMuta
 };
 
 /**
+ * Anonymise completed participants whose submitted_at is older
+ * than `submitted_before`.
+ *
+ * Use case: end-of-project retention enforcement. Researcher sets a
+ * cutoff (e.g., 18 months post-publication) and the platform removes
+ * PII from older participants while preserving their Q-sort rankings
+ * as anonymous research data.
+ *
+ * Already-anonymised participants are skipped (counted separately
+ * in the response).
+ *
+ * Audit-trail logged with the cutoff and the count.
  * @summary Bulk Anonymise Old Participants
  */
 export const useBulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPost = <
@@ -6499,7 +7828,12 @@ export const exportCsvApiAdminStudiesSlugExportCsvGet = (slug: string, signal?: 
 };
 
 export const getExportCsvApiAdminStudiesSlugExportCsvGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/export/csv`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/export/csv`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportCsvApiAdminStudiesSlugExportCsvGetQueryOptions = <
@@ -6535,7 +7869,13 @@ export const getExportCsvApiAdminStudiesSlugExportCsvGetQueryOptions = <
         Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportCsvApiAdminStudiesSlugExportCsvGetQueryResult = NonNullable<
@@ -6543,6 +7883,10 @@ export type ExportCsvApiAdminStudiesSlugExportCsvGetQueryResult = NonNullable<
 >;
 export type ExportCsvApiAdminStudiesSlugExportCsvGetQueryError = HTTPValidationError;
 
+/**
+ * Export study results as CSV.
+ * @summary Export Csv
+ */
 export function useExportCsvApiAdminStudiesSlugExportCsvGet<
     TData = Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
     TError = HTTPValidationError,
@@ -6566,7 +7910,17 @@ export function useExportCsvApiAdminStudiesSlugExportCsvGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results as CSV.
+ * @summary Export Csv
+ */
 export function useExportCsvApiAdminStudiesSlugExportCsvGet<
     TData = Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
     TError = HTTPValidationError,
@@ -6590,27 +7944,17 @@ export function useExportCsvApiAdminStudiesSlugExportCsvGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportCsvApiAdminStudiesSlugExportCsvGet<
-    TData = Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+        TError
+    >;
+};
 /**
+ * Export study results as CSV.
  * @summary Export Csv
  */
-
 export function useExportCsvApiAdminStudiesSlugExportCsvGet<
     TData = Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
     TError = HTTPValidationError,
@@ -6626,11 +7970,47 @@ export function useExportCsvApiAdminStudiesSlugExportCsvGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results as CSV.
+ * @summary Export Csv
+ */
+export function useExportCsvApiAdminStudiesSlugExportCsvGet<
+    TData = Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportCsvApiAdminStudiesSlugExportCsvGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportCsvApiAdminStudiesSlugExportCsvGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6652,7 +8032,12 @@ export const exportPqmethodApiAdminStudiesSlugExportPqmethodGet = (
 };
 
 export const getExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/export/pqmethod`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/export/pqmethod`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryOptions = <
@@ -6689,7 +8074,13 @@ export const getExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryOptions =
         Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryResult = NonNullable<
@@ -6697,6 +8088,10 @@ export type ExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryResult = NonN
 >;
 export type ExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryError = HTTPValidationError;
 
+/**
+ * Export study results in PQMethod format (ZIP).
+ * @summary Export Pqmethod
+ */
 export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
     TData = Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
     TError = HTTPValidationError,
@@ -6720,7 +8115,17 @@ export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results in PQMethod format (ZIP).
+ * @summary Export Pqmethod
+ */
 export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
     TData = Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
     TError = HTTPValidationError,
@@ -6744,27 +8149,17 @@ export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
-    TData = Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+        TError
+    >;
+};
 /**
+ * Export study results in PQMethod format (ZIP).
  * @summary Export Pqmethod
  */
-
 export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
     TData = Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
     TError = HTTPValidationError,
@@ -6780,14 +8175,50 @@ export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results in PQMethod format (ZIP).
+ * @summary Export Pqmethod
+ */
+export function useExportPqmethodApiAdminStudiesSlugExportPqmethodGet<
+    TData = Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportPqmethodApiAdminStudiesSlugExportPqmethodGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportPqmethodApiAdminStudiesSlugExportPqmethodGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6806,7 +8237,12 @@ export const exportRKitApiAdminStudiesSlugExportRKitGet = (slug: string, signal?
 };
 
 export const getExportRKitApiAdminStudiesSlugExportRKitGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/export/r-kit`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/export/r-kit`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportRKitApiAdminStudiesSlugExportRKitGetQueryOptions = <
@@ -6842,7 +8278,13 @@ export const getExportRKitApiAdminStudiesSlugExportRKitGetQueryOptions = <
         Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportRKitApiAdminStudiesSlugExportRKitGetQueryResult = NonNullable<
@@ -6850,6 +8292,10 @@ export type ExportRKitApiAdminStudiesSlugExportRKitGetQueryResult = NonNullable<
 >;
 export type ExportRKitApiAdminStudiesSlugExportRKitGetQueryError = HTTPValidationError;
 
+/**
+ * Export study results as R-Kit (ZIP with CSV + R Script).
+ * @summary Export R Kit
+ */
 export function useExportRKitApiAdminStudiesSlugExportRKitGet<
     TData = Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
     TError = HTTPValidationError,
@@ -6873,7 +8319,17 @@ export function useExportRKitApiAdminStudiesSlugExportRKitGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results as R-Kit (ZIP with CSV + R Script).
+ * @summary Export R Kit
+ */
 export function useExportRKitApiAdminStudiesSlugExportRKitGet<
     TData = Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
     TError = HTTPValidationError,
@@ -6897,27 +8353,17 @@ export function useExportRKitApiAdminStudiesSlugExportRKitGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportRKitApiAdminStudiesSlugExportRKitGet<
-    TData = Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+        TError
+    >;
+};
 /**
+ * Export study results as R-Kit (ZIP with CSV + R Script).
  * @summary Export R Kit
  */
-
 export function useExportRKitApiAdminStudiesSlugExportRKitGet<
     TData = Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
     TError = HTTPValidationError,
@@ -6933,11 +8379,47 @@ export function useExportRKitApiAdminStudiesSlugExportRKitGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+        TError
+    >;
+};
+/**
+ * Export study results as R-Kit (ZIP with CSV + R Script).
+ * @summary Export R Kit
+ */
+export function useExportRKitApiAdminStudiesSlugExportRKitGet<
+    TData = Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportRKitApiAdminStudiesSlugExportRKitGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportRKitApiAdminStudiesSlugExportRKitGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -6956,7 +8438,12 @@ export const getStudyDumpApiAdminStudiesSlugDumpGet = (slug: string, signal?: Ab
 };
 
 export const getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey = (slug: string) => {
-    return [`/api/admin/studies/${slug}/dump`] as const;
+    const queryKey = [`/api/admin/studies/${slug}/dump`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions = <
@@ -6992,7 +8479,13 @@ export const getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions = <
         Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyDumpApiAdminStudiesSlugDumpGetQueryResult = NonNullable<
@@ -7000,6 +8493,10 @@ export type GetStudyDumpApiAdminStudiesSlugDumpGetQueryResult = NonNullable<
 >;
 export type GetStudyDumpApiAdminStudiesSlugDumpGetQueryError = HTTPValidationError;
 
+/**
+ * Get complete study data and participant placements for client-side export generation.
+ * @summary Get Study Dump
+ */
 export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
     TData = Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
     TError = HTTPValidationError,
@@ -7023,7 +8520,17 @@ export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+        TError
+    >;
+};
+/**
+ * Get complete study data and participant placements for client-side export generation.
+ * @summary Get Study Dump
+ */
 export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
     TData = Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
     TError = HTTPValidationError,
@@ -7047,27 +8554,17 @@ export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
-    TData = Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+        TError
+    >;
+};
 /**
+ * Get complete study data and participant placements for client-side export generation.
  * @summary Get Study Dump
  */
-
 export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
     TData = Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
     TError = HTTPValidationError,
@@ -7083,11 +8580,47 @@ export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+        TError
+    >;
+};
+/**
+ * Get complete study data and participant placements for client-side export generation.
+ * @summary Get Study Dump
+ */
+export function useGetStudyDumpApiAdminStudiesSlugDumpGet<
+    TData = Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyDumpApiAdminStudiesSlugDumpGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -7120,7 +8653,18 @@ export const exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExp
 
 export const getExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGetQueryKey =
     (slug: string, participantId: number) => {
-        return [`/api/admin/studies/${slug}/participants/${participantId}/export/csv`] as const;
+        const queryKey = [
+            `/api/admin/studies/${slug}/participants/${participantId}/export/csv`,
+        ] as const;
+        return queryKey as DataTag<
+            typeof queryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+                >
+            >,
+            HTTPValidationError
+        >;
     };
 
 export const getExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGetQueryOptions =
@@ -7187,7 +8731,17 @@ export const getExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantId
             >,
             TError,
             TData
-        > & { queryKey: DataTag<QueryKey, TData, TError> };
+        > & {
+            queryKey: DataTag<
+                QueryKey,
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+                    >
+                >,
+                TError
+            >;
+        };
     };
 
 export type ExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGetQueryResult =
@@ -7201,6 +8755,19 @@ export type ExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExpo
 export type ExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGetQueryError =
     HTTPValidationError;
 
+/**
+ * Export single participant results as CSV.
+ *
+ * Per-participant exports are an individual-lookup channel used for
+ * follow-up / support contexts. After GDPR Art. 17 anonymisation
+ * (``Participant.anonymised_at IS NOT NULL``) the row no longer
+ * represents an identifiable participant — the bulk CSV / R-Kit /
+ * PQMethod exports preserve the anonymous Q-sort entries as research
+ * data (with PII zeroed), but the per-participant endpoints 404 to
+ * avoid presenting an anonymised row as a follow-up target.
+ * See F-05-006 in Wave 4.
+ * @summary Export Participant Csv
+ */
 export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet<
     TData = Awaited<
         ReturnType<
@@ -7241,7 +8808,30 @@ export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipan
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export single participant results as CSV.
+ *
+ * Per-participant exports are an individual-lookup channel used for
+ * follow-up / support contexts. After GDPR Art. 17 anonymisation
+ * (``Participant.anonymised_at IS NOT NULL``) the row no longer
+ * represents an identifiable participant — the bulk CSV / R-Kit /
+ * PQMethod exports preserve the anonymous Q-sort entries as research
+ * data (with PII zeroed), but the per-participant endpoints 404 to
+ * avoid presenting an anonymised row as a follow-up target.
+ * See F-05-006 in Wave 4.
+ * @summary Export Participant Csv
+ */
 export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet<
     TData = Awaited<
         ReturnType<
@@ -7282,36 +8872,30 @@ export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipan
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet<
-    TData = Awaited<
-        ReturnType<
-            typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
-        >
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    participantId: number,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<
-                        typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
-                    >
-                >,
-                TError,
-                TData
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
             >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+        >,
+        TError
+    >;
+};
 /**
+ * Export single participant results as CSV.
+ *
+ * Per-participant exports are an individual-lookup channel used for
+ * follow-up / support contexts. After GDPR Art. 17 anonymisation
+ * (``Participant.anonymised_at IS NOT NULL``) the row no longer
+ * represents an identifiable participant — the bulk CSV / R-Kit /
+ * PQMethod exports preserve the anonymous Q-sort entries as research
+ * data (with PII zeroed), but the per-participant endpoints 404 to
+ * avoid presenting an anonymised row as a follow-up target.
+ * See F-05-006 in Wave 4.
  * @summary Export Participant Csv
  */
-
 export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet<
     TData = Awaited<
         ReturnType<
@@ -7336,7 +8920,65 @@ export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipan
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export single participant results as CSV.
+ *
+ * Per-participant exports are an individual-lookup channel used for
+ * follow-up / support contexts. After GDPR Art. 17 anonymisation
+ * (``Participant.anonymised_at IS NOT NULL``) the row no longer
+ * represents an identifiable participant — the bulk CSV / R-Kit /
+ * PQMethod exports preserve the anonymous Q-sort entries as research
+ * data (with PII zeroed), but the per-participant endpoints 404 to
+ * avoid presenting an anonymised row as a follow-up target.
+ * See F-05-006 in Wave 4.
+ * @summary Export Participant Csv
+ */
+export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet<
+    TData = Awaited<
+        ReturnType<
+            typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+        >
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    participantId: number,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+                    >
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+            >
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGetQueryOptions(
             slug,
@@ -7345,7 +8987,15 @@ export function useExportParticipantCsvApiAdminStudiesSlugParticipantsParticipan
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantCsvApiAdminStudiesSlugParticipantsParticipantIdExportCsvGet
+                >
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -7374,7 +9024,18 @@ export const exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdEx
 
 export const getExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGetQueryKey =
     (slug: string, participantId: number) => {
-        return [`/api/admin/studies/${slug}/participants/${participantId}/export/json`] as const;
+        const queryKey = [
+            `/api/admin/studies/${slug}/participants/${participantId}/export/json`,
+        ] as const;
+        return queryKey as DataTag<
+            typeof queryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+                >
+            >,
+            HTTPValidationError
+        >;
     };
 
 export const getExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGetQueryOptions =
@@ -7441,7 +9102,17 @@ export const getExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantI
             >,
             TError,
             TData
-        > & { queryKey: DataTag<QueryKey, TData, TError> };
+        > & {
+            queryKey: DataTag<
+                QueryKey,
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+                    >
+                >,
+                TError
+            >;
+        };
     };
 
 export type ExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGetQueryResult =
@@ -7455,6 +9126,15 @@ export type ExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExp
 export type ExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGetQueryError =
     HTTPValidationError;
 
+/**
+ * Export single participant results as JSON.
+ *
+ * F-05-006: anonymised participants (``anonymised_at IS NOT NULL``)
+ * are excluded from per-participant follow-up exports. The bulk
+ * ``/dump`` endpoint still surfaces them as anonymous research
+ * entries with PII zeroed.
+ * @summary Export Participant Json
+ */
 export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet<
     TData = Awaited<
         ReturnType<
@@ -7495,7 +9175,26 @@ export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipa
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export single participant results as JSON.
+ *
+ * F-05-006: anonymised participants (``anonymised_at IS NOT NULL``)
+ * are excluded from per-participant follow-up exports. The bulk
+ * ``/dump`` endpoint still surfaces them as anonymous research
+ * entries with PII zeroed.
+ * @summary Export Participant Json
+ */
 export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet<
     TData = Awaited<
         ReturnType<
@@ -7536,36 +9235,26 @@ export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipa
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet<
-    TData = Awaited<
-        ReturnType<
-            typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
-        >
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    participantId: number,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<
-                        typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
-                    >
-                >,
-                TError,
-                TData
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
             >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+        >,
+        TError
+    >;
+};
 /**
+ * Export single participant results as JSON.
+ *
+ * F-05-006: anonymised participants (``anonymised_at IS NOT NULL``)
+ * are excluded from per-participant follow-up exports. The bulk
+ * ``/dump`` endpoint still surfaces them as anonymous research
+ * entries with PII zeroed.
  * @summary Export Participant Json
  */
-
 export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet<
     TData = Awaited<
         ReturnType<
@@ -7590,7 +9279,61 @@ export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipa
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export single participant results as JSON.
+ *
+ * F-05-006: anonymised participants (``anonymised_at IS NOT NULL``)
+ * are excluded from per-participant follow-up exports. The bulk
+ * ``/dump`` endpoint still surfaces them as anonymous research
+ * entries with PII zeroed.
+ * @summary Export Participant Json
+ */
+export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet<
+    TData = Awaited<
+        ReturnType<
+            typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+        >
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    participantId: number,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+                    >
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+            >
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGetQueryOptions(
             slug,
@@ -7599,7 +9342,15 @@ export function useExportParticipantJsonApiAdminStudiesSlugParticipantsParticipa
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantJsonApiAdminStudiesSlugParticipantsParticipantIdExportJsonGet
+                >
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -7628,7 +9379,18 @@ export const exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdE
 
 export const getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGetQueryKey =
     (slug: string, participantId: number) => {
-        return [`/api/admin/studies/${slug}/participants/${participantId}/export/audio`] as const;
+        const queryKey = [
+            `/api/admin/studies/${slug}/participants/${participantId}/export/audio`,
+        ] as const;
+        return queryKey as DataTag<
+            typeof queryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+                >
+            >,
+            HTTPValidationError
+        >;
     };
 
 export const getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGetQueryOptions =
@@ -7695,7 +9457,17 @@ export const getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipant
             >,
             TError,
             TData
-        > & { queryKey: DataTag<QueryKey, TData, TError> };
+        > & {
+            queryKey: DataTag<
+                QueryKey,
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+                    >
+                >,
+                TError
+            >;
+        };
     };
 
 export type ExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGetQueryResult =
@@ -7709,6 +9481,15 @@ export type ExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdEx
 export type ExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGetQueryError =
     HTTPValidationError;
 
+/**
+ * Export all audio recordings for a participant as a ZIP with metadata.
+ *
+ * F-05-006: anonymised participants are excluded. (Anonymisation
+ * deletes their audio rows + S3 objects already, so the post-filter
+ * behaviour is the same — but the explicit filter keeps the API
+ * contract uniform with the CSV/JSON endpoints.)
+ * @summary Export Participant Audio
+ */
 export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet<
     TData = Awaited<
         ReturnType<
@@ -7749,7 +9530,26 @@ export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticip
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export all audio recordings for a participant as a ZIP with metadata.
+ *
+ * F-05-006: anonymised participants are excluded. (Anonymisation
+ * deletes their audio rows + S3 objects already, so the post-filter
+ * behaviour is the same — but the explicit filter keeps the API
+ * contract uniform with the CSV/JSON endpoints.)
+ * @summary Export Participant Audio
+ */
 export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet<
     TData = Awaited<
         ReturnType<
@@ -7790,36 +9590,26 @@ export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticip
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet<
-    TData = Awaited<
-        ReturnType<
-            typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
-        >
-    >,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    participantId: number,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<
-                    ReturnType<
-                        typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
-                    >
-                >,
-                TError,
-                TData
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
             >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+        >,
+        TError
+    >;
+};
 /**
+ * Export all audio recordings for a participant as a ZIP with metadata.
+ *
+ * F-05-006: anonymised participants are excluded. (Anonymisation
+ * deletes their audio rows + S3 objects already, so the post-filter
+ * behaviour is the same — but the explicit filter keeps the API
+ * contract uniform with the CSV/JSON endpoints.)
  * @summary Export Participant Audio
  */
-
 export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet<
     TData = Awaited<
         ReturnType<
@@ -7844,7 +9634,61 @@ export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticip
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+            >
+        >,
+        TError
+    >;
+};
+/**
+ * Export all audio recordings for a participant as a ZIP with metadata.
+ *
+ * F-05-006: anonymised participants are excluded. (Anonymisation
+ * deletes their audio rows + S3 objects already, so the post-filter
+ * behaviour is the same — but the explicit filter keeps the API
+ * contract uniform with the CSV/JSON endpoints.)
+ * @summary Export Participant Audio
+ */
+export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet<
+    TData = Awaited<
+        ReturnType<
+            typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+        >
+    >,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    participantId: number,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<
+                    ReturnType<
+                        typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+                    >
+                >,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<
+                typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+            >
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGetQueryOptions(
             slug,
@@ -7853,7 +9697,15 @@ export function useExportParticipantAudioApiAdminStudiesSlugParticipantsParticip
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof exportParticipantAudioApiAdminStudiesSlugParticipantsParticipantIdExportAudioGet
+                >
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -7880,7 +9732,15 @@ export const getGetResearchPackageApiAdminStudiesSlugExportPackageGetQueryKey = 
     slug: string,
     params?: GetResearchPackageApiAdminStudiesSlugExportPackageGetParams
 ) => {
-    return [`/api/admin/studies/${slug}/export/package`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${slug}/export/package`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetResearchPackageApiAdminStudiesSlugExportPackageGetQueryOptions = <
@@ -7918,7 +9778,13 @@ export const getGetResearchPackageApiAdminStudiesSlugExportPackageGetQueryOption
         Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetResearchPackageApiAdminStudiesSlugExportPackageGetQueryResult = NonNullable<
@@ -7926,6 +9792,10 @@ export type GetResearchPackageApiAdminStudiesSlugExportPackageGetQueryResult = N
 >;
 export type GetResearchPackageApiAdminStudiesSlugExportPackageGetQueryError = HTTPValidationError;
 
+/**
+ * Get complete research package (ZIP) including CSV, JSON, codebook, etc.
+ * @summary Get Research Package
+ */
 export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
     TData = Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
     TError = HTTPValidationError,
@@ -7954,7 +9824,17 @@ export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+        TError
+    >;
+};
+/**
+ * Get complete research package (ZIP) including CSV, JSON, codebook, etc.
+ * @summary Get Research Package
+ */
 export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
     TData = Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
     TError = HTTPValidationError,
@@ -7983,28 +9863,17 @@ export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
-    TData = Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params?: GetResearchPackageApiAdminStudiesSlugExportPackageGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+        TError
+    >;
+};
 /**
+ * Get complete research package (ZIP) including CSV, JSON, codebook, etc.
  * @summary Get Research Package
  */
-
 export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
     TData = Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
     TError = HTTPValidationError,
@@ -8021,7 +9890,40 @@ export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+        TError
+    >;
+};
+/**
+ * Get complete research package (ZIP) including CSV, JSON, codebook, etc.
+ * @summary Get Research Package
+ */
+export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
+    TData = Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params?: GetResearchPackageApiAdminStudiesSlugExportPackageGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetResearchPackageApiAdminStudiesSlugExportPackageGetQueryOptions(
         slug,
         params,
@@ -8029,7 +9931,11 @@ export function useGetResearchPackageApiAdminStudiesSlugExportPackageGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getResearchPackageApiAdminStudiesSlugExportPackageGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -8054,7 +9960,12 @@ export const verifyInvitationApiAdminInvitationsVerifyGet = (
 export const getVerifyInvitationApiAdminInvitationsVerifyGetQueryKey = (
     params?: VerifyInvitationApiAdminInvitationsVerifyGetParams
 ) => {
-    return [`/api/admin/invitations/verify`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/invitations/verify`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getVerifyInvitationApiAdminInvitationsVerifyGetQueryOptions = <
@@ -8085,7 +9996,13 @@ export const getVerifyInvitationApiAdminInvitationsVerifyGetQueryOptions = <
         Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+            TError
+        >;
+    };
 };
 
 export type VerifyInvitationApiAdminInvitationsVerifyGetQueryResult = NonNullable<
@@ -8093,6 +10010,10 @@ export type VerifyInvitationApiAdminInvitationsVerifyGetQueryResult = NonNullabl
 >;
 export type VerifyInvitationApiAdminInvitationsVerifyGetQueryError = HTTPValidationError;
 
+/**
+ * Verify an invitation token and return details including project name.
+ * @summary Verify Invitation
+ */
 export function useVerifyInvitationApiAdminInvitationsVerifyGet<
     TData = Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
     TError = HTTPValidationError,
@@ -8116,7 +10037,17 @@ export function useVerifyInvitationApiAdminInvitationsVerifyGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+        TError
+    >;
+};
+/**
+ * Verify an invitation token and return details including project name.
+ * @summary Verify Invitation
+ */
 export function useVerifyInvitationApiAdminInvitationsVerifyGet<
     TData = Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
     TError = HTTPValidationError,
@@ -8140,27 +10071,17 @@ export function useVerifyInvitationApiAdminInvitationsVerifyGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useVerifyInvitationApiAdminInvitationsVerifyGet<
-    TData = Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
-    TError = HTTPValidationError,
->(
-    params: VerifyInvitationApiAdminInvitationsVerifyGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+        TError
+    >;
+};
 /**
+ * Verify an invitation token and return details including project name.
  * @summary Verify Invitation
  */
-
 export function useVerifyInvitationApiAdminInvitationsVerifyGet<
     TData = Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
     TError = HTTPValidationError,
@@ -8176,14 +10097,50 @@ export function useVerifyInvitationApiAdminInvitationsVerifyGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+        TError
+    >;
+};
+/**
+ * Verify an invitation token and return details including project name.
+ * @summary Verify Invitation
+ */
+export function useVerifyInvitationApiAdminInvitationsVerifyGet<
+    TData = Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+    TError = HTTPValidationError,
+>(
+    params: VerifyInvitationApiAdminInvitationsVerifyGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+        TError
+    >;
+} {
     const queryOptions = getVerifyInvitationApiAdminInvitationsVerifyGetQueryOptions(
         params,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof verifyInvitationApiAdminInvitationsVerifyGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -8255,6 +10212,8 @@ export type AcceptInvitationApiAdminInvitationsAcceptPostMutationVariables = {
 };
 
 /**
+ * Accept an invitation using an existing account.
+ * The email in the token must match the current user's email.
  * @summary Accept Invitation
  */
 export const useAcceptInvitationApiAdminInvitationsAcceptPost = <
@@ -8299,7 +10258,12 @@ export const listUsersApiAdminUsersGet = (
 };
 
 export const getListUsersApiAdminUsersGetQueryKey = (params?: ListUsersApiAdminUsersGetParams) => {
-    return [`/api/admin/users`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/users`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListUsersApiAdminUsersGetQueryOptions = <
@@ -8325,7 +10289,9 @@ export const getListUsersApiAdminUsersGetQueryOptions = <
         Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
+    };
 };
 
 export type ListUsersApiAdminUsersGetQueryResult = NonNullable<
@@ -8333,6 +10299,10 @@ export type ListUsersApiAdminUsersGetQueryResult = NonNullable<
 >;
 export type ListUsersApiAdminUsersGetQueryError = HTTPValidationError;
 
+/**
+ * List all users in the system with pagination.
+ * @summary List Users
+ */
 export function useListUsersApiAdminUsersGet<
     TData = Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
     TError = HTTPValidationError,
@@ -8352,7 +10322,13 @@ export function useListUsersApiAdminUsersGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
+};
+/**
+ * List all users in the system with pagination.
+ * @summary List Users
+ */
 export function useListUsersApiAdminUsersGet<
     TData = Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
     TError = HTTPValidationError,
@@ -8372,23 +10348,13 @@ export function useListUsersApiAdminUsersGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListUsersApiAdminUsersGet<
-    TData = Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
-    TError = HTTPValidationError,
->(
-    params?: ListUsersApiAdminUsersGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
+};
 /**
+ * List all users in the system with pagination.
  * @summary List Users
  */
-
 export function useListUsersApiAdminUsersGet<
     TData = Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
     TError = HTTPValidationError,
@@ -8400,11 +10366,31 @@ export function useListUsersApiAdminUsersGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
+};
+/**
+ * List all users in the system with pagination.
+ * @summary List Users
+ */
+export function useListUsersApiAdminUsersGet<
+    TData = Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>,
+    TError = HTTPValidationError,
+>(
+    params?: ListUsersApiAdminUsersGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
+} {
     const queryOptions = getListUsersApiAdminUsersGetQueryOptions(params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersApiAdminUsersGet>>, TError>;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -8482,6 +10468,13 @@ export type CreateAccountInvitationApiAdminUsersInvitationsPostMutationVariables
 };
 
 /**
+ * Superuser-only: mint a single-use registration link for an address.
+ *
+ * No project is attached and no password is set: the invitee chooses it
+ * on /register. The e-mail goes out only when SMTP is configured; the
+ * link is always returned so the superuser can hand it over directly.
+ * Declared before the ``/{user_id}`` routes. Exact-match ``user_by_email``
+ * would miss ``A@X.FI`` against ``a@x.fi``, so the lookup folds case here.
  * @summary Create Account Invitation
  */
 export const useCreateAccountInvitationApiAdminUsersInvitationsPost = <
@@ -8591,6 +10584,22 @@ export type PatchUserApiAdminUsersUserIdPatchMutationVariables = {
 };
 
 /**
+ * Superuser-only flag update. One field at a time is fine.
+ *
+ * - is_active: toggle. Deactivating immediately invalidates the
+ *   target's bearer tokens (Task 3).
+ * - is_superuser: toggle. Promotion requires the target to have 2FA
+ *   enabled. Demotion is refused if it would leave the platform
+ *   without an active superuser, or if you're demoting yourself.
+ * - full_name: free text, 1-100 chars.
+ *
+ * CONCURRENCY: the ``assert_can_*`` guards, the flag mutation, and the
+ * single ``db.commit()`` all run against the one request-scoped session
+ * with NO intervening commit/rollback. ``_count_active_superusers``
+ * takes ``FOR UPDATE`` row locks that must be held until this commit,
+ * so demote/deactivate requests serialize and the "at least one active
+ * superuser" floor cannot be raced to zero. Do not introduce an early
+ * commit/rollback between the asserts and the final commit.
  * @summary Patch User
  */
 export const usePatchUserApiAdminUsersUserIdPatch = <
@@ -8669,6 +10678,7 @@ export type DeleteUserApiAdminUsersUserIdDeleteMutationError = HTTPValidationErr
 export type DeleteUserApiAdminUsersUserIdDeleteMutationVariables = { userId: number };
 
 /**
+ * Delete a user. Cannot delete self.
  * @summary Delete User
  */
 export const useDeleteUserApiAdminUsersUserIdDelete = <
@@ -8774,6 +10784,12 @@ export type ForcePasswordResetEndpointApiAdminUsersUserIdForcePasswordResetPostM
 };
 
 /**
+ * Superuser-only: force-rotate the target's password and invalidate
+ * every existing access token (F-03-010 via ``password_changed_at``).
+ *
+ * The heavy lifting lives in ``admin_user_service.force_password_reset``,
+ * which commits the session itself (fail-locked: the rotation persists
+ * even if SMTP is down — the email send follows the commit by design).
  * @summary Force Password Reset Endpoint
  */
 export const useForcePasswordResetEndpointApiAdminUsersUserIdForcePasswordResetPost = <
@@ -8877,6 +10893,16 @@ export type ResetTotpEndpointApiAdminUsersUserIdResetTotpPostMutationError = HTT
 export type ResetTotpEndpointApiAdminUsersUserIdResetTotpPostMutationVariables = { userId: number };
 
 /**
+ * Superuser-only: clear a user's TOTP (lost-authenticator recovery).
+ *
+ * The heavy lifting lives in ``admin_user_service.reset_totp``, which
+ * commits the session itself. By design it removes ONLY the second
+ * factor — it does NOT bump ``password_changed_at`` nor invalidate
+ * existing sessions; it is not a session-revocation tool.
+ *
+ * Allowed on superuser targets; this can transiently leave a superuser
+ * without 2FA (the 2FA-for-superuser rule is checked at promotion time,
+ * not continuously). The action is audit-logged.
  * @summary Reset Totp Endpoint
  */
 export const useResetTotpEndpointApiAdminUsersUserIdResetTotpPost = <
@@ -8975,6 +11001,9 @@ export type RecoveryLinkEndpointApiAdminUsersUserIdRecoveryLinkPostMutationVaria
 };
 
 /**
+ * Superuser-only: mint a password-reset link for out-of-band
+ * delivery (SMTP-optional mode). Does NOT rotate the password and
+ * persists nothing. Audit-logged on every call.
  * @summary Recovery Link Endpoint
  */
 export const useRecoveryLinkEndpointApiAdminUsersUserIdRecoveryLinkPost = <
@@ -9079,6 +11108,17 @@ export type SetEmailEndpointApiAdminUsersUserIdSetEmailPostMutationVariables = {
 };
 
 /**
+ * Superuser-only: set a user's email directly (SMTP-optional path,
+ * bypasses the F-03-011 dual-confirmation flow by design — the
+ * superuser is the trust anchor when SMTP may be unavailable). Clears
+ * any in-flight ``pending_email``. Audit-logged on every call.
+ *
+ * Side effect: the target's existing access tokens carry
+ * ``sub=old-email``, so they stop validating on the next request
+ * (user-by-email lookup miss → 401) and the user must re-log in under
+ * the new address. ``password_changed_at`` is intentionally not bumped
+ * — an email change is not a credential rotation (consistent with
+ * F-03-011).
  * @summary Set Email Endpoint
  */
 export const useSetEmailEndpointApiAdminUsersUserIdSetEmailPost = <
@@ -9122,7 +11162,12 @@ export const listStudyLinksApiAdminRecruitmentSlugLinksGet = (
 };
 
 export const getListStudyLinksApiAdminRecruitmentSlugLinksGetQueryKey = (slug: string) => {
-    return [`/api/admin/recruitment/${slug}/links`] as const;
+    const queryKey = [`/api/admin/recruitment/${slug}/links`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListStudyLinksApiAdminRecruitmentSlugLinksGetQueryOptions = <
@@ -9158,7 +11203,13 @@ export const getListStudyLinksApiAdminRecruitmentSlugLinksGetQueryOptions = <
         Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListStudyLinksApiAdminRecruitmentSlugLinksGetQueryResult = NonNullable<
@@ -9166,6 +11217,10 @@ export type ListStudyLinksApiAdminRecruitmentSlugLinksGetQueryResult = NonNullab
 >;
 export type ListStudyLinksApiAdminRecruitmentSlugLinksGetQueryError = HTTPValidationError;
 
+/**
+ * List all recruitment links for a specific study.
+ * @summary List Study Links
+ */
 export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
     TData = Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
     TError = HTTPValidationError,
@@ -9189,7 +11244,17 @@ export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+        TError
+    >;
+};
+/**
+ * List all recruitment links for a specific study.
+ * @summary List Study Links
+ */
 export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
     TData = Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
     TError = HTTPValidationError,
@@ -9213,27 +11278,17 @@ export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
-    TData = Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+        TError
+    >;
+};
 /**
+ * List all recruitment links for a specific study.
  * @summary List Study Links
  */
-
 export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
     TData = Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
     TError = HTTPValidationError,
@@ -9249,14 +11304,50 @@ export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+        TError
+    >;
+};
+/**
+ * List all recruitment links for a specific study.
+ * @summary List Study Links
+ */
+export function useListStudyLinksApiAdminRecruitmentSlugLinksGet<
+    TData = Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListStudyLinksApiAdminRecruitmentSlugLinksGetQueryOptions(
         slug,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listStudyLinksApiAdminRecruitmentSlugLinksGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -9334,6 +11425,7 @@ export type CreateRecruitmentLinksApiAdminRecruitmentSlugLinksPostMutationVariab
 };
 
 /**
+ * Create one or more recruitment links.
  * @summary Create Recruitment Links
  */
 export const useCreateRecruitmentLinksApiAdminRecruitmentSlugLinksPost = <
@@ -9425,6 +11517,7 @@ export type RevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDeleteMutationVar
 };
 
 /**
+ * Revoke a recruitment link.
  * @summary Revoke Recruitment Link
  */
 export const useRevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDelete = <
@@ -9471,7 +11564,12 @@ export const listProjectsApiAdminProjectsGet = (
 export const getListProjectsApiAdminProjectsGetQueryKey = (
     params?: ListProjectsApiAdminProjectsGetParams
 ) => {
-    return [`/api/admin/projects`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/projects`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListProjectsApiAdminProjectsGetQueryOptions = <
@@ -9501,7 +11599,13 @@ export const getListProjectsApiAdminProjectsGetQueryOptions = <
         Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListProjectsApiAdminProjectsGetQueryResult = NonNullable<
@@ -9509,6 +11613,10 @@ export type ListProjectsApiAdminProjectsGetQueryResult = NonNullable<
 >;
 export type ListProjectsApiAdminProjectsGetQueryError = HTTPValidationError;
 
+/**
+ * List all projects the current user is a member of, with their role.
+ * @summary List Projects
+ */
 export function useListProjectsApiAdminProjectsGet<
     TData = Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
     TError = HTTPValidationError,
@@ -9532,7 +11640,17 @@ export function useListProjectsApiAdminProjectsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+        TError
+    >;
+};
+/**
+ * List all projects the current user is a member of, with their role.
+ * @summary List Projects
+ */
 export function useListProjectsApiAdminProjectsGet<
     TData = Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
     TError = HTTPValidationError,
@@ -9556,27 +11674,17 @@ export function useListProjectsApiAdminProjectsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListProjectsApiAdminProjectsGet<
-    TData = Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
-    TError = HTTPValidationError,
->(
-    params?: ListProjectsApiAdminProjectsGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+        TError
+    >;
+};
 /**
+ * List all projects the current user is a member of, with their role.
  * @summary List Projects
  */
-
 export function useListProjectsApiAdminProjectsGet<
     TData = Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
     TError = HTTPValidationError,
@@ -9592,11 +11700,47 @@ export function useListProjectsApiAdminProjectsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+        TError
+    >;
+};
+/**
+ * List all projects the current user is a member of, with their role.
+ * @summary List Projects
+ */
+export function useListProjectsApiAdminProjectsGet<
+    TData = Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+    TError = HTTPValidationError,
+>(
+    params?: ListProjectsApiAdminProjectsGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListProjectsApiAdminProjectsGetQueryOptions(params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listProjectsApiAdminProjectsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -9665,6 +11809,7 @@ export type CreateProjectApiAdminProjectsPostMutationError = HTTPValidationError
 export type CreateProjectApiAdminProjectsPostMutationVariables = { data: ProjectCreate };
 
 /**
+ * Create a new project and assign the current user as Owner.
  * @summary Create Project
  */
 export const useCreateProjectApiAdminProjectsPost = <
@@ -9702,7 +11847,12 @@ export const getProjectApiAdminProjectsSlugGet = (slug: string, signal?: AbortSi
 };
 
 export const getGetProjectApiAdminProjectsSlugGetQueryKey = (slug: string) => {
-    return [`/api/admin/projects/${slug}`] as const;
+    const queryKey = [`/api/admin/projects/${slug}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetProjectApiAdminProjectsSlugGetQueryOptions = <
@@ -9737,7 +11887,13 @@ export const getGetProjectApiAdminProjectsSlugGetQueryOptions = <
         Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetProjectApiAdminProjectsSlugGetQueryResult = NonNullable<
@@ -9745,6 +11901,10 @@ export type GetProjectApiAdminProjectsSlugGetQueryResult = NonNullable<
 >;
 export type GetProjectApiAdminProjectsSlugGetQueryError = HTTPValidationError;
 
+/**
+ * Get project details.
+ * @summary Get Project
+ */
 export function useGetProjectApiAdminProjectsSlugGet<
     TData = Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
     TError = HTTPValidationError,
@@ -9768,7 +11928,17 @@ export function useGetProjectApiAdminProjectsSlugGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+        TError
+    >;
+};
+/**
+ * Get project details.
+ * @summary Get Project
+ */
 export function useGetProjectApiAdminProjectsSlugGet<
     TData = Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
     TError = HTTPValidationError,
@@ -9792,27 +11962,17 @@ export function useGetProjectApiAdminProjectsSlugGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetProjectApiAdminProjectsSlugGet<
-    TData = Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+        TError
+    >;
+};
 /**
+ * Get project details.
  * @summary Get Project
  */
-
 export function useGetProjectApiAdminProjectsSlugGet<
     TData = Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
     TError = HTTPValidationError,
@@ -9828,11 +11988,47 @@ export function useGetProjectApiAdminProjectsSlugGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+        TError
+    >;
+};
+/**
+ * Get project details.
+ * @summary Get Project
+ */
+export function useGetProjectApiAdminProjectsSlugGet<
+    TData = Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetProjectApiAdminProjectsSlugGetQueryOptions(slug, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getProjectApiAdminProjectsSlugGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -9905,6 +12101,7 @@ export type UpdateProjectApiAdminProjectsSlugPatchMutationVariables = {
 };
 
 /**
+ * Update project details.
  * @summary Update Project
  */
 export const useUpdateProjectApiAdminProjectsSlugPatch = <
@@ -9986,6 +12183,7 @@ export type DeleteProjectApiAdminProjectsSlugDeleteMutationError = HTTPValidatio
 export type DeleteProjectApiAdminProjectsSlugDeleteMutationVariables = { slug: string };
 
 /**
+ * Delete a project (Owner only).
  * @summary Delete Project
  */
 export const useDeleteProjectApiAdminProjectsSlugDelete = <
@@ -10034,7 +12232,12 @@ export const getListProjectMembersApiAdminProjectsSlugMembersGetQueryKey = (
     slug: string,
     params?: ListProjectMembersApiAdminProjectsSlugMembersGetParams
 ) => {
-    return [`/api/admin/projects/${slug}/members`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/projects/${slug}/members`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListProjectMembersApiAdminProjectsSlugMembersGetQueryOptions = <
@@ -10072,7 +12275,13 @@ export const getListProjectMembersApiAdminProjectsSlugMembersGetQueryOptions = <
         Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListProjectMembersApiAdminProjectsSlugMembersGetQueryResult = NonNullable<
@@ -10080,6 +12289,10 @@ export type ListProjectMembersApiAdminProjectsSlugMembersGetQueryResult = NonNul
 >;
 export type ListProjectMembersApiAdminProjectsSlugMembersGetQueryError = HTTPValidationError;
 
+/**
+ * List all members of a project with pagination.
+ * @summary List Project Members
+ */
 export function useListProjectMembersApiAdminProjectsSlugMembersGet<
     TData = Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
     TError = HTTPValidationError,
@@ -10104,7 +12317,17 @@ export function useListProjectMembersApiAdminProjectsSlugMembersGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+        TError
+    >;
+};
+/**
+ * List all members of a project with pagination.
+ * @summary List Project Members
+ */
 export function useListProjectMembersApiAdminProjectsSlugMembersGet<
     TData = Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
     TError = HTTPValidationError,
@@ -10129,28 +12352,17 @@ export function useListProjectMembersApiAdminProjectsSlugMembersGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListProjectMembersApiAdminProjectsSlugMembersGet<
-    TData = Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params?: ListProjectMembersApiAdminProjectsSlugMembersGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+        TError
+    >;
+};
 /**
+ * List all members of a project with pagination.
  * @summary List Project Members
  */
-
 export function useListProjectMembersApiAdminProjectsSlugMembersGet<
     TData = Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
     TError = HTTPValidationError,
@@ -10167,7 +12379,40 @@ export function useListProjectMembersApiAdminProjectsSlugMembersGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+        TError
+    >;
+};
+/**
+ * List all members of a project with pagination.
+ * @summary List Project Members
+ */
+export function useListProjectMembersApiAdminProjectsSlugMembersGet<
+    TData = Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params?: ListProjectMembersApiAdminProjectsSlugMembersGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListProjectMembersApiAdminProjectsSlugMembersGetQueryOptions(
         slug,
         params,
@@ -10175,7 +12420,11 @@ export function useListProjectMembersApiAdminProjectsSlugMembersGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listProjectMembersApiAdminProjectsSlugMembersGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -10252,6 +12501,7 @@ export type UpdateProjectMemberApiAdminProjectsSlugMembersUserIdPatchMutationVar
 };
 
 /**
+ * Update a project member's role.
  * @summary Update Project Member
  */
 export const useUpdateProjectMemberApiAdminProjectsSlugMembersUserIdPatch = <
@@ -10345,6 +12595,7 @@ export type RemoveProjectMemberApiAdminProjectsSlugMembersUserIdDeleteMutationVa
 };
 
 /**
+ * Remove a member from the project.
  * @summary Remove Project Member
  */
 export const useRemoveProjectMemberApiAdminProjectsSlugMembersUserIdDelete = <
@@ -10440,6 +12691,7 @@ export type CreateInvitationApiAdminProjectsSlugInvitationsPostMutationVariables
 };
 
 /**
+ * Invite a user to the project.
  * @summary Create Invitation
  */
 export const useCreateInvitationApiAdminProjectsSlugInvitationsPost = <
@@ -10479,7 +12731,12 @@ export const listTagsApiAdminConcoursesTagsGet = (signal?: AbortSignal) => {
 };
 
 export const getListTagsApiAdminConcoursesTagsGetQueryKey = () => {
-    return [`/api/admin/concourses/tags`] as const;
+    const queryKey = [`/api/admin/concourses/tags`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListTagsApiAdminConcoursesTagsGetQueryOptions = <
@@ -10506,7 +12763,13 @@ export const getListTagsApiAdminConcoursesTagsGetQueryOptions = <
         Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListTagsApiAdminConcoursesTagsGetQueryResult = NonNullable<
@@ -10514,6 +12777,7 @@ export type ListTagsApiAdminConcoursesTagsGetQueryResult = NonNullable<
 >;
 export type ListTagsApiAdminConcoursesTagsGetQueryError = HTTPValidationError;
 
+/** @summary List Tags */
 export function useListTagsApiAdminConcoursesTagsGet<
     TData = Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
     TError = HTTPValidationError,
@@ -10536,7 +12800,14 @@ export function useListTagsApiAdminConcoursesTagsGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+        TError
+    >;
+};
+/** @summary List Tags */
 export function useListTagsApiAdminConcoursesTagsGet<
     TData = Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
     TError = HTTPValidationError,
@@ -10559,7 +12830,14 @@ export function useListTagsApiAdminConcoursesTagsGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+        TError
+    >;
+};
+/** @summary List Tags */
 export function useListTagsApiAdminConcoursesTagsGet<
     TData = Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
     TError = HTTPValidationError,
@@ -10574,11 +12852,14 @@ export function useListTagsApiAdminConcoursesTagsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary List Tags
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+        TError
+    >;
+};
+/** @summary List Tags */
 export function useListTagsApiAdminConcoursesTagsGet<
     TData = Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
     TError = HTTPValidationError,
@@ -10593,11 +12874,21 @@ export function useListTagsApiAdminConcoursesTagsGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListTagsApiAdminConcoursesTagsGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listTagsApiAdminConcoursesTagsGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -10664,9 +12955,7 @@ export type CreateTagApiAdminConcoursesTagsPostMutationBody = ConcourseTagCreate
 export type CreateTagApiAdminConcoursesTagsPostMutationError = HTTPValidationError;
 export type CreateTagApiAdminConcoursesTagsPostMutationVariables = { data: ConcourseTagCreate };
 
-/**
- * @summary Create Tag
- */
+/** @summary Create Tag */
 export const useCreateTagApiAdminConcoursesTagsPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -10745,9 +13034,7 @@ export type DeleteTagApiAdminConcoursesTagsTagIdDeleteMutationResult = NonNullab
 export type DeleteTagApiAdminConcoursesTagsTagIdDeleteMutationError = HTTPValidationError;
 export type DeleteTagApiAdminConcoursesTagsTagIdDeleteMutationVariables = { tagId: number };
 
-/**
- * @summary Delete Tag
- */
+/** @summary Delete Tag */
 export const useDeleteTagApiAdminConcoursesTagsTagIdDelete = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -10834,9 +13121,7 @@ export type CreateConcourseApiAdminConcoursesPostMutationBody = ConcourseCreate;
 export type CreateConcourseApiAdminConcoursesPostMutationError = HTTPValidationError;
 export type CreateConcourseApiAdminConcoursesPostMutationVariables = { data: ConcourseCreate };
 
-/**
- * @summary Create Concourse
- */
+/** @summary Create Concourse */
 export const useCreateConcourseApiAdminConcoursesPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -10880,7 +13165,12 @@ export const listConcoursesApiAdminConcoursesGet = (
 export const getListConcoursesApiAdminConcoursesGetQueryKey = (
     params?: ListConcoursesApiAdminConcoursesGetParams
 ) => {
-    return [`/api/admin/concourses`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/concourses`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getListConcoursesApiAdminConcoursesGetQueryOptions = <
@@ -10911,7 +13201,13 @@ export const getListConcoursesApiAdminConcoursesGetQueryOptions = <
         Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+            TError
+        >;
+    };
 };
 
 export type ListConcoursesApiAdminConcoursesGetQueryResult = NonNullable<
@@ -10919,6 +13215,7 @@ export type ListConcoursesApiAdminConcoursesGetQueryResult = NonNullable<
 >;
 export type ListConcoursesApiAdminConcoursesGetQueryError = HTTPValidationError;
 
+/** @summary List Concourses */
 export function useListConcoursesApiAdminConcoursesGet<
     TData = Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
     TError = HTTPValidationError,
@@ -10942,7 +13239,14 @@ export function useListConcoursesApiAdminConcoursesGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+        TError
+    >;
+};
+/** @summary List Concourses */
 export function useListConcoursesApiAdminConcoursesGet<
     TData = Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
     TError = HTTPValidationError,
@@ -10966,7 +13270,14 @@ export function useListConcoursesApiAdminConcoursesGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+        TError
+    >;
+};
+/** @summary List Concourses */
 export function useListConcoursesApiAdminConcoursesGet<
     TData = Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
     TError = HTTPValidationError,
@@ -10982,11 +13293,14 @@ export function useListConcoursesApiAdminConcoursesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary List Concourses
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+        TError
+    >;
+};
+/** @summary List Concourses */
 export function useListConcoursesApiAdminConcoursesGet<
     TData = Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
     TError = HTTPValidationError,
@@ -11002,11 +13316,21 @@ export function useListConcoursesApiAdminConcoursesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+        TError
+    >;
+} {
     const queryOptions = getListConcoursesApiAdminConcoursesGetQueryOptions(params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof listConcoursesApiAdminConcoursesGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -11027,7 +13351,12 @@ export const getConcourseApiAdminConcoursesConcourseIdGet = (
 };
 
 export const getGetConcourseApiAdminConcoursesConcourseIdGetQueryKey = (concourseId: number) => {
-    return [`/api/admin/concourses/${concourseId}`] as const;
+    const queryKey = [`/api/admin/concourses/${concourseId}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetConcourseApiAdminConcoursesConcourseIdGetQueryOptions = <
@@ -11064,7 +13393,13 @@ export const getGetConcourseApiAdminConcoursesConcourseIdGetQueryOptions = <
         Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetConcourseApiAdminConcoursesConcourseIdGetQueryResult = NonNullable<
@@ -11072,6 +13407,7 @@ export type GetConcourseApiAdminConcoursesConcourseIdGetQueryResult = NonNullabl
 >;
 export type GetConcourseApiAdminConcoursesConcourseIdGetQueryError = HTTPValidationError;
 
+/** @summary Get Concourse */
 export function useGetConcourseApiAdminConcoursesConcourseIdGet<
     TData = Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
     TError = HTTPValidationError,
@@ -11095,7 +13431,14 @@ export function useGetConcourseApiAdminConcoursesConcourseIdGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse */
 export function useGetConcourseApiAdminConcoursesConcourseIdGet<
     TData = Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
     TError = HTTPValidationError,
@@ -11119,7 +13462,14 @@ export function useGetConcourseApiAdminConcoursesConcourseIdGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse */
 export function useGetConcourseApiAdminConcoursesConcourseIdGet<
     TData = Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
     TError = HTTPValidationError,
@@ -11135,11 +13485,14 @@ export function useGetConcourseApiAdminConcoursesConcourseIdGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Concourse
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse */
 export function useGetConcourseApiAdminConcoursesConcourseIdGet<
     TData = Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
     TError = HTTPValidationError,
@@ -11155,14 +13508,24 @@ export function useGetConcourseApiAdminConcoursesConcourseIdGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetConcourseApiAdminConcoursesConcourseIdGetQueryOptions(
         concourseId,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseApiAdminConcoursesConcourseIdGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -11233,9 +13596,7 @@ export type UpdateConcourseApiAdminConcoursesConcourseIdPatchMutationVariables =
     data: ConcourseUpdate;
 };
 
-/**
- * @summary Update Concourse
- */
+/** @summary Update Concourse */
 export const useUpdateConcourseApiAdminConcoursesConcourseIdPatch = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11322,9 +13683,7 @@ export type DeleteConcourseApiAdminConcoursesConcourseIdDeleteMutationVariables 
     concourseId: number;
 };
 
-/**
- * @summary Delete Concourse
- */
+/** @summary Delete Concourse */
 export const useDeleteConcourseApiAdminConcoursesConcourseIdDelete = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11415,9 +13774,7 @@ export type CreateItemApiAdminConcoursesConcourseIdItemsPostMutationVariables = 
     data: ConcourseItemCreate;
 };
 
-/**
- * @summary Create Item
- */
+/** @summary Create Item */
 export const useCreateItemApiAdminConcoursesConcourseIdItemsPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11510,9 +13867,7 @@ export type BulkCreateItemsApiAdminConcoursesConcourseIdItemsBulkPostMutationVar
     data: ConcourseItemBulkCreate;
 };
 
-/**
- * @summary Bulk Create Items
- */
+/** @summary Bulk Create Items */
 export const useBulkCreateItemsApiAdminConcoursesConcourseIdItemsBulkPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11607,9 +13962,7 @@ export type ImportItemsFromTextApiAdminConcoursesConcourseIdItemsImportPostMutat
     data: ConcourseItemBulkImport;
 };
 
-/**
- * @summary Import Items From Text
- */
+/** @summary Import Items From Text */
 export const useImportItemsFromTextApiAdminConcoursesConcourseIdItemsImportPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11706,9 +14059,7 @@ export type UpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchMutationVaria
     data: ConcourseItemUpdate;
 };
 
-/**
- * @summary Update Item
- */
+/** @summary Update Item */
 export const useUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatch = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11798,9 +14149,7 @@ export type DeleteItemApiAdminConcoursesConcourseIdItemsItemIdDeleteMutationVari
     itemId: number;
 };
 
-/**
- * @summary Delete Item
- */
+/** @summary Delete Item */
 export const useDeleteItemApiAdminConcoursesConcourseIdItemsItemIdDelete = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -11848,10 +14197,17 @@ export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersions
     itemId: number,
     params?: ListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetParams
 ) => {
-    return [
+    const queryKey = [
         `/api/admin/concourses/${concourseId}/items/${itemId}/versions`,
         ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<
+            ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
+        >,
+        HTTPValidationError
+    >;
 };
 
 export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetQueryOptions = <
@@ -11914,7 +14270,17 @@ export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersions
         >,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet
+                >
+            >,
+            TError
+        >;
+    };
 };
 
 export type ListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetQueryResult =
@@ -11926,6 +14292,7 @@ export type ListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetQ
 export type ListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetQueryError =
     HTTPValidationError;
 
+/** @summary List Item Versions */
 export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet<
     TData = Awaited<
         ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
@@ -11965,7 +14332,16 @@ export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersi
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Versions */
 export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet<
     TData = Awaited<
         ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
@@ -12005,7 +14381,16 @@ export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersi
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Versions */
 export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet<
     TData = Awaited<
         ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
@@ -12029,11 +14414,16 @@ export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersi
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary List Item Versions
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Versions */
 export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet<
     TData = Awaited<
         ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
@@ -12057,7 +14447,15 @@ export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersi
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet>
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetQueryOptions(
             concourseId,
@@ -12067,7 +14465,15 @@ export function useListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersi
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof listItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGet
+                >
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -12095,10 +14501,17 @@ export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComments
     itemId: number,
     params?: ListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetParams
 ) => {
-    return [
+    const queryKey = [
         `/api/admin/concourses/${concourseId}/items/${itemId}/comments`,
         ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<
+            ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
+        >,
+        HTTPValidationError
+    >;
 };
 
 export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetQueryOptions = <
@@ -12161,7 +14574,17 @@ export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComments
         >,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet
+                >
+            >,
+            TError
+        >;
+    };
 };
 
 export type ListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetQueryResult =
@@ -12173,6 +14596,7 @@ export type ListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetQ
 export type ListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetQueryError =
     HTTPValidationError;
 
+/** @summary List Item Comments */
 export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet<
     TData = Awaited<
         ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
@@ -12212,7 +14636,16 @@ export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComme
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Comments */
 export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet<
     TData = Awaited<
         ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
@@ -12252,7 +14685,16 @@ export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComme
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Comments */
 export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet<
     TData = Awaited<
         ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
@@ -12276,11 +14718,16 @@ export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComme
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary List Item Comments
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
+        >,
+        TError
+    >;
+};
+/** @summary List Item Comments */
 export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet<
     TData = Awaited<
         ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
@@ -12304,7 +14751,15 @@ export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComme
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<
+            ReturnType<typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet>
+        >,
+        TError
+    >;
+} {
     const queryOptions =
         getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetQueryOptions(
             concourseId,
@@ -12314,7 +14769,15 @@ export function useListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComme
         );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<
+                ReturnType<
+                    typeof listItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGet
+                >
+            >,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -12402,9 +14865,7 @@ export type CreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdCommentsPos
 export type CreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdCommentsPostMutationVariables =
     { concourseId: number; itemId: number; data: ConcourseItemCommentCreate };
 
-/**
- * @summary Create Item Comment
- */
+/** @summary Create Item Comment */
 export const useCreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdCommentsPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -12450,7 +14911,12 @@ export const getConcourseMemoApiAdminConcoursesCidMemoGet = (cid: number, signal
 };
 
 export const getGetConcourseMemoApiAdminConcoursesCidMemoGetQueryKey = (cid: number) => {
-    return [`/api/admin/concourses/${cid}/memo`] as const;
+    const queryKey = [`/api/admin/concourses/${cid}/memo`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetConcourseMemoApiAdminConcoursesCidMemoGetQueryOptions = <
@@ -12486,7 +14952,13 @@ export const getGetConcourseMemoApiAdminConcoursesCidMemoGetQueryOptions = <
         Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetConcourseMemoApiAdminConcoursesCidMemoGetQueryResult = NonNullable<
@@ -12494,6 +14966,7 @@ export type GetConcourseMemoApiAdminConcoursesCidMemoGetQueryResult = NonNullabl
 >;
 export type GetConcourseMemoApiAdminConcoursesCidMemoGetQueryError = HTTPValidationError;
 
+/** @summary Get Concourse Memo */
 export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
     TError = HTTPValidationError,
@@ -12517,7 +14990,14 @@ export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo */
 export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
     TError = HTTPValidationError,
@@ -12541,7 +15021,14 @@ export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo */
 export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
     TError = HTTPValidationError,
@@ -12557,11 +15044,14 @@ export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Concourse Memo
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo */
 export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
     TError = HTTPValidationError,
@@ -12577,11 +15067,21 @@ export function useGetConcourseMemoApiAdminConcoursesCidMemoGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetConcourseMemoApiAdminConcoursesCidMemoGetQueryOptions(cid, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseMemoApiAdminConcoursesCidMemoGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -12599,7 +15099,12 @@ export const getStudyMemoApiAdminStudiesSidMemoGet = (sid: number, signal?: Abor
 };
 
 export const getGetStudyMemoApiAdminStudiesSidMemoGetQueryKey = (sid: number) => {
-    return [`/api/admin/studies/${sid}/memo`] as const;
+    const queryKey = [`/api/admin/studies/${sid}/memo`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyMemoApiAdminStudiesSidMemoGetQueryOptions = <
@@ -12635,7 +15140,13 @@ export const getGetStudyMemoApiAdminStudiesSidMemoGetQueryOptions = <
         Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyMemoApiAdminStudiesSidMemoGetQueryResult = NonNullable<
@@ -12643,6 +15154,7 @@ export type GetStudyMemoApiAdminStudiesSidMemoGetQueryResult = NonNullable<
 >;
 export type GetStudyMemoApiAdminStudiesSidMemoGetQueryError = HTTPValidationError;
 
+/** @summary Get Study Memo */
 export function useGetStudyMemoApiAdminStudiesSidMemoGet<
     TData = Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
     TError = HTTPValidationError,
@@ -12666,7 +15178,14 @@ export function useGetStudyMemoApiAdminStudiesSidMemoGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo */
 export function useGetStudyMemoApiAdminStudiesSidMemoGet<
     TData = Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
     TError = HTTPValidationError,
@@ -12690,7 +15209,14 @@ export function useGetStudyMemoApiAdminStudiesSidMemoGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo */
 export function useGetStudyMemoApiAdminStudiesSidMemoGet<
     TData = Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
     TError = HTTPValidationError,
@@ -12706,11 +15232,14 @@ export function useGetStudyMemoApiAdminStudiesSidMemoGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Study Memo
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo */
 export function useGetStudyMemoApiAdminStudiesSidMemoGet<
     TData = Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
     TError = HTTPValidationError,
@@ -12726,11 +15255,21 @@ export function useGetStudyMemoApiAdminStudiesSidMemoGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetStudyMemoApiAdminStudiesSidMemoGetQueryOptions(sid, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyMemoApiAdminStudiesSidMemoGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -12751,7 +15290,12 @@ export const exportConcourseMemoApiAdminConcoursesCidMemoExportGet = (
 };
 
 export const getExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryKey = (cid: number) => {
-    return [`/api/admin/concourses/${cid}/memo/export`] as const;
+    const queryKey = [`/api/admin/concourses/${cid}/memo/export`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryOptions = <
@@ -12788,7 +15332,13 @@ export const getExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryOption
         Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryResult = NonNullable<
@@ -12796,6 +15346,7 @@ export type ExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryResult = N
 >;
 export type ExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryError = HTTPValidationError;
 
+/** @summary Export Concourse Memo */
 export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -12823,7 +15374,14 @@ export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Concourse Memo */
 export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -12851,7 +15409,14 @@ export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Concourse Memo */
 export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -12867,11 +15432,14 @@ export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Export Concourse Memo
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Concourse Memo */
 export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -12887,14 +15455,24 @@ export function useExportConcourseMemoApiAdminConcoursesCidMemoExportGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportConcourseMemoApiAdminConcoursesCidMemoExportGetQueryOptions(
         cid,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportConcourseMemoApiAdminConcoursesCidMemoExportGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -12915,7 +15493,12 @@ export const exportStudyMemoApiAdminStudiesSidMemoExportGet = (
 };
 
 export const getExportStudyMemoApiAdminStudiesSidMemoExportGetQueryKey = (sid: number) => {
-    return [`/api/admin/studies/${sid}/memo/export`] as const;
+    const queryKey = [`/api/admin/studies/${sid}/memo/export`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getExportStudyMemoApiAdminStudiesSidMemoExportGetQueryOptions = <
@@ -12951,7 +15534,13 @@ export const getExportStudyMemoApiAdminStudiesSidMemoExportGetQueryOptions = <
         Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+            TError
+        >;
+    };
 };
 
 export type ExportStudyMemoApiAdminStudiesSidMemoExportGetQueryResult = NonNullable<
@@ -12959,6 +15548,7 @@ export type ExportStudyMemoApiAdminStudiesSidMemoExportGetQueryResult = NonNulla
 >;
 export type ExportStudyMemoApiAdminStudiesSidMemoExportGetQueryError = HTTPValidationError;
 
+/** @summary Export Study Memo */
 export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -12982,7 +15572,14 @@ export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Study Memo */
 export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -13006,7 +15603,14 @@ export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Study Memo */
 export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -13022,11 +15626,14 @@ export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Export Study Memo
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+        TError
+    >;
+};
+/** @summary Export Study Memo */
 export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
     TData = Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
     TError = HTTPValidationError,
@@ -13042,14 +15649,24 @@ export function useExportStudyMemoApiAdminStudiesSidMemoExportGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+        TError
+    >;
+} {
     const queryOptions = getExportStudyMemoApiAdminStudiesSidMemoExportGetQueryOptions(
         sid,
         options
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof exportStudyMemoApiAdminStudiesSidMemoExportGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -13075,7 +15692,15 @@ export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryKey
     cid: number,
     params?: GetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetParams
 ) => {
-    return [`/api/admin/concourses/${cid}/memo/unread`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/concourses/${cid}/memo/unread`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryOptions = <
@@ -13116,7 +15741,13 @@ export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryOpt
         Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryResult = NonNullable<
@@ -13125,6 +15756,7 @@ export type GetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryResult 
 export type GetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryError =
     HTTPValidationError;
 
+/** @summary Get Concourse Memo Unread */
 export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13155,7 +15787,14 @@ export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo Unread */
 export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13186,7 +15825,14 @@ export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo Unread */
 export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13205,11 +15851,14 @@ export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Concourse Memo Unread
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Concourse Memo Unread */
 export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13228,7 +15877,13 @@ export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetQueryOptions(
         cid,
         params,
@@ -13236,7 +15891,11 @@ export function useGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -13262,7 +15921,15 @@ export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryKey = (
     sid: number,
     params?: GetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetParams
 ) => {
-    return [`/api/admin/studies/${sid}/memo/unread`, ...(params ? [params] : [])] as const;
+    const queryKey = [
+        `/api/admin/studies/${sid}/memo/unread`,
+        ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryOptions = <
@@ -13300,7 +15967,13 @@ export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryOptions = 
         Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryResult = NonNullable<
@@ -13308,6 +15981,7 @@ export type GetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryResult = NonNu
 >;
 export type GetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryError = HTTPValidationError;
 
+/** @summary Get Study Memo Unread */
 export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13332,7 +16006,14 @@ export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo Unread */
 export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13357,7 +16038,14 @@ export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo Unread */
 export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13374,11 +16062,14 @@ export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Study Memo Unread
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+        TError
+    >;
+};
+/** @summary Get Study Memo Unread */
 export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
     TData = Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
     TError = HTTPValidationError,
@@ -13395,7 +16086,13 @@ export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetQueryOptions(
         sid,
         params,
@@ -13403,7 +16100,11 @@ export function useGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -13427,7 +16128,12 @@ export const getTemplatesApiAdminMemoTemplatesGet = (
 export const getGetTemplatesApiAdminMemoTemplatesGetQueryKey = (
     params?: GetTemplatesApiAdminMemoTemplatesGetParams
 ) => {
-    return [`/api/admin/memo/templates`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/admin/memo/templates`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetTemplatesApiAdminMemoTemplatesGetQueryOptions = <
@@ -13458,7 +16164,13 @@ export const getGetTemplatesApiAdminMemoTemplatesGetQueryOptions = <
         Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetTemplatesApiAdminMemoTemplatesGetQueryResult = NonNullable<
@@ -13466,6 +16178,7 @@ export type GetTemplatesApiAdminMemoTemplatesGetQueryResult = NonNullable<
 >;
 export type GetTemplatesApiAdminMemoTemplatesGetQueryError = HTTPValidationError;
 
+/** @summary Get Templates */
 export function useGetTemplatesApiAdminMemoTemplatesGet<
     TData = Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
     TError = HTTPValidationError,
@@ -13489,7 +16202,14 @@ export function useGetTemplatesApiAdminMemoTemplatesGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+        TError
+    >;
+};
+/** @summary Get Templates */
 export function useGetTemplatesApiAdminMemoTemplatesGet<
     TData = Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
     TError = HTTPValidationError,
@@ -13513,7 +16233,14 @@ export function useGetTemplatesApiAdminMemoTemplatesGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+        TError
+    >;
+};
+/** @summary Get Templates */
 export function useGetTemplatesApiAdminMemoTemplatesGet<
     TData = Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
     TError = HTTPValidationError,
@@ -13529,11 +16256,14 @@ export function useGetTemplatesApiAdminMemoTemplatesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Templates
- */
-
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+        TError
+    >;
+};
+/** @summary Get Templates */
 export function useGetTemplatesApiAdminMemoTemplatesGet<
     TData = Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
     TError = HTTPValidationError,
@@ -13549,11 +16279,21 @@ export function useGetTemplatesApiAdminMemoTemplatesGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetTemplatesApiAdminMemoTemplatesGetQueryOptions(params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getTemplatesApiAdminMemoTemplatesGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -13625,9 +16365,7 @@ export type CreateConcourseEntryApiAdminConcoursesCidMemoEntriesPostMutationVari
     data: MemoEntryCreate;
 };
 
-/**
- * @summary Create Concourse Entry
- */
+/** @summary Create Concourse Entry */
 export const useCreateConcourseEntryApiAdminConcoursesCidMemoEntriesPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -13718,9 +16456,7 @@ export type CreateStudyEntryApiAdminStudiesSidMemoEntriesPostMutationVariables =
     data: MemoEntryCreate;
 };
 
-/**
- * @summary Create Study Entry
- */
+/** @summary Create Study Entry */
 export const useCreateStudyEntryApiAdminStudiesSidMemoEntriesPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -13811,9 +16547,7 @@ export type UpdateEntryApiAdminMemoEntriesEidPatchMutationVariables = {
     data: MemoEntryUpdate;
 };
 
-/**
- * @summary Update Entry
- */
+/** @summary Update Entry */
 export const useUpdateEntryApiAdminMemoEntriesEidPatch = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -13895,9 +16629,7 @@ export type DeleteEntryApiAdminMemoEntriesEidDeleteMutationResult = NonNullable<
 export type DeleteEntryApiAdminMemoEntriesEidDeleteMutationError = HTTPValidationError;
 export type DeleteEntryApiAdminMemoEntriesEidDeleteMutationVariables = { eid: number };
 
-/**
- * @summary Delete Entry
- */
+/** @summary Delete Entry */
 export const useDeleteEntryApiAdminMemoEntriesEidDelete = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -13988,9 +16720,7 @@ export type PostCommentApiAdminMemoEntriesEidCommentsPostMutationVariables = {
     data: MemoCommentCreate;
 };
 
-/**
- * @summary Post Comment
- */
+/** @summary Post Comment */
 export const usePostCommentApiAdminMemoEntriesEidCommentsPost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -14081,9 +16811,7 @@ export type UpdateCommentApiAdminMemoCommentsCidPatchMutationVariables = {
     data: MemoCommentUpdate;
 };
 
-/**
- * @summary Update Comment
- */
+/** @summary Update Comment */
 export const useUpdateCommentApiAdminMemoCommentsCidPatch = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -14165,9 +16893,7 @@ export type DeleteCommentApiAdminMemoCommentsCidDeleteMutationResult = NonNullab
 export type DeleteCommentApiAdminMemoCommentsCidDeleteMutationError = HTTPValidationError;
 export type DeleteCommentApiAdminMemoCommentsCidDeleteMutationVariables = { cid: number };
 
-/**
- * @summary Delete Comment
- */
+/** @summary Delete Comment */
 export const useDeleteCommentApiAdminMemoCommentsCidDelete = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -14252,9 +16978,7 @@ export type ResolveCommentApiAdminMemoCommentsCidResolvePostMutationResult = Non
 export type ResolveCommentApiAdminMemoCommentsCidResolvePostMutationError = HTTPValidationError;
 export type ResolveCommentApiAdminMemoCommentsCidResolvePostMutationVariables = { cid: number };
 
-/**
- * @summary Resolve Comment
- */
+/** @summary Resolve Comment */
 export const useResolveCommentApiAdminMemoCommentsCidResolvePost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -14339,9 +17063,7 @@ export type UnresolveCommentApiAdminMemoCommentsCidUnresolvePostMutationResult =
 export type UnresolveCommentApiAdminMemoCommentsCidUnresolvePostMutationError = HTTPValidationError;
 export type UnresolveCommentApiAdminMemoCommentsCidUnresolvePostMutationVariables = { cid: number };
 
-/**
- * @summary Unresolve Comment
- */
+/** @summary Unresolve Comment */
 export const useUnresolveCommentApiAdminMemoCommentsCidUnresolvePost = <
     TError = HTTPValidationError,
     TContext = unknown,
@@ -14431,6 +17153,9 @@ export type SubmitStudyApiSubmitPostMutationError = HTTPValidationError;
 export type SubmitStudyApiSubmitPostMutationVariables = { data: SubmissionInput };
 
 /**
+ * Submits or updates a study participation.
+ *
+ * Logic lives in SubmissionService for maintainability.
  * @summary Submit Study
  */
 export const useSubmitStudyApiSubmitPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -14477,7 +17202,12 @@ export const getGetStudyApiStudySlugGetQueryKey = (
     slug: string,
     params?: GetStudyApiStudySlugGetParams
 ) => {
-    return [`/api/study/${slug}`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/study/${slug}`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetStudyApiStudySlugGetQueryOptions = <
@@ -14506,7 +17236,7 @@ export const getGetStudyApiStudySlugGetQueryOptions = <
         enabled: slug !== null && slug !== undefined,
         ...queryOptions,
     } as UseQueryOptions<Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
     };
 };
 
@@ -14515,6 +17245,14 @@ export type GetStudyApiStudySlugGetQueryResult = NonNullable<
 >;
 export type GetStudyApiStudySlugGetQueryError = HTTPValidationError;
 
+/**
+ * Fetches study configuration for the frontend, including language resolution.
+ *
+ * If the study has randomize_statement_order=True and a session_token is provided,
+ * statements will be shuffled deterministically using the token as seed.
+ * This ensures the same participant always sees statements in the same order.
+ * @summary Get Study
+ */
 export function useGetStudyApiStudySlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
     TError = HTTPValidationError,
@@ -14535,7 +17273,17 @@ export function useGetStudyApiStudySlugGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
+};
+/**
+ * Fetches study configuration for the frontend, including language resolution.
+ *
+ * If the study has randomize_statement_order=True and a session_token is provided,
+ * statements will be shuffled deterministically using the token as seed.
+ * This ensures the same participant always sees statements in the same order.
+ * @summary Get Study
+ */
 export function useGetStudyApiStudySlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
     TError = HTTPValidationError,
@@ -14556,24 +17304,17 @@ export function useGetStudyApiStudySlugGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetStudyApiStudySlugGet<
-    TData = Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    params?: GetStudyApiStudySlugGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
+};
 /**
+ * Fetches study configuration for the frontend, including language resolution.
+ *
+ * If the study has randomize_statement_order=True and a session_token is provided,
+ * statements will be shuffled deterministically using the token as seed.
+ * This ensures the same participant always sees statements in the same order.
  * @summary Get Study
  */
-
 export function useGetStudyApiStudySlugGet<
     TData = Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
     TError = HTTPValidationError,
@@ -14586,11 +17327,36 @@ export function useGetStudyApiStudySlugGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
+};
+/**
+ * Fetches study configuration for the frontend, including language resolution.
+ *
+ * If the study has randomize_statement_order=True and a session_token is provided,
+ * statements will be shuffled deterministically using the token as seed.
+ * This ensures the same participant always sees statements in the same order.
+ * @summary Get Study
+ */
+export function useGetStudyApiStudySlugGet<
+    TData = Awaited<ReturnType<typeof getStudyApiStudySlugGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    params?: GetStudyApiStudySlugGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
+} {
     const queryOptions = getGetStudyApiStudySlugGetQueryOptions(slug, params, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStudyApiStudySlugGet>>, TError>;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -14662,6 +17428,7 @@ export type UnlockStudyApiStudySlugUnlockPostMutationVariables = {
 };
 
 /**
+ * Validate study access password.
  * @summary Unlock Study
  */
 export const useUnlockStudyApiStudySlugUnlockPost = <
@@ -14757,6 +17524,11 @@ export type RecordConsentApiStudySlugConsentPostMutationVariables = {
 };
 
 /**
+ * Records participant consent with timestamp and version.
+ *
+ * The study is the one in the URL. The body still carries ``study_slug``
+ * for older clients; a value that disagrees with the path is a client
+ * bug and is refused rather than silently recorded on another study.
  * @summary Record Consent
  */
 export const useRecordConsentApiStudySlugConsentPost = <
@@ -14851,6 +17623,7 @@ export type UpdateProgressApiStudySlugProgressPatchMutationVariables = {
 };
 
 /**
+ * Records the participant's current step (fire-and-forget from frontend).
  * @summary Update Progress
  */
 export const useUpdateProgressApiStudySlugProgressPatch = <
@@ -14945,6 +17718,7 @@ export type SaveDraftApiStudySlugSaveDraftPutMutationVariables = {
 };
 
 /**
+ * Saves participant draft responses (fire-and-forget from frontend).
  * @summary Save Draft
  */
 export const useSaveDraftApiStudySlugSaveDraftPut = <
@@ -15042,6 +17816,14 @@ export type WithdrawDraftApiStudySlugDraftDeleteMutationVariables = {
 };
 
 /**
+ * Participant-initiated withdrawal of in-flight draft responses.
+ *
+ * Honours the consent-text promise that "If you withdraw before
+ * finalizing your sort, no partial data will be retained": clears
+ * ``draft_responses`` and resets progress to the start of the Q-sort.
+ * The ``session_token`` query parameter is the bearer of the right, as
+ * in the resume flow. Only the draft is cleared — full pre-submission
+ * erasure is the Art. 17 ``DELETE /personal-data`` route. Idempotent.
  * @summary Withdraw Draft
  */
 export const useWithdrawDraftApiStudySlugDraftDelete = <
@@ -15089,7 +17871,12 @@ export const resumeSessionApiStudySlugResumeCodeGet = (
 };
 
 export const getResumeSessionApiStudySlugResumeCodeGetQueryKey = (slug: string, code: string) => {
-    return [`/api/study/${slug}/resume/${code}`] as const;
+    const queryKey = [`/api/study/${slug}/resume/${code}`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getResumeSessionApiStudySlugResumeCodeGetQueryOptions = <
@@ -15126,7 +17913,13 @@ export const getResumeSessionApiStudySlugResumeCodeGetQueryOptions = <
         Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+            TError
+        >;
+    };
 };
 
 export type ResumeSessionApiStudySlugResumeCodeGetQueryResult = NonNullable<
@@ -15134,6 +17927,13 @@ export type ResumeSessionApiStudySlugResumeCodeGetQueryResult = NonNullable<
 >;
 export type ResumeSessionApiStudySlugResumeCodeGetQueryError = HTTPValidationError;
 
+/**
+ * Returns participant session data for resuming on another device.
+ *
+ * The lookup is scoped to the study in the URL, so a resume code never
+ * resolves across studies (wave 3; guarded on the service query).
+ * @summary Resume Session
+ */
 export function useResumeSessionApiStudySlugResumeCodeGet<
     TData = Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
     TError = HTTPValidationError,
@@ -15158,7 +17958,20 @@ export function useResumeSessionApiStudySlugResumeCodeGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+        TError
+    >;
+};
+/**
+ * Returns participant session data for resuming on another device.
+ *
+ * The lookup is scoped to the study in the URL, so a resume code never
+ * resolves across studies (wave 3; guarded on the service query).
+ * @summary Resume Session
+ */
 export function useResumeSessionApiStudySlugResumeCodeGet<
     TData = Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
     TError = HTTPValidationError,
@@ -15183,28 +17996,20 @@ export function useResumeSessionApiStudySlugResumeCodeGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useResumeSessionApiStudySlugResumeCodeGet<
-    TData = Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
-    TError = HTTPValidationError,
->(
-    slug: string,
-    code: string,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+        TError
+    >;
+};
 /**
+ * Returns participant session data for resuming on another device.
+ *
+ * The lookup is scoped to the study in the URL, so a resume code never
+ * resolves across studies (wave 3; guarded on the service query).
  * @summary Resume Session
  */
-
 export function useResumeSessionApiStudySlugResumeCodeGet<
     TData = Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
     TError = HTTPValidationError,
@@ -15221,11 +18026,51 @@ export function useResumeSessionApiStudySlugResumeCodeGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+        TError
+    >;
+};
+/**
+ * Returns participant session data for resuming on another device.
+ *
+ * The lookup is scoped to the study in the URL, so a resume code never
+ * resolves across studies (wave 3; guarded on the service query).
+ * @summary Resume Session
+ */
+export function useResumeSessionApiStudySlugResumeCodeGet<
+    TData = Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+    TError = HTTPValidationError,
+>(
+    slug: string,
+    code: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+        TError
+    >;
+} {
     const queryOptions = getResumeSessionApiStudySlugResumeCodeGetQueryOptions(slug, code, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof resumeSessionApiStudySlugResumeCodeGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -15308,6 +18153,15 @@ export type ParticipantSelfErasePersonalDataApiStudySlugPersonalDataDeleteMutati
 };
 
 /**
+ * Participant-initiated GDPR Art. 17 erasure of their own personal data.
+ *
+ * The ``session_token`` query parameter is the bearer of the right. What
+ * is erased: ip_address, user_agent, confirmation_code, resume_code,
+ * consent_hash, draft_responses, presort_answers, postsort_answers and
+ * all audio recordings; the token is rotated. What is preserved: the
+ * Q-sort entries, anonymous research data after PII removal. Participants
+ * who want a hard delete should contact the researcher as the consent
+ * text says. Idempotent and audited.
  * @summary Participant Self Erase Personal Data
  */
 export const useParticipantSelfErasePersonalDataApiStudySlugPersonalDataDelete = <
@@ -15399,6 +18253,10 @@ export type ReportLogApiLogsPostMutationError = HTTPValidationError;
 export type ReportLogApiLogsPostMutationVariables = { data: LogEntry };
 
 /**
+ * Receives logging/error data from the frontend.
+ *
+ * Anonymous by design (the error boundary fires for participants too),
+ * so it is rate-limited per IP like every other unauthenticated write.
  * @summary Report Log
  */
 export const useReportLogApiLogsPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -15431,7 +18289,12 @@ export const getPublicConfigApiConfigGet = (signal?: AbortSignal) => {
 };
 
 export const getGetPublicConfigApiConfigGetQueryKey = () => {
-    return [`/api/config`] as const;
+    const queryKey = [`/api/config`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
+        unknown
+    >;
 };
 
 export const getGetPublicConfigApiConfigGetQueryOptions = <
@@ -15454,7 +18317,13 @@ export const getGetPublicConfigApiConfigGetQueryOptions = <
         Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetPublicConfigApiConfigGetQueryResult = NonNullable<
@@ -15462,6 +18331,12 @@ export type GetPublicConfigApiConfigGetQueryResult = NonNullable<
 >;
 export type GetPublicConfigApiConfigGetQueryError = unknown;
 
+/**
+ * Return client bootstrap config. Unauthenticated by design — it
+ * exposes only capability modes (email delivery, audio storage), no
+ * secrets.
+ * @summary Get Public Config
+ */
 export function useGetPublicConfigApiConfigGet<
     TData = Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
     TError = unknown,
@@ -15480,7 +18355,15 @@ export function useGetPublicConfigApiConfigGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError>;
+};
+/**
+ * Return client bootstrap config. Unauthenticated by design — it
+ * exposes only capability modes (email delivery, audio storage), no
+ * secrets.
+ * @summary Get Public Config
+ */
 export function useGetPublicConfigApiConfigGet<
     TData = Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
     TError = unknown,
@@ -15499,22 +18382,15 @@ export function useGetPublicConfigApiConfigGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetPublicConfigApiConfigGet<
-    TData = Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
-    TError = unknown,
->(
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError>;
+};
 /**
+ * Return client bootstrap config. Unauthenticated by design — it
+ * exposes only capability modes (email delivery, audio storage), no
+ * secrets.
  * @summary Get Public Config
  */
-
 export function useGetPublicConfigApiConfigGet<
     TData = Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
     TError = unknown,
@@ -15525,11 +18401,36 @@ export function useGetPublicConfigApiConfigGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError>;
+};
+/**
+ * Return client bootstrap config. Unauthenticated by design — it
+ * exposes only capability modes (email delivery, audio storage), no
+ * secrets.
+ * @summary Get Public Config
+ */
+export function useGetPublicConfigApiConfigGet<
+    TData = Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
+    TError = unknown,
+>(
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>, TError>;
+} {
     const queryOptions = getGetPublicConfigApiConfigGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getPublicConfigApiConfigGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -15620,6 +18521,13 @@ export type UploadAudioApiAudioUploadPostMutationVariables = {
 };
 
 /**
+ * Upload an audio recording for a participant response.
+ *
+ * The file's MIME type is sniffed from its bytes by the service and is
+ * what gets stored; the client-supplied content type is never trusted
+ * (F-06-005). Rejections: 400 (format, duration, empty, after submission),
+ * 403 (study not active, audio not enabled), 404 (participant), 413
+ * (size), 507 (study storage quota).
  * @summary Upload Audio
  */
 export const useUploadAudioApiAudioUploadPost = <TError = HTTPValidationError, TContext = unknown>(
@@ -15707,6 +18615,7 @@ export type DeleteAudioRecordingApiAudioRecordingIdDeleteMutationVariables = {
 };
 
 /**
+ * Delete an audio recording (before submission only; owner session only).
  * @summary Delete Audio Recording
  */
 export const useDeleteAudioRecordingApiAudioRecordingIdDelete = <
@@ -15755,7 +18664,12 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetQueryKey = (
     recordingId: number,
     params?: GetAudioUrlApiAudioRecordingIdUrlGetParams
 ) => {
-    return [`/api/audio/${recordingId}/url`, ...(params ? [params] : [])] as const;
+    const queryKey = [`/api/audio/${recordingId}/url`, ...(params ? [params] : [])] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+        HTTPValidationError
+    >;
 };
 
 export const getGetAudioUrlApiAudioRecordingIdUrlGetQueryOptions = <
@@ -15793,7 +18707,13 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetQueryOptions = <
         Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+            TError
+        >;
+    };
 };
 
 export type GetAudioUrlApiAudioRecordingIdUrlGetQueryResult = NonNullable<
@@ -15801,6 +18721,10 @@ export type GetAudioUrlApiAudioRecordingIdUrlGetQueryResult = NonNullable<
 >;
 export type GetAudioUrlApiAudioRecordingIdUrlGetQueryError = HTTPValidationError;
 
+/**
+ * Presigned playback URL (valid one hour) for the owner session.
+ * @summary Get Audio Url
+ */
 export function useGetAudioUrlApiAudioRecordingIdUrlGet<
     TData = Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
     TError = HTTPValidationError,
@@ -15825,7 +18749,17 @@ export function useGetAudioUrlApiAudioRecordingIdUrlGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+        TError
+    >;
+};
+/**
+ * Presigned playback URL (valid one hour) for the owner session.
+ * @summary Get Audio Url
+ */
 export function useGetAudioUrlApiAudioRecordingIdUrlGet<
     TData = Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
     TError = HTTPValidationError,
@@ -15850,28 +18784,17 @@ export function useGetAudioUrlApiAudioRecordingIdUrlGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetAudioUrlApiAudioRecordingIdUrlGet<
-    TData = Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
-    TError = HTTPValidationError,
->(
-    recordingId: number,
-    params: GetAudioUrlApiAudioRecordingIdUrlGetParams,
-    options?: {
-        query?: Partial<
-            UseQueryOptions<
-                Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
-                TError,
-                TData
-            >
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+        TError
+    >;
+};
 /**
+ * Presigned playback URL (valid one hour) for the owner session.
  * @summary Get Audio Url
  */
-
 export function useGetAudioUrlApiAudioRecordingIdUrlGet<
     TData = Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
     TError = HTTPValidationError,
@@ -15888,7 +18811,40 @@ export function useGetAudioUrlApiAudioRecordingIdUrlGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+        TError
+    >;
+};
+/**
+ * Presigned playback URL (valid one hour) for the owner session.
+ * @summary Get Audio Url
+ */
+export function useGetAudioUrlApiAudioRecordingIdUrlGet<
+    TData = Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+    TError = HTTPValidationError,
+>(
+    recordingId: number,
+    params: GetAudioUrlApiAudioRecordingIdUrlGetParams,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+                TError,
+                TData
+            >
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<
+        QueryKey,
+        Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+        TError
+    >;
+} {
     const queryOptions = getGetAudioUrlApiAudioRecordingIdUrlGetQueryOptions(
         recordingId,
         params,
@@ -15896,7 +18852,11 @@ export function useGetAudioUrlApiAudioRecordingIdUrlGet<
     );
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<
+            QueryKey,
+            Awaited<ReturnType<typeof getAudioUrlApiAudioRecordingIdUrlGet>>,
+            TError
+        >;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -15911,7 +18871,12 @@ export const healthCheckHealthGet = (signal?: AbortSignal) => {
 };
 
 export const getHealthCheckHealthGetQueryKey = () => {
-    return [`/health`] as const;
+    const queryKey = [`/health`] as const;
+    return queryKey as DataTag<
+        typeof queryKey,
+        Awaited<ReturnType<typeof healthCheckHealthGet>>,
+        unknown
+    >;
 };
 
 export const getHealthCheckHealthGetQueryOptions = <
@@ -15933,7 +18898,7 @@ export const getHealthCheckHealthGetQueryOptions = <
         Awaited<ReturnType<typeof healthCheckHealthGet>>,
         TError,
         TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError> };
 };
 
 export type HealthCheckHealthGetQueryResult = NonNullable<
@@ -15941,6 +18906,10 @@ export type HealthCheckHealthGetQueryResult = NonNullable<
 >;
 export type HealthCheckHealthGetQueryError = unknown;
 
+/**
+ * Health check endpoint to verify API availability.
+ * @summary Health Check
+ */
 export function useHealthCheckHealthGet<
     TData = Awaited<ReturnType<typeof healthCheckHealthGet>>,
     TError = unknown,
@@ -15959,7 +18928,13 @@ export function useHealthCheckHealthGet<
             >;
     },
     queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError>;
+};
+/**
+ * Health check endpoint to verify API availability.
+ * @summary Health Check
+ */
 export function useHealthCheckHealthGet<
     TData = Awaited<ReturnType<typeof healthCheckHealthGet>>,
     TError = unknown,
@@ -15978,22 +18953,13 @@ export function useHealthCheckHealthGet<
             >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useHealthCheckHealthGet<
-    TData = Awaited<ReturnType<typeof healthCheckHealthGet>>,
-    TError = unknown,
->(
-    options?: {
-        query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof healthCheckHealthGet>>, TError, TData>
-        >;
-    },
-    queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError>;
+};
 /**
+ * Health check endpoint to verify API availability.
  * @summary Health Check
  */
-
 export function useHealthCheckHealthGet<
     TData = Awaited<ReturnType<typeof healthCheckHealthGet>>,
     TError = unknown,
@@ -16004,11 +18970,30 @@ export function useHealthCheckHealthGet<
         >;
     },
     queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError>;
+};
+/**
+ * Health check endpoint to verify API availability.
+ * @summary Health Check
+ */
+export function useHealthCheckHealthGet<
+    TData = Awaited<ReturnType<typeof healthCheckHealthGet>>,
+    TError = unknown,
+>(
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof healthCheckHealthGet>>, TError, TData>
+        >;
+    },
+    queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError>;
+} {
     const queryOptions = getHealthCheckHealthGetQueryOptions(options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-        queryKey: DataTag<QueryKey, TData, TError>;
+        queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheckHealthGet>>, TError>;
     };
 
     return withQueryKey(query, queryOptions.queryKey);
@@ -16019,16 +19004,16 @@ export const getReadUsersMeApiMeGetResponseMock = (
 ): UserRead => ({
     email: faker.string.alpha({ length: { min: 10, max: 20 } }),
     full_name: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 100 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
     ]),
     id: faker.number.int(),
     is_active: faker.datatype.boolean(),
     is_superuser: faker.datatype.boolean(),
     is_totp_enabled: faker.datatype.boolean(),
     pending_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16038,16 +19023,16 @@ export const getUpdateUserMeApiMePatchResponseMock = (
 ): UserRead => ({
     email: faker.string.alpha({ length: { min: 10, max: 20 } }),
     full_name: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 100 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
     ]),
     id: faker.number.int(),
     is_active: faker.datatype.boolean(),
     is_superuser: faker.datatype.boolean(),
     is_totp_enabled: faker.datatype.boolean(),
     pending_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16056,17 +19041,17 @@ export const getLoginForAccessTokenApiTokenPostResponseMock = (
     overrideResponse: Partial<Extract<Token, object>> = {}
 ): Token => ({
     access_token: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     token_type: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     requires_2fa: faker.datatype.boolean(),
     temp_token: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16077,22 +19062,16 @@ export const getRegisterUserApiRegisterPostResponseMock = (
     user: {
         email: faker.string.alpha({ length: { min: 10, max: 20 } }),
         full_name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         id: faker.number.int(),
         is_active: faker.datatype.boolean(),
         is_superuser: faker.datatype.boolean(),
         is_totp_enabled: faker.datatype.boolean(),
         pending_email: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
         ]),
     },
     requires_email_verification: faker.datatype.boolean(),
@@ -16104,8 +19083,8 @@ export const getChangePasswordApiMePasswordPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16136,8 +19115,8 @@ export const getDisableTotpApiMe2faDisablePostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16147,8 +19126,8 @@ export const getVerifyEmailApiEmailVerifyPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16158,8 +19137,8 @@ export const getResendVerificationApiEmailVerifyResendPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16169,8 +19148,8 @@ export const getPasswordResetRequestApiPasswordResetRequestPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16180,8 +19159,8 @@ export const getPasswordResetConfirmApiPasswordResetConfirmPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16191,8 +19170,8 @@ export const getEmailChangeConfirmApiEmailChangeConfirmPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16202,8 +19181,8 @@ export const getEmailChangeCancelApiEmailChangeCancelPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16213,8 +19192,8 @@ export const getTwofaDisableRequestApi2faDisableRequestPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16224,8 +19203,8 @@ export const getTwofaDisableConfirmApi2faDisableConfirmPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -16244,52 +19223,37 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -16297,30 +19261,27 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -16332,53 +19293,32 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -16390,11 +19330,8 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -16425,16 +19362,10 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -16443,25 +19374,19 @@ export const getCreateStudyApiAdminStudiesPostResponseMock = (
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -16491,55 +19416,37 @@ export const getListStudiesApiAdminStudiesGetResponseMock = (
             },
             postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
             branding: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    {
-                        logo_url: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 500 } }),
-                                null,
-                            ]),
-                            undefined,
+                {
+                    logo_url: faker.helpers.arrayElement([
+                        faker.string.alpha({ length: { min: 10, max: 500 } }),
+                        null,
+                    ]),
+                    accent_color: faker.helpers.arrayElement([
+                        faker.string.alpha({ length: { min: 10, max: 50 } }),
+                        null,
+                    ]),
+                    primary_color: faker.helpers.arrayElement([
+                        faker.string.alpha({ length: { min: 10, max: 50 } }),
+                        null,
+                    ]),
+                    partners: Array.from(
+                        { length: faker.number.int({ min: 1, max: 10 }) },
+                        (_, i) => i + 1
+                    ).map(() => ({
+                        id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        url: faker.helpers.arrayElement([
+                            faker.string.alpha({ length: { min: 10, max: 20 } }),
+                            null,
                         ]),
-                        accent_color: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 50 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                        primary_color: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 50 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                        partners: Array.from(
-                            { length: faker.number.int({ min: 1, max: 10 }) },
-                            (_, i) => i + 1
-                        ).map(() => ({
-                            id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            url: faker.helpers.arrayElement([
-                                faker.helpers.arrayElement([
-                                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                                    null,
-                                ]),
-                                undefined,
-                            ]),
-                        })),
-                    },
-                    null,
-                ]),
-                undefined,
+                    })),
+                },
+                null,
             ]),
             default_language: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 5, max: 5 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 5, max: 5 } }),
+                null,
             ]),
             show_statement_codes: faker.datatype.boolean(),
             randomize_statement_order: faker.datatype.boolean(),
@@ -16547,36 +19454,27 @@ export const getListStudiesApiAdminStudiesGetResponseMock = (
             rough_sort_enabled: faker.datatype.boolean(),
             distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
             start_date: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
             end_date: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
             data_retention_months: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-                undefined,
+                faker.number.int({ min: 1, max: 240 }),
+                null,
             ]),
             id: faker.number.int(),
             project_id: faker.number.int(),
             project: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    {
-                        id: faker.number.int(),
-                        title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    },
-                    null,
-                ]),
-                undefined,
+                {
+                    id: faker.number.int(),
+                    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+                },
+                null,
             ]),
             created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
             updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -16588,53 +19486,32 @@ export const getListStudiesApiAdminStudiesGetResponseMock = (
                 title: faker.string.alpha({ length: { min: 10, max: 200 } }),
                 description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
                 instructions: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                    null,
                 ]),
                 subtitle: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 200 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 200 } }),
+                    null,
                 ]),
                 objective: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                    null,
                 ]),
                 condition_of_instruction: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                    null,
                 ]),
                 pre_instruction: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                    null,
                 ]),
                 consent_title: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 200 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 200 } }),
+                    null,
                 ]),
                 consent_description: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                    null,
                 ]),
                 ui_labels: {},
                 process_steps: Array.from(
@@ -16646,11 +19523,8 @@ export const getListStudiesApiAdminStudiesGetResponseMock = (
                     description: faker.string.alpha({ length: { min: 10, max: 500 } }),
                     icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
                     color: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        null,
                     ]),
                 })),
                 methodology_tips: Array.from(
@@ -16677,203 +19551,154 @@ export const getListStudiesApiAdminStudiesGetResponseMock = (
     ...overrideResponse,
 });
 
-export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetResponseMock =
-    (): StudyListRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            slug: faker.helpers.fromRegExp('^[a-z0-9-]+$'),
-            state: faker.helpers.arrayElement(Object.values(StudyState)),
-            grid_config: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                score: faker.number.int({ min: -10, max: 10 }),
-                capacity: faker.number.int(),
-            })),
-            presort_config: {
-                enabled: faker.datatype.boolean(),
-                fields: faker.helpers.arrayElement([{}, undefined]),
-            },
-            postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
-            branding: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    {
-                        logo_url: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 500 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                        accent_color: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 50 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                        primary_color: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 50 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                        partners: Array.from(
-                            { length: faker.number.int({ min: 1, max: 10 }) },
-                            (_, i) => i + 1
-                        ).map(() => ({
-                            id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            url: faker.helpers.arrayElement([
-                                faker.helpers.arrayElement([
-                                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                                    null,
-                                ]),
-                                undefined,
-                            ]),
-                        })),
-                    },
+export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetResponseMock = (
+    overrideResponse?: StudyListRead[]
+): StudyListRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        slug: faker.helpers.fromRegExp('^[a-z0-9-]+$'),
+        state: faker.helpers.arrayElement(Object.values(StudyState)),
+        grid_config: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            score: faker.number.int({ min: -10, max: 10 }),
+            capacity: faker.number.int(),
+        })),
+        presort_config: {
+            enabled: faker.datatype.boolean(),
+            fields: faker.helpers.arrayElement([{}, undefined]),
+        },
+        postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
+        branding: faker.helpers.arrayElement([
+            {
+                logo_url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 500 } }),
                     null,
                 ]),
-                undefined,
-            ]),
-            default_language: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 5, max: 5 } }),
+                accent_color: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 50 } }),
                     null,
                 ]),
-                undefined,
-            ]),
-            show_statement_codes: faker.datatype.boolean(),
-            randomize_statement_order: faker.datatype.boolean(),
-            symmetry_lock: faker.datatype.boolean(),
-            rough_sort_enabled: faker.datatype.boolean(),
-            distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
-            start_date: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
+                primary_color: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 50 } }),
                     null,
                 ]),
-                undefined,
-            ]),
-            end_date: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
-            ]),
-            data_retention_months: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-                undefined,
-            ]),
-            id: faker.number.int(),
-            project_id: faker.number.int(),
-            project: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    {
-                        id: faker.number.int(),
-                        title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    },
-                    null,
-                ]),
-                undefined,
-            ]),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            translations: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
-                title: faker.string.alpha({ length: { min: 10, max: 200 } }),
-                description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                instructions: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                subtitle: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 200 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                objective: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                condition_of_instruction: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                pre_instruction: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                consent_title: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 200 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                consent_description: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                ui_labels: {},
-                process_steps: Array.from(
+                partners: Array.from(
                     { length: faker.number.int({ min: 1, max: 10 }) },
                     (_, i) => i + 1
                 ).map(() => ({
                     id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    title: faker.string.alpha({ length: { min: 10, max: 100 } }),
-                    description: faker.string.alpha({ length: { min: 10, max: 500 } }),
-                    icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    color: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
+                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    url: faker.helpers.arrayElement([
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        null,
                     ]),
                 })),
-                methodology_tips: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
-                step_help: {
-                    [faker.string.alphanumeric(5)]: {
-                        [faker.string.alphanumeric(5)]: faker.string.alpha({
-                            length: { min: 10, max: 20 },
-                        }),
-                    },
-                },
+            },
+            null,
+        ]),
+        default_language: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 5, max: 5 } }),
+            null,
+        ]),
+        show_statement_codes: faker.datatype.boolean(),
+        randomize_statement_order: faker.datatype.boolean(),
+        symmetry_lock: faker.datatype.boolean(),
+        rough_sort_enabled: faker.datatype.boolean(),
+        distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
+        start_date: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+        ]),
+        end_date: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+        ]),
+        data_retention_months: faker.helpers.arrayElement([
+            faker.number.int({ min: 1, max: 240 }),
+            null,
+        ]),
+        id: faker.number.int(),
+        project_id: faker.number.int(),
+        project: faker.helpers.arrayElement([
+            {
                 id: faker.number.int(),
-                study_id: faker.number.int(),
+                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+            },
+            null,
+        ]),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        translations: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
+            title: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            instructions: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
+            ]),
+            subtitle: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 200 } }),
+                null,
+            ]),
+            objective: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
+            ]),
+            condition_of_instruction: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                null,
+            ]),
+            pre_instruction: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                null,
+            ]),
+            consent_title: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 200 } }),
+                null,
+            ]),
+            consent_description: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
+            ]),
+            ui_labels: {},
+            process_steps: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                title: faker.string.alpha({ length: { min: 10, max: 100 } }),
+                description: faker.string.alpha({ length: { min: 10, max: 500 } }),
+                icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                color: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
+                ]),
             })),
-            requires_password: faker.datatype.boolean(),
-            participant_count: faker.number.int(),
-        }));
+            methodology_tips: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+            step_help: {
+                [faker.string.alphanumeric(5)]: {
+                    [faker.string.alphanumeric(5)]: faker.string.alpha({
+                        length: { min: 10, max: 20 },
+                    }),
+                },
+            },
+            id: faker.number.int(),
+            study_id: faker.number.int(),
+        })),
+        requires_password: faker.datatype.boolean(),
+        participant_count: faker.number.int(),
+    }));
 
 export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
     overrideResponse: Partial<Extract<StudyRead, object>> = {}
@@ -16889,52 +19714,37 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -16942,30 +19752,27 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -16977,53 +19784,32 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -17035,11 +19821,8 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -17070,16 +19853,10 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -17088,25 +19865,19 @@ export const getGetStudyApiAdminStudiesSlugGetResponseMock = (
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17130,52 +19901,37 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -17183,30 +19939,27 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17218,53 +19971,32 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -17276,11 +20008,8 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -17311,16 +20040,10 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -17329,25 +20052,19 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17357,7 +20074,10 @@ export const getUpdateStudyApiAdminStudiesSlugPatchResponseMock = (
     ...overrideResponse,
 });
 
-export const getValidateStudyApiAdminStudiesSlugValidatePostResponseMock = (): string[] =>
+export const getValidateStudyApiAdminStudiesSlugValidatePostResponseMock = (
+    overrideResponse?: string[]
+): string[] =>
+    overrideResponse ??
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, () => faker.word.sample());
 
 export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
@@ -17374,52 +20094,37 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -17427,30 +20132,27 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17462,53 +20164,32 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -17520,11 +20201,8 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -17555,16 +20233,10 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -17573,25 +20245,19 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostResponseMock = (
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17615,52 +20281,37 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -17668,30 +20319,27 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17703,53 +20351,32 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -17761,11 +20388,8 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -17796,16 +20420,10 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -17814,25 +20432,19 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17842,28 +20454,30 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostRespons
     ...overrideResponse,
 });
 
-export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetResponseMock =
-    (): StaleStatementRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            statement_id: faker.number.int(),
-            statement_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            source_concourse_item_id: faker.number.int(),
-            source_deleted: faker.datatype.boolean(),
-            current_translations: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                language_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                text: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            })),
-            concourse_translations: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                language_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                text: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            })),
-        }));
+export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetResponseMock = (
+    overrideResponse?: StaleStatementRead[]
+): StaleStatementRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        statement_id: faker.number.int(),
+        statement_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        source_concourse_item_id: faker.number.int(),
+        source_deleted: faker.datatype.boolean(),
+        current_translations: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            language_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        concourse_translations: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            language_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+    }));
 
 export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatementIdPostResponseMock =
     (overrideResponse: Partial<Extract<StudyRead, object>> = {}): StudyRead => ({
@@ -17882,52 +20496,37 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
         },
         postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
         branding: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                {
-                    logo_url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 500 } }),
-                            null,
-                        ]),
-                        undefined,
+            {
+                logo_url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 500 } }),
+                    null,
+                ]),
+                accent_color: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 50 } }),
+                    null,
+                ]),
+                primary_color: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 50 } }),
+                    null,
+                ]),
+                partners: Array.from(
+                    { length: faker.number.int({ min: 1, max: 10 }) },
+                    (_, i) => i + 1
+                ).map(() => ({
+                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    url: faker.helpers.arrayElement([
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        null,
                     ]),
-                    accent_color: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 50 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                    primary_color: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 50 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                    partners: Array.from(
-                        { length: faker.number.int({ min: 1, max: 10 }) },
-                        (_, i) => i + 1
-                    ).map(() => ({
-                        id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        url: faker.helpers.arrayElement([
-                            faker.helpers.arrayElement([
-                                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                                null,
-                            ]),
-                            undefined,
-                        ]),
-                    })),
-                },
-                null,
-            ]),
-            undefined,
+                })),
+            },
+            null,
         ]),
         default_language: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-            undefined,
+            faker.string.alpha({ length: { min: 5, max: 5 } }),
+            null,
         ]),
         show_statement_codes: faker.datatype.boolean(),
         randomize_statement_order: faker.datatype.boolean(),
@@ -17935,30 +20534,27 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
         rough_sort_enabled: faker.datatype.boolean(),
         distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
         start_date: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         end_date: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         data_retention_months: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-            undefined,
+            faker.number.int({ min: 1, max: 240 }),
+            null,
         ]),
         id: faker.number.int(),
         project_id: faker.number.int(),
         project: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                {
-                    id: faker.number.int(),
-                    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-                },
-                null,
-            ]),
-            undefined,
+            {
+                id: faker.number.int(),
+                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+            },
+            null,
         ]),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
         updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -17970,53 +20566,32 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
             title: faker.string.alpha({ length: { min: 10, max: 200 } }),
             description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
             instructions: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
             ]),
             subtitle: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 200 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 200 } }),
+                null,
             ]),
             objective: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
             ]),
             condition_of_instruction: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                null,
             ]),
             pre_instruction: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 1000 } }),
+                null,
             ]),
             consent_title: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 200 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 200 } }),
+                null,
             ]),
             consent_description: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 5000 } }),
+                null,
             ]),
             ui_labels: {},
             process_steps: Array.from(
@@ -18028,11 +20603,8 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
                 description: faker.string.alpha({ length: { min: 10, max: 500 } }),
                 icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
             })),
             methodology_tips: Array.from(
@@ -18065,16 +20637,10 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })),
         recruitment_links: Array.from(
@@ -18082,28 +20648,19 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
             (_, i) => i + 1
         ).map(() => ({
             name: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 100 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 100 } }),
+                null,
             ]),
             type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-            capacity: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-                undefined,
-            ]),
+            capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
             id: faker.number.int(),
             study_id: faker.number.int(),
             token: faker.string.alpha({ length: { min: 10, max: 20 } }),
             usage_count: faker.number.int(),
             start_count: faker.number.int(),
             expires_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
             is_active: faker.datatype.boolean(),
             created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -18127,52 +20684,37 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
     },
     postsort_config: { questions: faker.helpers.arrayElement([{}, undefined]) },
     branding: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                logo_url: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 500 } }),
-                        null,
-                    ]),
-                    undefined,
+        {
+            logo_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 500 } }),
+                null,
+            ]),
+            accent_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            primary_color: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 50 } }),
+                null,
+            ]),
+            partners: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                url: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
-                accent_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                primary_color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 50 } }),
-                        null,
-                    ]),
-                    undefined,
-                ]),
-                partners: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    logo_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    url: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
-                    ]),
-                })),
-            },
-            null,
-        ]),
-        undefined,
+            })),
+        },
+        null,
     ]),
     default_language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 5, max: 5 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 5, max: 5 } }),
+        null,
     ]),
     show_statement_codes: faker.datatype.boolean(),
     randomize_statement_order: faker.datatype.boolean(),
@@ -18180,30 +20722,27 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
     rough_sort_enabled: faker.datatype.boolean(),
     distribution_mode: faker.helpers.arrayElement(Object.values(DistributionMode)),
     start_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     end_date: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int({ min: 1, max: 240 }), null]),
-        undefined,
+        faker.number.int({ min: 1, max: 240 }),
+        null,
     ]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     project: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                id: faker.number.int(),
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            },
-            null,
-        ]),
-        undefined,
+        {
+            id: faker.number.int(),
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            slug: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        },
+        null,
     ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -18215,53 +20754,32 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
         title: faker.string.alpha({ length: { min: 10, max: 200 } }),
         description: faker.string.alpha({ length: { min: 10, max: 5000 } }),
         instructions: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         subtitle: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         objective: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         condition_of_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         pre_instruction: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 1000 } }),
+            null,
         ]),
         consent_title: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 200 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 200 } }),
+            null,
         ]),
         consent_description: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 5000 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 5000 } }),
+            null,
         ]),
         ui_labels: {},
         process_steps: Array.from(
@@ -18273,11 +20791,8 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
             description: faker.string.alpha({ length: { min: 10, max: 500 } }),
             icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })),
         methodology_tips: Array.from(
@@ -18308,16 +20823,10 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
                 id: faker.number.int(),
                 statement_id: faker.number.int(),
             })),
-            source_concourse_item_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            source_concourse_item_id: faker.helpers.arrayElement([faker.number.int(), null]),
             source_imported_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -18326,25 +20835,19 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostRespons
         (_, i) => i + 1
     ).map(() => ({
         name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-        capacity: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-            undefined,
-        ]),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
         id: faker.number.int(),
         study_id: faker.number.int(),
         token: faker.string.alpha({ length: { min: 10, max: 20 } }),
         usage_count: faker.number.int(),
         start_count: faker.number.int(),
         expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         is_active: faker.datatype.boolean(),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -18378,23 +20881,14 @@ export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetResponseM
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
             ]),
-            last_step_reached: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            last_step_reached: faker.helpers.arrayElement([faker.number.int(), null]),
             last_step_reached_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
             recruitment_token: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
         })
     ),
@@ -18426,17 +20920,14 @@ export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetRespons
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
     ]),
-    last_step_reached: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    last_step_reached: faker.helpers.arrayElement([faker.number.int(), null]),
     last_step_reached_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     recruitment_token: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     presort_answers: {},
     postsort_answers: {},
@@ -18447,11 +20938,8 @@ export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetRespons
         statement_id: faker.number.int(),
         grid_score: faker.number.int(),
         card_comment: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
         ]),
         statement_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
@@ -18463,22 +20951,19 @@ export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetRespons
         mime_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
         file_size_bytes: faker.number.int(),
         duration_seconds: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
-            undefined,
+            faker.number.float({ fractionDigits: 2 }),
+            null,
         ]),
         id: faker.number.int(),
         s3_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
         presigned_url: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
         ]),
         url_expires_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
     })),
     ...overrideResponse,
@@ -18505,20 +20990,14 @@ export const getDiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscar
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
         ]),
-        last_step_reached: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int(), null]),
-            undefined,
-        ]),
+        last_step_reached: faker.helpers.arrayElement([faker.number.int(), null]),
         last_step_reached_at: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-            undefined,
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
         ]),
         recruitment_token: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
         ]),
         ...overrideResponse,
     });
@@ -18550,21 +21029,18 @@ export const getValidateStudyImportApiAdminStudiesValidateImportPostResponseMock
         () => faker.string.alpha({ length: { min: 10, max: 20 } })
     ),
     summary: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                title: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                languages: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
-                statement_count: faker.number.int(),
-                grid_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                has_presort: faker.datatype.boolean(),
-                has_postsort: faker.datatype.boolean(),
-            },
-            null,
-        ]),
-        undefined,
+        {
+            title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            languages: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+            statement_count: faker.number.int(),
+            grid_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            has_presort: faker.datatype.boolean(),
+            has_postsort: faker.datatype.boolean(),
+        },
+        null,
     ]),
     ...overrideResponse,
 });
@@ -18745,29 +21221,26 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         undefined,
     ]),
     bootstrap: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([
-            {
-                n_iterations: faker.number.int(),
-                n_converged: faker.number.int(),
-                statements: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => ({
-                    statement_id: faker.number.int(),
-                    factor: faker.number.int(),
-                    z_mean: faker.number.float({ fractionDigits: 2 }),
-                    z_se: faker.number.float({ fractionDigits: 2 }),
-                    ci_lower: faker.number.float({ fractionDigits: 2 }),
-                    ci_upper: faker.number.float({ fractionDigits: 2 }),
-                })),
-                factor_mean_se: Array.from(
-                    { length: faker.number.int({ min: 1, max: 10 }) },
-                    (_, i) => i + 1
-                ).map(() => faker.number.float({ fractionDigits: 2 })),
-            },
-            null,
-        ]),
-        undefined,
+        {
+            n_iterations: faker.number.int(),
+            n_converged: faker.number.int(),
+            statements: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => ({
+                statement_id: faker.number.int(),
+                factor: faker.number.int(),
+                z_mean: faker.number.float({ fractionDigits: 2 }),
+                z_se: faker.number.float({ fractionDigits: 2 }),
+                ci_lower: faker.number.float({ fractionDigits: 2 }),
+                ci_upper: faker.number.float({ fractionDigits: 2 }),
+            })),
+            factor_mean_se: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1
+            ).map(() => faker.number.float({ fractionDigits: 2 })),
+        },
+        null,
     ]),
     warnings: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
@@ -18796,78 +21269,62 @@ export const getPreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePostResponseM
     ...overrideResponse,
 });
 
-export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetResponseMock =
-    (): AnalysisRunSummary[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            id: faker.number.int(),
-            ran_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            ran_by_user_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-            ran_by_email: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            extraction_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            n_factors: faker.number.int(),
-            rotation_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            flagging_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            notes: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            factor_notes: faker.helpers.arrayElement([
-                {
-                    [faker.string.alphanumeric(5)]: faker.string.alpha({
-                        length: { min: 10, max: 20 },
-                    }),
-                },
-                undefined,
-            ]),
-            manual_rotations: faker.helpers.arrayElement([
-                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-                    () => ({
-                        factor_a: faker.number.int({ min: 1 }),
-                        factor_b: faker.number.int({ min: 1 }),
-                        angle_deg: faker.number.float({ min: -180, max: 180, fractionDigits: 2 }),
-                    })
-                ),
-                undefined,
-            ]),
-            bootstrap_iterations: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-        }));
+export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetResponseMock = (
+    overrideResponse?: AnalysisRunSummary[]
+): AnalysisRunSummary[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        ran_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        ran_by_user_id: faker.helpers.arrayElement([faker.number.int(), null]),
+        ran_by_email: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        extraction_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        n_factors: faker.number.int(),
+        rotation_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        flagging_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        notes: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        factor_notes: faker.helpers.arrayElement([
+            {
+                [faker.string.alphanumeric(5)]: faker.string.alpha({
+                    length: { min: 10, max: 20 },
+                }),
+            },
+            undefined,
+        ]),
+        manual_rotations: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+                () => ({
+                    factor_a: faker.number.int({ min: 1 }),
+                    factor_b: faker.number.int({ min: 1 }),
+                    angle_deg: faker.number.float({ min: -180, max: 180, fractionDigits: 2 }),
+                })
+            ),
+            undefined,
+        ]),
+        bootstrap_iterations: faker.helpers.arrayElement([faker.number.int(), null]),
+    }));
 
 export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetResponseMock = (
     overrideResponse: Partial<Extract<AnalysisRunRead, object>> = {}
 ): AnalysisRunRead => ({
     id: faker.number.int(),
     ran_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-    ran_by_user_id: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    ran_by_user_id: faker.helpers.arrayElement([faker.number.int(), null]),
     ran_by_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     extraction_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
     n_factors: faker.number.int(),
     rotation_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
     flagging_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    notes: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
-    ]),
+    notes: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     factor_notes: faker.helpers.arrayElement([
         {
             [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18882,10 +21339,7 @@ export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetResponseMoc
         })),
         undefined,
     ]),
-    bootstrap_iterations: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    bootstrap_iterations: faker.helpers.arrayElement([faker.number.int(), null]),
     result: {},
     ...overrideResponse,
 });
@@ -18895,22 +21349,16 @@ export const getUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatchRespon
 ): AnalysisRunSummary => ({
     id: faker.number.int(),
     ran_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-    ran_by_user_id: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    ran_by_user_id: faker.helpers.arrayElement([faker.number.int(), null]),
     ran_by_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     extraction_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
     n_factors: faker.number.int(),
     rotation_method: faker.string.alpha({ length: { min: 10, max: 20 } }),
     flagging_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    notes: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
-    ]),
+    notes: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     factor_notes: faker.helpers.arrayElement([
         {
             [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18925,53 +21373,48 @@ export const getUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatchRespon
         })),
         undefined,
     ]),
-    bootstrap_iterations: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    bootstrap_iterations: faker.helpers.arrayElement([faker.number.int(), null]),
     ...overrideResponse,
 });
 
-export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetResponseMock =
-    (): ParticipantAudioRecording[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            question_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            mime_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            file_size_bytes: faker.number.int(),
-            duration_seconds: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
-                undefined,
-            ]),
-            id: faker.number.int(),
-            s3_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            presigned_url: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            url_expires_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
-            ]),
-            participant_db_id: faker.number.int(),
-        }));
+export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetResponseMock = (
+    overrideResponse?: ParticipantAudioRecording[]
+): ParticipantAudioRecording[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        question_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mime_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        file_size_bytes: faker.number.int(),
+        duration_seconds: faker.helpers.arrayElement([
+            faker.number.float({ fractionDigits: 2 }),
+            null,
+        ]),
+        id: faker.number.int(),
+        s3_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        presigned_url: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        url_expires_at: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+        ]),
+        participant_db_id: faker.number.int(),
+    }));
 
-export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetResponseMock =
-    (): ParticipantCardComment[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            participant_db_id: faker.number.int(),
-            statement_id: faker.number.int(),
-            statement_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            statement_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            grid_score: faker.number.int(),
-            comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        }));
+export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGetResponseMock = (
+    overrideResponse?: ParticipantCardComment[]
+): ParticipantCardComment[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        participant_db_id: faker.number.int(),
+        statement_id: faker.number.int(),
+        statement_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        statement_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        grid_score: faker.number.int(),
+        comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }));
 
 export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetResponseMock = (
     overrideResponse: Partial<Extract<DataInventory, object>> = {}
@@ -19012,10 +21455,7 @@ export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetResponseMock 
         },
         undefined,
     ]),
-    data_retention_months: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    data_retention_months: faker.helpers.arrayElement([faker.number.int(), null]),
     ...overrideResponse,
 });
 
@@ -19075,37 +21515,25 @@ export const getListUsersApiAdminUsersGetResponseMock = (
         () => ({
             email: faker.string.alpha({ length: { min: 10, max: 20 } }),
             full_name: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 100 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 100 } }),
+                null,
             ]),
             id: faker.number.int(),
             is_active: faker.datatype.boolean(),
             is_superuser: faker.datatype.boolean(),
             is_totp_enabled: faker.datatype.boolean(),
             pending_email: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
             email_verified_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
             password_changed_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
             last_login_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
+                faker.date.past().toISOString().slice(0, 19) + 'Z',
+                null,
             ]),
         })
     ),
@@ -19128,25 +21556,25 @@ export const getPatchUserApiAdminUsersUserIdPatchResponseMock = (
 ): UserReadAdmin => ({
     email: faker.string.alpha({ length: { min: 10, max: 20 } }),
     full_name: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 100 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
     ]),
     id: faker.number.int(),
     is_active: faker.datatype.boolean(),
     is_superuser: faker.datatype.boolean(),
     is_totp_enabled: faker.datatype.boolean(),
     pending_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     email_verified_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     password_changed_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     last_login_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     ...overrideResponse,
 });
@@ -19165,90 +21593,76 @@ export const getSetEmailEndpointApiAdminUsersUserIdSetEmailPostResponseMock = (
 ): UserReadAdmin => ({
     email: faker.string.alpha({ length: { min: 10, max: 20 } }),
     full_name: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 100 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
     ]),
     id: faker.number.int(),
     is_active: faker.datatype.boolean(),
     is_superuser: faker.datatype.boolean(),
     is_totp_enabled: faker.datatype.boolean(),
     pending_email: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     email_verified_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     password_changed_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     last_login_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     ...overrideResponse,
 });
 
-export const getListStudyLinksApiAdminRecruitmentSlugLinksGetResponseMock =
-    (): RecruitmentLinkRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            name: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 100 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-            capacity: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-                undefined,
-            ]),
-            id: faker.number.int(),
-            study_id: faker.number.int(),
-            token: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            usage_count: faker.number.int(),
-            start_count: faker.number.int(),
-            expires_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
-            ]),
-            is_active: faker.datatype.boolean(),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-        }));
+export const getListStudyLinksApiAdminRecruitmentSlugLinksGetResponseMock = (
+    overrideResponse?: RecruitmentLinkRead[]
+): RecruitmentLinkRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
+        ]),
+        type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+        id: faker.number.int(),
+        study_id: faker.number.int(),
+        token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        usage_count: faker.number.int(),
+        start_count: faker.number.int(),
+        expires_at: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+        ]),
+        is_active: faker.datatype.boolean(),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    }));
 
-export const getCreateRecruitmentLinksApiAdminRecruitmentSlugLinksPostResponseMock =
-    (): RecruitmentLinkRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            name: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 100 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
-            capacity: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
-                undefined,
-            ]),
-            id: faker.number.int(),
-            study_id: faker.number.int(),
-            token: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            usage_count: faker.number.int(),
-            start_count: faker.number.int(),
-            expires_at: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.date.past().toISOString().slice(0, 19) + 'Z',
-                    null,
-                ]),
-                undefined,
-            ]),
-            is_active: faker.datatype.boolean(),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-        }));
+export const getCreateRecruitmentLinksApiAdminRecruitmentSlugLinksPostResponseMock = (
+    overrideResponse?: RecruitmentLinkRead[]
+): RecruitmentLinkRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
+        ]),
+        type: faker.helpers.arrayElement(Object.values(RecruitmentLinkType)),
+        capacity: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+        id: faker.number.int(),
+        study_id: faker.number.int(),
+        token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        usage_count: faker.number.int(),
+        start_count: faker.number.int(),
+        expires_at: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+        ]),
+        is_active: faker.datatype.boolean(),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    }));
 
 export const getRevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDeleteResponseMock =
     (): RevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDelete200 => ({
@@ -19272,22 +21686,16 @@ export const getListProjectsApiAdminProjectsGetResponseMock = (
                 user: {
                     email: faker.string.alpha({ length: { min: 10, max: 20 } }),
                     full_name: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 100 } }),
-                            null,
-                        ]),
-                        undefined,
+                        faker.string.alpha({ length: { min: 10, max: 100 } }),
+                        null,
                     ]),
                     id: faker.number.int(),
                     is_active: faker.datatype.boolean(),
                     is_superuser: faker.datatype.boolean(),
                     is_totp_enabled: faker.datatype.boolean(),
                     pending_email: faker.helpers.arrayElement([
-                        faker.helpers.arrayElement([
-                            faker.string.alpha({ length: { min: 10, max: 20 } }),
-                            null,
-                        ]),
-                        undefined,
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                        null,
                     ]),
                 },
                 role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19315,22 +21723,16 @@ export const getCreateProjectApiAdminProjectsPostResponseMock = (
             user: {
                 email: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 full_name: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 100 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 100 } }),
+                    null,
                 ]),
                 id: faker.number.int(),
                 is_active: faker.datatype.boolean(),
                 is_superuser: faker.datatype.boolean(),
                 is_totp_enabled: faker.datatype.boolean(),
                 pending_email: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
             },
             role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19353,22 +21755,16 @@ export const getGetProjectApiAdminProjectsSlugGetResponseMock = (
             user: {
                 email: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 full_name: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 100 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 100 } }),
+                    null,
                 ]),
                 id: faker.number.int(),
                 is_active: faker.datatype.boolean(),
                 is_superuser: faker.datatype.boolean(),
                 is_totp_enabled: faker.datatype.boolean(),
                 pending_email: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
             },
             role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19392,22 +21788,16 @@ export const getUpdateProjectApiAdminProjectsSlugPatchResponseMock = (
             user: {
                 email: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 full_name: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 100 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 100 } }),
+                    null,
                 ]),
                 id: faker.number.int(),
                 is_active: faker.datatype.boolean(),
                 is_superuser: faker.datatype.boolean(),
                 is_totp_enabled: faker.datatype.boolean(),
                 pending_email: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
             },
             role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19426,22 +21816,16 @@ export const getListProjectMembersApiAdminProjectsSlugMembersGetResponseMock = (
             user: {
                 email: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 full_name: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 100 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 100 } }),
+                    null,
                 ]),
                 id: faker.number.int(),
                 is_active: faker.datatype.boolean(),
                 is_superuser: faker.datatype.boolean(),
                 is_totp_enabled: faker.datatype.boolean(),
                 pending_email: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.string.alpha({ length: { min: 10, max: 20 } }),
-                        null,
-                    ]),
-                    undefined,
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    null,
                 ]),
             },
             role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19461,22 +21845,16 @@ export const getUpdateProjectMemberApiAdminProjectsSlugMembersUserIdPatchRespons
     user: {
         email: faker.string.alpha({ length: { min: 10, max: 20 } }),
         full_name: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 100 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 100 } }),
+            null,
         ]),
         id: faker.number.int(),
         is_active: faker.datatype.boolean(),
         is_superuser: faker.datatype.boolean(),
         is_totp_enabled: faker.datatype.boolean(),
         pending_email: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-                null,
-            ]),
-            undefined,
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
         ]),
     },
     role: faker.helpers.arrayElement(Object.values(ProjectRole)),
@@ -19492,13 +21870,13 @@ export const getCreateInvitationApiAdminProjectsSlugInvitationsPostResponseMock 
     ...overrideResponse,
 });
 
-export const getListTagsApiAdminConcoursesTagsGetResponseMock = (): ConcourseTagRead[] =>
+export const getListTagsApiAdminConcoursesTagsGetResponseMock = (
+    overrideResponse?: ConcourseTagRead[]
+): ConcourseTagRead[] =>
+    overrideResponse ??
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         name: faker.string.alpha({ length: { min: 1, max: 100 } }),
-        color: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-            undefined,
-        ]),
+        color: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
         id: faker.number.int(),
         project_id: faker.number.int(),
     }));
@@ -19507,10 +21885,7 @@ export const getCreateTagApiAdminConcoursesTagsPostResponseMock = (
     overrideResponse: Partial<Extract<ConcourseTagRead, object>> = {}
 ): ConcourseTagRead => ({
     name: faker.string.alpha({ length: { min: 1, max: 100 } }),
-    color: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-        undefined,
-    ]),
+    color: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     id: faker.number.int(),
     project_id: faker.number.int(),
     ...overrideResponse,
@@ -19523,14 +21898,11 @@ export const getCreateConcourseApiAdminConcoursesPostResponseMock = (
     project_id: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     description: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     item_count: faker.number.int(),
-    created_by: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    created_by: faker.helpers.arrayElement([faker.number.int(), null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     ...overrideResponse,
@@ -19545,17 +21917,11 @@ export const getListConcoursesApiAdminConcoursesGetResponseMock = (
             project_id: faker.number.int(),
             title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             description: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
             item_count: faker.number.int(),
-            created_by: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            created_by: faker.helpers.arrayElement([faker.number.int(), null]),
             created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
             updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
         })
@@ -19573,14 +21939,11 @@ export const getGetConcourseApiAdminConcoursesConcourseIdGetResponseMock = (
     project_id: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     description: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     item_count: faker.number.int(),
-    created_by: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    created_by: faker.helpers.arrayElement([faker.number.int(), null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -19589,18 +21952,12 @@ export const getGetConcourseApiAdminConcoursesConcourseIdGetResponseMock = (
             code: faker.string.alpha({ length: { min: 10, max: 20 } }),
             status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
             source: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
             ]),
             version: faker.number.int(),
             display_order: faker.number.int(),
-            created_by: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
+            created_by: faker.helpers.arrayElement([faker.number.int(), null]),
             created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
             updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
             translations: Array.from(
@@ -19618,11 +21975,8 @@ export const getGetConcourseApiAdminConcoursesConcourseIdGetResponseMock = (
             ).map(() => ({
                 name: faker.string.alpha({ length: { min: 1, max: 100 } }),
                 color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
-                        null,
-                    ]),
-                    undefined,
+                    faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
+                    null,
                 ]),
                 id: faker.number.int(),
                 project_id: faker.number.int(),
@@ -19640,14 +21994,11 @@ export const getUpdateConcourseApiAdminConcoursesConcourseIdPatchResponseMock = 
     project_id: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     description: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     item_count: faker.number.int(),
-    created_by: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    created_by: faker.helpers.arrayElement([faker.number.int(), null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     ...overrideResponse,
@@ -19660,15 +22011,12 @@ export const getCreateItemApiAdminConcoursesConcourseIdItemsPostResponseMock = (
     code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
     source: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     version: faker.number.int(),
     display_order: faker.number.int(),
-    created_by: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    created_by: faker.helpers.arrayElement([faker.number.int(), null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     translations: Array.from(
@@ -19684,8 +22032,8 @@ export const getCreateItemApiAdminConcoursesConcourseIdItemsPostResponseMock = (
         () => ({
             name: faker.string.alpha({ length: { min: 1, max: 100 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-                undefined,
+                faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
+                null,
             ]),
             id: faker.number.int(),
             project_id: faker.number.int(),
@@ -19695,101 +22043,85 @@ export const getCreateItemApiAdminConcoursesConcourseIdItemsPostResponseMock = (
     ...overrideResponse,
 });
 
-export const getBulkCreateItemsApiAdminConcoursesConcourseIdItemsBulkPostResponseMock =
-    (): ConcourseItemRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+export const getBulkCreateItemsApiAdminConcoursesConcourseIdItemsBulkPostResponseMock = (
+    overrideResponse?: ConcourseItemRead[]
+): ConcourseItemRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
+        source: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        version: faker.number.int(),
+        display_order: faker.number.int(),
+        created_by: faker.helpers.arrayElement([faker.number.int(), null]),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        translations: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
+            text: faker.string.alpha({ length: { min: 10, max: 1000 } }),
             id: faker.number.int(),
-            code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
-            source: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            version: faker.number.int(),
-            display_order: faker.number.int(),
-            created_by: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            translations: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
-                text: faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                id: faker.number.int(),
-                item_id: faker.number.int(),
-            })),
-            tags: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
+            item_id: faker.number.int(),
+        })),
+        tags: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
                 name: faker.string.alpha({ length: { min: 1, max: 100 } }),
                 color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
-                        null,
-                    ]),
-                    undefined,
+                    faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
+                    null,
                 ]),
                 id: faker.number.int(),
                 project_id: faker.number.int(),
-            })),
-            comment_count: faker.number.int(),
-        }));
+            })
+        ),
+        comment_count: faker.number.int(),
+    }));
 
-export const getImportItemsFromTextApiAdminConcoursesConcourseIdItemsImportPostResponseMock =
-    (): ConcourseItemRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+export const getImportItemsFromTextApiAdminConcoursesConcourseIdItemsImportPostResponseMock = (
+    overrideResponse?: ConcourseItemRead[]
+): ConcourseItemRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
+        source: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        version: faker.number.int(),
+        display_order: faker.number.int(),
+        created_by: faker.helpers.arrayElement([faker.number.int(), null]),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        translations: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
+            text: faker.string.alpha({ length: { min: 10, max: 1000 } }),
             id: faker.number.int(),
-            code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
-            source: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            version: faker.number.int(),
-            display_order: faker.number.int(),
-            created_by: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            translations: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                language_code: faker.helpers.fromRegExp('^[a-z]{2}(-[A-Z]{2})?$'),
-                text: faker.string.alpha({ length: { min: 10, max: 1000 } }),
-                id: faker.number.int(),
-                item_id: faker.number.int(),
-            })),
-            tags: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
+            item_id: faker.number.int(),
+        })),
+        tags: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
                 name: faker.string.alpha({ length: { min: 1, max: 100 } }),
                 color: faker.helpers.arrayElement([
-                    faker.helpers.arrayElement([
-                        faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
-                        null,
-                    ]),
-                    undefined,
+                    faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
+                    null,
                 ]),
                 id: faker.number.int(),
                 project_id: faker.number.int(),
-            })),
-            comment_count: faker.number.int(),
-        }));
+            })
+        ),
+        comment_count: faker.number.int(),
+    }));
 
 export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchResponseMock = (
     overrideResponse: Partial<Extract<ConcourseItemRead, object>> = {}
@@ -19798,15 +22130,12 @@ export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchResponseM
     code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
     source: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     version: faker.number.int(),
     display_order: faker.number.int(),
-    created_by: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    created_by: faker.helpers.arrayElement([faker.number.int(), null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     translations: Array.from(
@@ -19822,8 +22151,8 @@ export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchResponseM
         () => ({
             name: faker.string.alpha({ length: { min: 1, max: 100 } }),
             color: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-                undefined,
+                faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
+                null,
             ]),
             id: faker.number.int(),
             project_id: faker.number.int(),
@@ -19833,60 +22162,50 @@ export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchResponseM
     ...overrideResponse,
 });
 
-export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetResponseMock =
-    (): ConcourseItemVersionRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            id: faker.number.int(),
-            item_id: faker.number.int(),
-            version_number: faker.number.int(),
-            code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
-            source: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            translations_snapshot: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => ({
-                [faker.string.alphanumeric(5)]: faker.string.alpha({
-                    length: { min: 10, max: 20 },
-                }),
-            })),
-            tag_ids_snapshot: Array.from(
-                { length: faker.number.int({ min: 1, max: 10 }) },
-                (_, i) => i + 1
-            ).map(() => faker.number.int()),
-            change_comment: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([
-                    faker.string.alpha({ length: { min: 10, max: 20 } }),
-                    null,
-                ]),
-                undefined,
-            ]),
-            changed_by: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-            changed_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-        }));
+export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersionsGetResponseMock = (
+    overrideResponse?: ConcourseItemVersionRead[]
+): ConcourseItemVersionRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        item_id: faker.number.int(),
+        version_number: faker.number.int(),
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement(Object.values(ConcourseItemStatus)),
+        source: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        translations_snapshot: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => ({
+            [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        tag_ids_snapshot: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1
+        ).map(() => faker.number.int()),
+        change_comment: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+        ]),
+        changed_by: faker.helpers.arrayElement([faker.number.int(), null]),
+        changed_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    }));
 
-export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetResponseMock =
-    (): ConcourseItemCommentRead[] =>
-        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            id: faker.number.int(),
-            item_id: faker.number.int(),
-            user_id: faker.helpers.arrayElement([
-                faker.helpers.arrayElement([faker.number.int(), null]),
-                undefined,
-            ]),
-            body: faker.string.alpha({ length: { min: 10, max: 20 } }),
-            created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
-        }));
+export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdCommentsGetResponseMock = (
+    overrideResponse?: ConcourseItemCommentRead[]
+): ConcourseItemCommentRead[] =>
+    overrideResponse ??
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        item_id: faker.number.int(),
+        user_id: faker.helpers.arrayElement([faker.number.int(), null]),
+        body: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    }));
 
 export const getCreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdCommentsPostResponseMock =
     (
@@ -19894,10 +22213,7 @@ export const getCreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdComment
     ): ConcourseItemCommentRead => ({
         id: faker.number.int(),
         item_id: faker.number.int(),
-        user_id: faker.helpers.arrayElement([
-            faker.helpers.arrayElement([faker.number.int(), null]),
-            undefined,
-        ]),
+        user_id: faker.helpers.arrayElement([faker.number.int(), null]),
         body: faker.string.alpha({ length: { min: 10, max: 20 } }),
         created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
         updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -19998,7 +22314,10 @@ export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetResponse
 export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetResponseMock = (): number =>
     faker.number.int();
 
-export const getGetTemplatesApiAdminMemoTemplatesGetResponseMock = (): MemoTemplate[] =>
+export const getGetTemplatesApiAdminMemoTemplatesGetResponseMock = (
+    overrideResponse?: MemoTemplate[]
+): MemoTemplate[] =>
+    overrideResponse ??
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.string.alpha({ length: { min: 10, max: 20 } }),
         title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -20232,10 +22551,7 @@ export const getSubmitStudyApiSubmitPostResponseMock = (
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     confirmation_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.number.int(),
-    already_submitted: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-        undefined,
-    ]),
+    already_submitted: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     ...overrideResponse,
 });
 
@@ -20246,12 +22562,12 @@ export const getGetStudyApiStudySlugGetResponseMock = (
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     description: faker.string.alpha({ length: { min: 10, max: 20 } }),
     instructions: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     language: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     requires_password: faker.datatype.boolean(),
     ...overrideResponse,
@@ -20262,8 +22578,8 @@ export const getUnlockStudyApiStudySlugUnlockPostResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -20281,8 +22597,8 @@ export const getUpdateProgressApiStudySlugProgressPatchResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -20292,8 +22608,8 @@ export const getSaveDraftApiStudySlugSaveDraftPutResponseMock = (
 ): AckResponse => ({
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     details: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     ...overrideResponse,
 });
@@ -20305,10 +22621,7 @@ export const getResumeSessionApiStudySlugResumeCodeGetResponseMock = (
     language: faker.string.alpha({ length: { min: 10, max: 20 } }),
     last_step_reached: faker.number.int(),
     draft_responses: {},
-    draft_revision: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.int(), null]),
-        undefined,
-    ]),
+    draft_revision: faker.helpers.arrayElement([faker.number.int(), null]),
     resume_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     ...overrideResponse,
 });
@@ -20348,20 +22661,17 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetResponseMock = (
     question_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     mime_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
     file_size_bytes: faker.number.int(),
-    duration_seconds: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
-        undefined,
-    ]),
+    duration_seconds: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     id: faker.number.int(),
     s3_key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     created_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
     presigned_url: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-        undefined,
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
     ]),
     url_expires_at: faker.helpers.arrayElement([
-        faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-        undefined,
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
     ]),
     ...overrideResponse,
 });
@@ -20369,12 +22679,12 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetResponseMock = (
 export const getReadUsersMeApiMeGetMockHandler = (
     overrideResponse?:
         | UserRead
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UserRead> | UserRead),
+        | ((info: Parameters<HttpResponseResolver>[0]) => Promise<UserRead> | UserRead),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/me',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20391,12 +22701,14 @@ export const getReadUsersMeApiMeGetMockHandler = (
 export const getUpdateUserMeApiMePatchMockHandler = (
     overrideResponse?:
         | UserRead
-        | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<UserRead> | UserRead),
+        | ((
+              info: Parameters<HttpResponseResolver<PathParams, UserUpdate>>[0]
+          ) => Promise<UserRead> | UserRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<PathParams, UserUpdate>(
         '*/api/me',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, UserUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20413,12 +22725,20 @@ export const getUpdateUserMeApiMePatchMockHandler = (
 export const getLoginForAccessTokenApiTokenPostMockHandler = (
     overrideResponse?:
         | Token
-        | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<Token> | Token),
+        | ((
+              info: Parameters<
+                  HttpResponseResolver<PathParams, BodyLoginForAccessTokenApiTokenPost>
+              >[0]
+          ) => Promise<Token> | Token),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, BodyLoginForAccessTokenApiTokenPost>(
         '*/api/token',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<PathParams, BodyLoginForAccessTokenApiTokenPost>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20436,13 +22756,13 @@ export const getRegisterUserApiRegisterPostMockHandler = (
     overrideResponse?:
         | UserCreateResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, UserCreate>>[0]
           ) => Promise<UserCreateResponse> | UserCreateResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, UserCreate>(
         '*/api/register',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, UserCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20460,13 +22780,13 @@ export const getChangePasswordApiMePasswordPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, PasswordChange>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, PasswordChange>(
         '*/api/me/password',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, PasswordChange>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20483,12 +22803,12 @@ export const getChangePasswordApiMePasswordPostMockHandler = (
 export const getSetupTotpApiMe2faSetupGetMockHandler = (
     overrideResponse?:
         | TOTPSetup
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TOTPSetup> | TOTPSetup),
+        | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TOTPSetup> | TOTPSetup),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/me/2fa/setup',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20506,13 +22826,13 @@ export const getEnableTotpApiMe2faEnablePostMockHandler = (
     overrideResponse?:
         | TOTPEnableResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, TwoFAEnableRequest>>[0]
           ) => Promise<TOTPEnableResponse> | TOTPEnableResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, TwoFAEnableRequest>(
         '*/api/me/2fa/enable',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, TwoFAEnableRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20530,13 +22850,13 @@ export const getDisableTotpApiMe2faDisablePostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, PasswordConfirm>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, PasswordConfirm>(
         '*/api/me/2fa/disable',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, PasswordConfirm>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20554,13 +22874,13 @@ export const getVerifyEmailApiEmailVerifyPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailTokenSubmit>(
         '*/api/email/verify',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20578,13 +22898,13 @@ export const getResendVerificationApiEmailVerifyResendPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailRequest>(
         '*/api/email/verify/resend',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20602,13 +22922,13 @@ export const getPasswordResetRequestApiPasswordResetRequestPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailRequest>(
         '*/api/password/reset/request',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20626,13 +22946,13 @@ export const getPasswordResetConfirmApiPasswordResetConfirmPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, PasswordResetConfirm>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, PasswordResetConfirm>(
         '*/api/password/reset/confirm',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, PasswordResetConfirm>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20650,13 +22970,13 @@ export const getEmailChangeConfirmApiEmailChangeConfirmPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailTokenSubmit>(
         '*/api/email-change/confirm',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20674,13 +22994,13 @@ export const getEmailChangeCancelApiEmailChangeCancelPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailTokenSubmit>(
         '*/api/email-change/cancel',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20698,13 +23018,13 @@ export const getTwofaDisableRequestApi2faDisableRequestPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailRequest>(
         '*/api/2fa/disable/request',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20722,13 +23042,13 @@ export const getTwofaDisableConfirmApi2faDisableConfirmPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, EmailTokenSubmit>(
         '*/api/2fa/disable/confirm',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, EmailTokenSubmit>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20746,13 +23066,13 @@ export const getCreateStudyApiAdminStudiesPostMockHandler = (
     overrideResponse?:
         | StudyRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, StudyCreate>>[0]
           ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, StudyCreate>(
         '*/api/admin/studies',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, StudyCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20770,13 +23090,13 @@ export const getListStudiesApiAdminStudiesGetMockHandler = (
     overrideResponse?:
         | PaginatedResponseStudyListRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<PaginatedResponseStudyListRead> | PaginatedResponseStudyListRead),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/studies',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20794,13 +23114,13 @@ export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetMockHan
     overrideResponse?:
         | StudyListRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<StudyListRead[]> | StudyListRead[]),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/studies/across-projects',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20817,12 +23137,14 @@ export const getListStudiesAcrossProjectsApiAdminStudiesAcrossProjectsGetMockHan
 export const getGetStudyApiAdminStudiesSlugGetMockHandler = (
     overrideResponse?:
         | StudyRead
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<StudyRead> | StudyRead),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20840,13 +23162,13 @@ export const getUpdateStudyApiAdminStudiesSlugPatchMockHandler = (
     overrideResponse?:
         | StudyRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, StudyUpdate>>[0]
           ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ slug: string }, StudyUpdate>(
         '*/api/admin/studies/:slug',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, StudyUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20863,12 +23185,12 @@ export const getUpdateStudyApiAdminStudiesSlugPatchMockHandler = (
 export const getDeleteStudyApiAdminStudiesSlugDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string }>(
         '*/api/admin/studies/:slug',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -20882,12 +23204,14 @@ export const getDeleteStudyApiAdminStudiesSlugDeleteMockHandler = (
 export const getValidateStudyApiAdminStudiesSlugValidatePostMockHandler = (
     overrideResponse?:
         | string[]
-        | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<string[]> | string[]),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<string[]> | string[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }>(
         '*/api/admin/studies/:slug/validate',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20905,13 +23229,13 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostMockHandler = (
     overrideResponse?:
         | StudyRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }>(
         '*/api/admin/studies/:slug/state',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20928,12 +23252,12 @@ export const getChangeStudyStateApiAdminStudiesSlugStatePostMockHandler = (
 export const getResetStudyParticipantsApiAdminStudiesSlugResetPostMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }>(
         '*/api/admin/studies/:slug/reset',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -20948,13 +23272,15 @@ export const getImportFromConcourseApiAdminStudiesSlugImportConcoursePostMockHan
     overrideResponse?:
         | StudyRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, ConcourseImportToStudy>>[0]
           ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, ConcourseImportToStudy>(
         '*/api/admin/studies/:slug/import-concourse',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ slug: string }, ConcourseImportToStudy>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20972,13 +23298,13 @@ export const getCheckStaleStatementsApiAdminStudiesSlugStaleStatementsGetMockHan
     overrideResponse?:
         | StaleStatementRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StaleStatementRead[]> | StaleStatementRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/stale-statements',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -20997,13 +23323,15 @@ export const getSyncStatementFromConcourseApiAdminStudiesSlugSyncStatementStatem
         overrideResponse?:
             | StudyRead
             | ((
-                  info: Parameters<Parameters<typeof http.post>[1]>[0]
+                  info: Parameters<HttpResponseResolver<{ slug: string; statementId: string }>>[0]
               ) => Promise<StudyRead> | StudyRead),
         options?: RequestHandlerOptions
     ) => {
-        return http.post(
+        return http.post<{ slug: string; statementId: string }>(
             '*/api/admin/studies/:slug/sync-statement/:statementId',
-            async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+            async (
+                info: Parameters<HttpResponseResolver<{ slug: string; statementId: string }>>[0]
+            ) => {
                 return HttpResponse.json(
                     overrideResponse !== undefined
                         ? typeof overrideResponse === 'function'
@@ -21021,13 +23349,13 @@ export const getSyncAllStaleStatementsApiAdminStudiesSlugSyncAllStalePostMockHan
     overrideResponse?:
         | StudyRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StudyRead> | StudyRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }>(
         '*/api/admin/studies/:slug/sync-all-stale',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21045,13 +23373,13 @@ export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetMockHandl
     overrideResponse?:
         | PaginatedResponseParticipantRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<PaginatedResponseParticipantRead> | PaginatedResponseParticipantRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/participants',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21068,12 +23396,12 @@ export const getListStudyParticipantsApiAdminStudiesSlugParticipantsGetMockHandl
 export const getClearAllParticipantsApiAdminStudiesSlugParticipantsDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string }>(
         '*/api/admin/studies/:slug/participants',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21088,13 +23416,13 @@ export const getGetParticipantApiAdminStudiesParticipantsParticipantIdGetMockHan
     overrideResponse?:
         | ParticipantDetailRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ participantId: string }>>[0]
           ) => Promise<ParticipantDetailRead> | ParticipantDetailRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ participantId: string }>(
         '*/api/admin/studies/participants/:participantId',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ participantId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21113,13 +23441,19 @@ export const getDiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscar
         overrideResponse?:
             | ParticipantRead
             | ((
-                  info: Parameters<Parameters<typeof http.patch>[1]>[0]
+                  info: Parameters<
+                      HttpResponseResolver<{ participantId: string }, ParticipantDiscardUpdate>
+                  >[0]
               ) => Promise<ParticipantRead> | ParticipantRead),
         options?: RequestHandlerOptions
     ) => {
-        return http.patch(
+        return http.patch<{ participantId: string }, ParticipantDiscardUpdate>(
             '*/api/admin/studies/participants/:participantId/discard',
-            async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+            async (
+                info: Parameters<
+                    HttpResponseResolver<{ participantId: string }, ParticipantDiscardUpdate>
+                >[0]
+            ) => {
                 return HttpResponse.json(
                     overrideResponse !== undefined
                         ? typeof overrideResponse === 'function'
@@ -21137,12 +23471,16 @@ export const getAdminEraseParticipantPersonalDataApiAdminStudiesSlugParticipants
     (
         overrideResponse?:
             | void
-            | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+            | ((
+                  info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+              ) => Promise<void> | void),
         options?: RequestHandlerOptions
     ) => {
-        return http.delete(
+        return http.delete<{ slug: string; participantId: string }>(
             '*/api/admin/studies/:slug/participants/:participantId/personal-data',
-            async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+            async (
+                info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+            ) => {
                 if (typeof overrideResponse === 'function') {
                     await overrideResponse(info);
                 }
@@ -21157,13 +23495,13 @@ export const getGetStudyStatsApiAdminStudiesSlugStatsGetMockHandler = (
     overrideResponse?:
         | StudyStatsRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StudyStatsRead> | StudyStatsRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/stats',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21180,12 +23518,14 @@ export const getGetStudyStatsApiAdminStudiesSlugStatsGetMockHandler = (
 export const getExportStudyConfigApiAdminStudiesSlugExportConfigGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/export/config',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21200,13 +23540,25 @@ export const getValidateStudyImportApiAdminStudiesValidateImportPostMockHandler 
     overrideResponse?:
         | ValidationResult
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<
+                      PathParams,
+                      ValidateStudyImportApiAdminStudiesValidateImportPostBody
+                  >
+              >[0]
           ) => Promise<ValidationResult> | ValidationResult),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, ValidateStudyImportApiAdminStudiesValidateImportPostBody>(
         '*/api/admin/studies/validate-import',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<
+                    PathParams,
+                    ValidateStudyImportApiAdminStudiesValidateImportPostBody
+                >
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21224,13 +23576,13 @@ export const getImportStudyConfigApiAdminStudiesImportPostMockHandler = (
     overrideResponse?:
         | StudyImportResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, StudyImportRequest>>[0]
           ) => Promise<StudyImportResponse> | StudyImportResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, StudyImportRequest>(
         '*/api/admin/studies/import',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, StudyImportRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21248,13 +23600,13 @@ export const getGetStudyStorageUsageApiAdminStudiesSlugStorageUsageGetMockHandle
     overrideResponse?:
         | StorageUsageResponse
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StorageUsageResponse> | StorageUsageResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/storage-usage',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21272,13 +23624,13 @@ export const getGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGetMockHandl
     overrideResponse?:
         | EigenvalueResult
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<EigenvalueResult> | EigenvalueResult),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/analysis/eigenvalues',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21296,13 +23648,13 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostMockHandler =
     overrideResponse?:
         | AnalysisResult
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, AnalysisRequest>>[0]
           ) => Promise<AnalysisResult> | AnalysisResult),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, AnalysisRequest>(
         '*/api/admin/studies/:slug/analysis/run',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, AnalysisRequest>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21320,13 +23672,15 @@ export const getPreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePostMockHandl
     overrideResponse?:
         | PreviewRangeResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, PreviewRangeRequest>>[0]
           ) => Promise<PreviewRangeResponse> | PreviewRangeResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, PreviewRangeRequest>(
         '*/api/admin/studies/:slug/analysis/preview-range',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ slug: string }, PreviewRangeRequest>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21344,13 +23698,13 @@ export const getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetMockHandler = 
     overrideResponse?:
         | AnalysisRunSummary[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<AnalysisRunSummary[]> | AnalysisRunSummary[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/analysis/runs',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21368,13 +23722,13 @@ export const getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetMockHandler
     overrideResponse?:
         | AnalysisRunRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string; runId: string }>>[0]
           ) => Promise<AnalysisRunRead> | AnalysisRunRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string; runId: string }>(
         '*/api/admin/studies/:slug/analysis/runs/:runId',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string; runId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21392,13 +23746,19 @@ export const getUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatchMockHa
     overrideResponse?:
         | AnalysisRunSummary
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ slug: string; runId: string }, AnalysisRunPatch>
+              >[0]
           ) => Promise<AnalysisRunSummary> | AnalysisRunSummary),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ slug: string; runId: string }, AnalysisRunPatch>(
         '*/api/admin/studies/:slug/analysis/runs/:runId',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<{ slug: string; runId: string }, AnalysisRunPatch>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21415,12 +23775,14 @@ export const getUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatchMockHa
 export const getDeleteAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string; runId: string }>>[0]
+          ) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string; runId: string }>(
         '*/api/admin/studies/:slug/analysis/runs/:runId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string; runId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21435,13 +23797,13 @@ export const getListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGetMoc
     overrideResponse?:
         | ParticipantAudioRecording[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<ParticipantAudioRecording[]> | ParticipantAudioRecording[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/analysis/audios',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21459,13 +23821,13 @@ export const getListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGe
     overrideResponse?:
         | ParticipantCardComment[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<ParticipantCardComment[]> | ParticipantCardComment[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/analysis/comments',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21483,13 +23845,13 @@ export const getGetDataInventoryApiAdminStudiesSlugDataInventoryGetMockHandler =
     overrideResponse?:
         | DataInventory
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<DataInventory> | DataInventory),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/data-inventory',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21507,13 +23869,13 @@ export const getPreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet
     overrideResponse?:
         | AnonymisePreviewResponse
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<AnonymisePreviewResponse> | AnonymisePreviewResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/anonymise-preview',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21531,13 +23893,15 @@ export const getBulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPost
     overrideResponse?:
         | BulkAnonymiseResult
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, BulkAnonymiseRequest>>[0]
           ) => Promise<BulkAnonymiseResult> | BulkAnonymiseResult),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, BulkAnonymiseRequest>(
         '*/api/admin/studies/:slug/anonymise-bulk',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ slug: string }, BulkAnonymiseRequest>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21554,12 +23918,14 @@ export const getBulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPost
 export const getExportCsvApiAdminStudiesSlugExportCsvGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/export/csv',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21573,12 +23939,14 @@ export const getExportCsvApiAdminStudiesSlugExportCsvGetMockHandler = (
 export const getExportPqmethodApiAdminStudiesSlugExportPqmethodGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/export/pqmethod',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21592,12 +23960,14 @@ export const getExportPqmethodApiAdminStudiesSlugExportPqmethodGetMockHandler = 
 export const getExportRKitApiAdminStudiesSlugExportRKitGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/export/r-kit',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21612,13 +23982,13 @@ export const getGetStudyDumpApiAdminStudiesSlugDumpGetMockHandler = (
     overrideResponse?:
         | StudyDumpResponse
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<StudyDumpResponse> | StudyDumpResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/dump',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21636,12 +24006,16 @@ export const getExportParticipantCsvApiAdminStudiesSlugParticipantsParticipantId
     (
         overrideResponse?:
             | unknown
-            | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+            | ((
+                  info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+              ) => Promise<unknown> | unknown),
         options?: RequestHandlerOptions
     ) => {
-        return http.get(
+        return http.get<{ slug: string; participantId: string }>(
             '*/api/admin/studies/:slug/participants/:participantId/export/csv',
-            async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+            async (
+                info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+            ) => {
                 if (typeof overrideResponse === 'function') {
                     await overrideResponse(info);
                 }
@@ -21657,13 +24031,15 @@ export const getExportParticipantJsonApiAdminStudiesSlugParticipantsParticipantI
         overrideResponse?:
             | ParticipantExportResponse
             | ((
-                  info: Parameters<Parameters<typeof http.get>[1]>[0]
+                  info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
               ) => Promise<ParticipantExportResponse> | ParticipantExportResponse),
         options?: RequestHandlerOptions
     ) => {
-        return http.get(
+        return http.get<{ slug: string; participantId: string }>(
             '*/api/admin/studies/:slug/participants/:participantId/export/json',
-            async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+            async (
+                info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+            ) => {
                 return HttpResponse.json(
                     overrideResponse !== undefined
                         ? typeof overrideResponse === 'function'
@@ -21681,12 +24057,16 @@ export const getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipant
     (
         overrideResponse?:
             | unknown
-            | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+            | ((
+                  info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+              ) => Promise<unknown> | unknown),
         options?: RequestHandlerOptions
     ) => {
-        return http.get(
+        return http.get<{ slug: string; participantId: string }>(
             '*/api/admin/studies/:slug/participants/:participantId/export/audio',
-            async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+            async (
+                info: Parameters<HttpResponseResolver<{ slug: string; participantId: string }>>[0]
+            ) => {
                 if (typeof overrideResponse === 'function') {
                     await overrideResponse(info);
                 }
@@ -21700,12 +24080,14 @@ export const getExportParticipantAudioApiAdminStudiesSlugParticipantsParticipant
 export const getGetResearchPackageApiAdminStudiesSlugExportPackageGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/studies/:slug/export/package',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21720,7 +24102,7 @@ export const getVerifyInvitationApiAdminInvitationsVerifyGetMockHandler = (
     overrideResponse?:
         | VerifyInvitationApiAdminInvitationsVerifyGet200
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) =>
               | Promise<VerifyInvitationApiAdminInvitationsVerifyGet200>
               | VerifyInvitationApiAdminInvitationsVerifyGet200),
@@ -21728,7 +24110,7 @@ export const getVerifyInvitationApiAdminInvitationsVerifyGetMockHandler = (
 ) => {
     return http.get(
         '*/api/admin/invitations/verify',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21746,15 +24128,15 @@ export const getAcceptInvitationApiAdminInvitationsAcceptPostMockHandler = (
     overrideResponse?:
         | AcceptInvitationApiAdminInvitationsAcceptPost200
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, InvitationAccept>>[0]
           ) =>
               | Promise<AcceptInvitationApiAdminInvitationsAcceptPost200>
               | AcceptInvitationApiAdminInvitationsAcceptPost200),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, InvitationAccept>(
         '*/api/admin/invitations/accept',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, InvitationAccept>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21772,13 +24154,13 @@ export const getListUsersApiAdminUsersGetMockHandler = (
     overrideResponse?:
         | PaginatedResponseUserReadAdmin
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<PaginatedResponseUserReadAdmin> | PaginatedResponseUserReadAdmin),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/users',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21796,13 +24178,13 @@ export const getCreateAccountInvitationApiAdminUsersInvitationsPostMockHandler =
     overrideResponse?:
         | AccountInvitationLink
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, AccountInvitationCreate>>[0]
           ) => Promise<AccountInvitationLink> | AccountInvitationLink),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, AccountInvitationCreate>(
         '*/api/admin/users/invitations',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, AccountInvitationCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21820,13 +24202,13 @@ export const getPatchUserApiAdminUsersUserIdPatchMockHandler = (
     overrideResponse?:
         | UserReadAdmin
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ userId: string }, UserAdminUpdate>>[0]
           ) => Promise<UserReadAdmin> | UserReadAdmin),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ userId: string }, UserAdminUpdate>(
         '*/api/admin/users/:userId',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ userId: string }, UserAdminUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21843,12 +24225,12 @@ export const getPatchUserApiAdminUsersUserIdPatchMockHandler = (
 export const getDeleteUserApiAdminUsersUserIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ userId: string }>(
         '*/api/admin/users/:userId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21862,12 +24244,12 @@ export const getDeleteUserApiAdminUsersUserIdDeleteMockHandler = (
 export const getForcePasswordResetEndpointApiAdminUsersUserIdForcePasswordResetPostMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ userId: string }>(
         '*/api/admin/users/:userId/force-password-reset',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21881,12 +24263,12 @@ export const getForcePasswordResetEndpointApiAdminUsersUserIdForcePasswordResetP
 export const getResetTotpEndpointApiAdminUsersUserIdResetTotpPostMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ userId: string }>(
         '*/api/admin/users/:userId/reset-totp',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -21901,13 +24283,15 @@ export const getRecoveryLinkEndpointApiAdminUsersUserIdRecoveryLinkPostMockHandl
     overrideResponse?:
         | RecoveryLinkResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ userId: string }, RecoveryLinkRequest>>[0]
           ) => Promise<RecoveryLinkResponse> | RecoveryLinkResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ userId: string }, RecoveryLinkRequest>(
         '*/api/admin/users/:userId/recovery-link',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ userId: string }, RecoveryLinkRequest>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21925,13 +24309,15 @@ export const getSetEmailEndpointApiAdminUsersUserIdSetEmailPostMockHandler = (
     overrideResponse?:
         | UserReadAdmin
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ userId: string }, AdminSetEmailRequest>>[0]
           ) => Promise<UserReadAdmin> | UserReadAdmin),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ userId: string }, AdminSetEmailRequest>(
         '*/api/admin/users/:userId/set-email',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ userId: string }, AdminSetEmailRequest>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21949,13 +24335,13 @@ export const getListStudyLinksApiAdminRecruitmentSlugLinksGetMockHandler = (
     overrideResponse?:
         | RecruitmentLinkRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<RecruitmentLinkRead[]> | RecruitmentLinkRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/recruitment/:slug/links',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21973,13 +24359,15 @@ export const getCreateRecruitmentLinksApiAdminRecruitmentSlugLinksPostMockHandle
     overrideResponse?:
         | RecruitmentLinkRead[]
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, RecruitmentLinkCreate>>[0]
           ) => Promise<RecruitmentLinkRead[]> | RecruitmentLinkRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, RecruitmentLinkCreate>(
         '*/api/admin/recruitment/:slug/links',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ slug: string }, RecruitmentLinkCreate>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -21997,15 +24385,15 @@ export const getRevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDeleteMockHan
     overrideResponse?:
         | RevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDelete200
         | ((
-              info: Parameters<Parameters<typeof http.delete>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ linkId: string }>>[0]
           ) =>
               | Promise<RevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDelete200>
               | RevokeRecruitmentLinkApiAdminRecruitmentLinksLinkIdDelete200),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ linkId: string }>(
         '*/api/admin/recruitment/links/:linkId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ linkId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22023,13 +24411,13 @@ export const getListProjectsApiAdminProjectsGetMockHandler = (
     overrideResponse?:
         | PaginatedResponseProjectWithRole
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<PaginatedResponseProjectWithRole> | PaginatedResponseProjectWithRole),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/projects',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22047,13 +24435,13 @@ export const getCreateProjectApiAdminProjectsPostMockHandler = (
     overrideResponse?:
         | ProjectRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, ProjectCreate>>[0]
           ) => Promise<ProjectRead> | ProjectRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, ProjectCreate>(
         '*/api/admin/projects',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, ProjectCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22071,13 +24459,13 @@ export const getGetProjectApiAdminProjectsSlugGetMockHandler = (
     overrideResponse?:
         | ProjectWithRole
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<ProjectWithRole> | ProjectWithRole),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/projects/:slug',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22095,13 +24483,13 @@ export const getUpdateProjectApiAdminProjectsSlugPatchMockHandler = (
     overrideResponse?:
         | ProjectRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, ProjectUpdate>>[0]
           ) => Promise<ProjectRead> | ProjectRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ slug: string }, ProjectUpdate>(
         '*/api/admin/projects/:slug',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, ProjectUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22118,12 +24506,12 @@ export const getUpdateProjectApiAdminProjectsSlugPatchMockHandler = (
 export const getDeleteProjectApiAdminProjectsSlugDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string }>(
         '*/api/admin/projects/:slug',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22138,13 +24526,13 @@ export const getListProjectMembersApiAdminProjectsSlugMembersGetMockHandler = (
     overrideResponse?:
         | PaginatedResponseProjectMemberRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<PaginatedResponseProjectMemberRead> | PaginatedResponseProjectMemberRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/admin/projects/:slug/members',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22162,13 +24550,19 @@ export const getUpdateProjectMemberApiAdminProjectsSlugMembersUserIdPatchMockHan
     overrideResponse?:
         | ProjectMemberRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ slug: string; userId: string }, ProjectMemberUpdate>
+              >[0]
           ) => Promise<ProjectMemberRead> | ProjectMemberRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ slug: string; userId: string }, ProjectMemberUpdate>(
         '*/api/admin/projects/:slug/members/:userId',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<{ slug: string; userId: string }, ProjectMemberUpdate>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22185,12 +24579,14 @@ export const getUpdateProjectMemberApiAdminProjectsSlugMembersUserIdPatchMockHan
 export const getRemoveProjectMemberApiAdminProjectsSlugMembersUserIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((
+              info: Parameters<HttpResponseResolver<{ slug: string; userId: string }>>[0]
+          ) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string; userId: string }>(
         '*/api/admin/projects/:slug/members/:userId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string; userId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22205,13 +24601,15 @@ export const getCreateInvitationApiAdminProjectsSlugInvitationsPostMockHandler =
     overrideResponse?:
         | InvitationLink
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, ProjectInvitationCreate>>[0]
           ) => Promise<InvitationLink> | InvitationLink),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, ProjectInvitationCreate>(
         '*/api/admin/projects/:slug/invitations',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ slug: string }, ProjectInvitationCreate>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22229,13 +24627,13 @@ export const getListTagsApiAdminConcoursesTagsGetMockHandler = (
     overrideResponse?:
         | ConcourseTagRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<ConcourseTagRead[]> | ConcourseTagRead[]),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/concourses/tags',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22253,13 +24651,13 @@ export const getCreateTagApiAdminConcoursesTagsPostMockHandler = (
     overrideResponse?:
         | ConcourseTagRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, ConcourseTagCreate>>[0]
           ) => Promise<ConcourseTagRead> | ConcourseTagRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, ConcourseTagCreate>(
         '*/api/admin/concourses/tags',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, ConcourseTagCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22276,12 +24674,12 @@ export const getCreateTagApiAdminConcoursesTagsPostMockHandler = (
 export const getDeleteTagApiAdminConcoursesTagsTagIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ tagId: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ tagId: string }>(
         '*/api/admin/concourses/tags/:tagId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ tagId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22296,13 +24694,13 @@ export const getCreateConcourseApiAdminConcoursesPostMockHandler = (
     overrideResponse?:
         | ConcourseRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, ConcourseCreate>>[0]
           ) => Promise<ConcourseRead> | ConcourseRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, ConcourseCreate>(
         '*/api/admin/concourses',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, ConcourseCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22320,13 +24718,13 @@ export const getListConcoursesApiAdminConcoursesGetMockHandler = (
     overrideResponse?:
         | PaginatedResponseConcourseRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver>[0]
           ) => Promise<PaginatedResponseConcourseRead> | PaginatedResponseConcourseRead),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/concourses',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22344,13 +24742,13 @@ export const getGetConcourseApiAdminConcoursesConcourseIdGetMockHandler = (
     overrideResponse?:
         | ConcourseDetailRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ concourseId: string }>>[0]
           ) => Promise<ConcourseDetailRead> | ConcourseDetailRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ concourseId: string }>(
         '*/api/admin/concourses/:concourseId',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ concourseId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22368,13 +24766,15 @@ export const getUpdateConcourseApiAdminConcoursesConcourseIdPatchMockHandler = (
     overrideResponse?:
         | ConcourseRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ concourseId: string }, ConcourseUpdate>>[0]
           ) => Promise<ConcourseRead> | ConcourseRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ concourseId: string }, ConcourseUpdate>(
         '*/api/admin/concourses/:concourseId',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ concourseId: string }, ConcourseUpdate>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22391,12 +24791,14 @@ export const getUpdateConcourseApiAdminConcoursesConcourseIdPatchMockHandler = (
 export const getDeleteConcourseApiAdminConcoursesConcourseIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((
+              info: Parameters<HttpResponseResolver<{ concourseId: string }>>[0]
+          ) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ concourseId: string }>(
         '*/api/admin/concourses/:concourseId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ concourseId: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22411,13 +24813,17 @@ export const getCreateItemApiAdminConcoursesConcourseIdItemsPostMockHandler = (
     overrideResponse?:
         | ConcourseItemRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ concourseId: string }, ConcourseItemCreate>
+              >[0]
           ) => Promise<ConcourseItemRead> | ConcourseItemRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ concourseId: string }, ConcourseItemCreate>(
         '*/api/admin/concourses/:concourseId/items',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ concourseId: string }, ConcourseItemCreate>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22435,13 +24841,19 @@ export const getBulkCreateItemsApiAdminConcoursesConcourseIdItemsBulkPostMockHan
     overrideResponse?:
         | ConcourseItemRead[]
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ concourseId: string }, ConcourseItemBulkCreate>
+              >[0]
           ) => Promise<ConcourseItemRead[]> | ConcourseItemRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ concourseId: string }, ConcourseItemBulkCreate>(
         '*/api/admin/concourses/:concourseId/items/bulk',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<{ concourseId: string }, ConcourseItemBulkCreate>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22459,13 +24871,19 @@ export const getImportItemsFromTextApiAdminConcoursesConcourseIdItemsImportPostM
     overrideResponse?:
         | ConcourseItemRead[]
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ concourseId: string }, ConcourseItemBulkImport>
+              >[0]
           ) => Promise<ConcourseItemRead[]> | ConcourseItemRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ concourseId: string }, ConcourseItemBulkImport>(
         '*/api/admin/concourses/:concourseId/items/import',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<{ concourseId: string }, ConcourseItemBulkImport>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22483,13 +24901,19 @@ export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchMockHandl
     overrideResponse?:
         | ConcourseItemRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<{ concourseId: string; itemId: string }, ConcourseItemUpdate>
+              >[0]
           ) => Promise<ConcourseItemRead> | ConcourseItemRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ concourseId: string; itemId: string }, ConcourseItemUpdate>(
         '*/api/admin/concourses/:concourseId/items/:itemId',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<{ concourseId: string; itemId: string }, ConcourseItemUpdate>
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22506,12 +24930,16 @@ export const getUpdateItemApiAdminConcoursesConcourseIdItemsItemIdPatchMockHandl
 export const getDeleteItemApiAdminConcoursesConcourseIdItemsItemIdDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((
+              info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
+          ) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ concourseId: string; itemId: string }>(
         '*/api/admin/concourses/:concourseId/items/:itemId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
+        ) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22526,13 +24954,15 @@ export const getListItemVersionsApiAdminConcoursesConcourseIdItemsItemIdVersions
     overrideResponse?:
         | ConcourseItemVersionRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
           ) => Promise<ConcourseItemVersionRead[]> | ConcourseItemVersionRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ concourseId: string; itemId: string }>(
         '*/api/admin/concourses/:concourseId/items/:itemId/versions',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22550,13 +24980,15 @@ export const getListItemCommentsApiAdminConcoursesConcourseIdItemsItemIdComments
     overrideResponse?:
         | ConcourseItemCommentRead[]
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
           ) => Promise<ConcourseItemCommentRead[]> | ConcourseItemCommentRead[]),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ concourseId: string; itemId: string }>(
         '*/api/admin/concourses/:concourseId/items/:itemId/comments',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<{ concourseId: string; itemId: string }>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22574,13 +25006,25 @@ export const getCreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdComment
     overrideResponse?:
         | ConcourseItemCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<
+                      { concourseId: string; itemId: string },
+                      ConcourseItemCommentCreate
+                  >
+              >[0]
           ) => Promise<ConcourseItemCommentRead> | ConcourseItemCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ concourseId: string; itemId: string }, ConcourseItemCommentCreate>(
         '*/api/admin/concourses/:concourseId/items/:itemId/comments',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<
+                HttpResponseResolver<
+                    { concourseId: string; itemId: string },
+                    ConcourseItemCommentCreate
+                >
+            >[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22597,12 +25041,14 @@ export const getCreateItemCommentApiAdminConcoursesConcourseIdItemsItemIdComment
 export const getGetConcourseMemoApiAdminConcoursesCidMemoGetMockHandler = (
     overrideResponse?:
         | MemoRead
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemoRead> | MemoRead),
+        | ((
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
+          ) => Promise<MemoRead> | MemoRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ cid: string }>(
         '*/api/admin/concourses/:cid/memo',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22619,12 +25065,14 @@ export const getGetConcourseMemoApiAdminConcoursesCidMemoGetMockHandler = (
 export const getGetStudyMemoApiAdminStudiesSidMemoGetMockHandler = (
     overrideResponse?:
         | MemoRead
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemoRead> | MemoRead),
+        | ((
+              info: Parameters<HttpResponseResolver<{ sid: string }>>[0]
+          ) => Promise<MemoRead> | MemoRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ sid: string }>(
         '*/api/admin/studies/:sid/memo',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ sid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22641,12 +25089,14 @@ export const getGetStudyMemoApiAdminStudiesSidMemoGetMockHandler = (
 export const getExportConcourseMemoApiAdminConcoursesCidMemoExportGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ cid: string }>(
         '*/api/admin/concourses/:cid/memo/export',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22660,12 +25110,14 @@ export const getExportConcourseMemoApiAdminConcoursesCidMemoExportGetMockHandler
 export const getExportStudyMemoApiAdminStudiesSidMemoExportGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((
+              info: Parameters<HttpResponseResolver<{ sid: string }>>[0]
+          ) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ sid: string }>(
         '*/api/admin/studies/:sid/memo/export',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ sid: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22679,12 +25131,14 @@ export const getExportStudyMemoApiAdminStudiesSidMemoExportGetMockHandler = (
 export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetMockHandler = (
     overrideResponse?:
         | number
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<number> | number),
+        | ((
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
+          ) => Promise<number> | number),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ cid: string }>(
         '*/api/admin/concourses/:cid/memo/unread',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22701,12 +25155,14 @@ export const getGetConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGetMockHand
 export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetMockHandler = (
     overrideResponse?:
         | number
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<number> | number),
+        | ((
+              info: Parameters<HttpResponseResolver<{ sid: string }>>[0]
+          ) => Promise<number> | number),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ sid: string }>(
         '*/api/admin/studies/:sid/memo/unread',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ sid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22723,14 +25179,12 @@ export const getGetStudyMemoUnreadApiAdminStudiesSidMemoUnreadGetMockHandler = (
 export const getGetTemplatesApiAdminMemoTemplatesGetMockHandler = (
     overrideResponse?:
         | MemoTemplate[]
-        | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
-          ) => Promise<MemoTemplate[]> | MemoTemplate[]),
+        | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MemoTemplate[]> | MemoTemplate[]),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/admin/memo/templates',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22748,13 +25202,13 @@ export const getCreateConcourseEntryApiAdminConcoursesCidMemoEntriesPostMockHand
     overrideResponse?:
         | MemoEntryRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ cid: string }, MemoEntryCreate>>[0]
           ) => Promise<MemoEntryRead> | MemoEntryRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ cid: string }, MemoEntryCreate>(
         '*/api/admin/concourses/:cid/memo/entries',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }, MemoEntryCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22772,13 +25226,13 @@ export const getCreateStudyEntryApiAdminStudiesSidMemoEntriesPostMockHandler = (
     overrideResponse?:
         | MemoEntryRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ sid: string }, MemoEntryCreate>>[0]
           ) => Promise<MemoEntryRead> | MemoEntryRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ sid: string }, MemoEntryCreate>(
         '*/api/admin/studies/:sid/memo/entries',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ sid: string }, MemoEntryCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22796,13 +25250,13 @@ export const getUpdateEntryApiAdminMemoEntriesEidPatchMockHandler = (
     overrideResponse?:
         | MemoEntryRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ eid: string }, MemoEntryUpdate>>[0]
           ) => Promise<MemoEntryRead> | MemoEntryRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ eid: string }, MemoEntryUpdate>(
         '*/api/admin/memo-entries/:eid',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ eid: string }, MemoEntryUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22819,12 +25273,12 @@ export const getUpdateEntryApiAdminMemoEntriesEidPatchMockHandler = (
 export const getDeleteEntryApiAdminMemoEntriesEidDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ eid: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ eid: string }>(
         '*/api/admin/memo-entries/:eid',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ eid: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -22839,13 +25293,13 @@ export const getPostCommentApiAdminMemoEntriesEidCommentsPostMockHandler = (
     overrideResponse?:
         | MemoCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ eid: string }, MemoCommentCreate>>[0]
           ) => Promise<MemoCommentRead> | MemoCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ eid: string }, MemoCommentCreate>(
         '*/api/admin/memo-entries/:eid/comments',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ eid: string }, MemoCommentCreate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22863,13 +25317,13 @@ export const getUpdateCommentApiAdminMemoCommentsCidPatchMockHandler = (
     overrideResponse?:
         | MemoCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ cid: string }, MemoCommentUpdate>>[0]
           ) => Promise<MemoCommentRead> | MemoCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ cid: string }, MemoCommentUpdate>(
         '*/api/admin/memo-comments/:cid',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }, MemoCommentUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22887,13 +25341,13 @@ export const getDeleteCommentApiAdminMemoCommentsCidDeleteMockHandler = (
     overrideResponse?:
         | MemoCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.delete>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
           ) => Promise<MemoCommentRead> | MemoCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ cid: string }>(
         '*/api/admin/memo-comments/:cid',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22911,13 +25365,13 @@ export const getResolveCommentApiAdminMemoCommentsCidResolvePostMockHandler = (
     overrideResponse?:
         | MemoCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
           ) => Promise<MemoCommentRead> | MemoCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ cid: string }>(
         '*/api/admin/memo-comments/:cid/resolve',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22935,13 +25389,13 @@ export const getUnresolveCommentApiAdminMemoCommentsCidUnresolvePostMockHandler 
     overrideResponse?:
         | MemoCommentRead
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ cid: string }>>[0]
           ) => Promise<MemoCommentRead> | MemoCommentRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ cid: string }>(
         '*/api/admin/memo-comments/:cid/unresolve',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ cid: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22959,13 +25413,13 @@ export const getSubmitStudyApiSubmitPostMockHandler = (
     overrideResponse?:
         | SubmissionResultResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, SubmissionInput>>[0]
           ) => Promise<SubmissionResultResponse> | SubmissionResultResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, SubmissionInput>(
         '*/api/submit',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, SubmissionInput>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -22983,13 +25437,13 @@ export const getGetStudyApiStudySlugGetMockHandler = (
     overrideResponse?:
         | ResolvedStudyConfigResponse
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<ResolvedStudyConfigResponse> | ResolvedStudyConfigResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string }>(
         '*/api/study/:slug',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23007,13 +25461,13 @@ export const getUnlockStudyApiStudySlugUnlockPostMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }>(
         '*/api/study/:slug/unlock',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23031,13 +25485,13 @@ export const getRecordConsentApiStudySlugConsentPostMockHandler = (
     overrideResponse?:
         | ConsentResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, ConsentInput>>[0]
           ) => Promise<ConsentResponse> | ConsentResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<{ slug: string }, ConsentInput>(
         '*/api/study/:slug/consent',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, ConsentInput>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23055,13 +25509,13 @@ export const getUpdateProgressApiStudySlugProgressPatchMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.patch>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, ProgressUpdate>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.patch(
+    return http.patch<{ slug: string }, ProgressUpdate>(
         '*/api/study/:slug/progress',
-        async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, ProgressUpdate>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23079,13 +25533,13 @@ export const getSaveDraftApiStudySlugSaveDraftPutMockHandler = (
     overrideResponse?:
         | AckResponse
         | ((
-              info: Parameters<Parameters<typeof http.put>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string }, DraftSaveInput>>[0]
           ) => Promise<AckResponse> | AckResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.put(
+    return http.put<{ slug: string }, DraftSaveInput>(
         '*/api/study/:slug/save-draft',
-        async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }, DraftSaveInput>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23102,12 +25556,12 @@ export const getSaveDraftApiStudySlugSaveDraftPutMockHandler = (
 export const getWithdrawDraftApiStudySlugDraftDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string }>(
         '*/api/study/:slug/draft',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -23122,13 +25576,13 @@ export const getResumeSessionApiStudySlugResumeCodeGetMockHandler = (
     overrideResponse?:
         | ResumeResponse
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ slug: string; code: string }>>[0]
           ) => Promise<ResumeResponse> | ResumeResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ slug: string; code: string }>(
         '*/api/study/:slug/resume/:code',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string; code: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23145,12 +25599,12 @@ export const getResumeSessionApiStudySlugResumeCodeGetMockHandler = (
 export const getParticipantSelfErasePersonalDataApiStudySlugPersonalDataDeleteMockHandler = (
     overrideResponse?:
         | void
-        | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+        | ((info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => Promise<void> | void),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ slug: string }>(
         '*/api/study/:slug/personal-data',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ slug: string }>>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
@@ -23165,13 +25619,13 @@ export const getReportLogApiLogsPostMockHandler = (
     overrideResponse?:
         | ReportLogApiLogsPost200
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<HttpResponseResolver<PathParams, LogEntry>>[0]
           ) => Promise<ReportLogApiLogsPost200> | ReportLogApiLogsPost200),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, LogEntry>(
         '*/api/logs',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<PathParams, LogEntry>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23188,14 +25642,12 @@ export const getReportLogApiLogsPostMockHandler = (
 export const getGetPublicConfigApiConfigGetMockHandler = (
     overrideResponse?:
         | PublicConfig
-        | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
-          ) => Promise<PublicConfig> | PublicConfig),
+        | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PublicConfig> | PublicConfig),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/api/config',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23213,13 +25665,17 @@ export const getUploadAudioApiAudioUploadPostMockHandler = (
     overrideResponse?:
         | AudioUploadResponse
         | ((
-              info: Parameters<Parameters<typeof http.post>[1]>[0]
+              info: Parameters<
+                  HttpResponseResolver<PathParams, BodyUploadAudioApiAudioUploadPost>
+              >[0]
           ) => Promise<AudioUploadResponse> | AudioUploadResponse),
     options?: RequestHandlerOptions
 ) => {
-    return http.post(
+    return http.post<PathParams, BodyUploadAudioApiAudioUploadPost>(
         '*/api/audio/upload',
-        async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+        async (
+            info: Parameters<HttpResponseResolver<PathParams, BodyUploadAudioApiAudioUploadPost>>[0]
+        ) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23237,15 +25693,15 @@ export const getDeleteAudioRecordingApiAudioRecordingIdDeleteMockHandler = (
     overrideResponse?:
         | DeleteAudioRecordingApiAudioRecordingIdDelete200
         | ((
-              info: Parameters<Parameters<typeof http.delete>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ recordingId: string }>>[0]
           ) =>
               | Promise<DeleteAudioRecordingApiAudioRecordingIdDelete200>
               | DeleteAudioRecordingApiAudioRecordingIdDelete200),
     options?: RequestHandlerOptions
 ) => {
-    return http.delete(
+    return http.delete<{ recordingId: string }>(
         '*/api/audio/:recordingId',
-        async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ recordingId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23263,13 +25719,13 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetMockHandler = (
     overrideResponse?:
         | AudioRecordingRead
         | ((
-              info: Parameters<Parameters<typeof http.get>[1]>[0]
+              info: Parameters<HttpResponseResolver<{ recordingId: string }>>[0]
           ) => Promise<AudioRecordingRead> | AudioRecordingRead),
     options?: RequestHandlerOptions
 ) => {
-    return http.get(
+    return http.get<{ recordingId: string }>(
         '*/api/audio/:recordingId/url',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver<{ recordingId: string }>>[0]) => {
             return HttpResponse.json(
                 overrideResponse !== undefined
                     ? typeof overrideResponse === 'function'
@@ -23286,12 +25742,12 @@ export const getGetAudioUrlApiAudioRecordingIdUrlGetMockHandler = (
 export const getHealthCheckHealthGetMockHandler = (
     overrideResponse?:
         | unknown
-        | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown),
+        | ((info: Parameters<HttpResponseResolver>[0]) => Promise<unknown> | unknown),
     options?: RequestHandlerOptions
 ) => {
     return http.get(
         '*/health',
-        async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+        async (info: Parameters<HttpResponseResolver>[0]) => {
             if (typeof overrideResponse === 'function') {
                 await overrideResponse(info);
             }
