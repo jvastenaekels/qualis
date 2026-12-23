@@ -77,6 +77,8 @@ class RecruitmentService:
             select(RecruitmentLink)
             .where(RecruitmentLink.id == link_id)
             .with_for_update()
+            # validate_link_token already read this row without the lock.
+            .execution_options(populate_existing=True)
         )
         result = await db.execute(stmt)
         link = result.scalar_one_or_none()
