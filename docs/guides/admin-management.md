@@ -65,6 +65,7 @@ Project membership maps to study-level capability as follows:
 | Update text / translations (Draft only) | ✓ | ✓ | — |
 | Update structure (Draft only) | ✓ | ✓ | — |
 | Change study state | ✓ | ✓ | — |
+| Read individual responses, comments and recordings | ✓ | ✓ | — |
 | Export study data | ✓ | ✓ | — |
 | Manage project members | ✓ | — | — |
 | Delete study [^delete] | ✓ | — | — |

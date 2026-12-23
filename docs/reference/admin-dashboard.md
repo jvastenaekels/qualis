@@ -206,7 +206,7 @@ Use it to check that two runs produce the same factor structure after a perturba
 
 ### Factor canvas
 
-A focus-mode view for one factor at a time. The factor array sits on the left; a **voices panel** on the right pulls participant material for the highest-loading flagged participants — post-sort comments, audio playback, distinguishing statements at the column extremes — that you can pin onto the canvas to ground each interpretive claim in specific participant voices. Per-factor researcher notes save back to the run.
+A focus-mode view for one factor at a time. The factor array sits on the left; a **voices panel** on the right pulls participant material for the highest-loading flagged participants — post-sort comments, audio playback, distinguishing statements at the column extremes — that you can pin onto the canvas to ground each interpretive claim in specific participant voices. Comments and recordings are individual responses, so only Owners and Members see them; a Viewer sees the results without them. Per-factor researcher notes save back to the run.
 
 Each run is persisted to the audit trail (`AnalysisRun`); past runs are accessible from the history panel and can be reloaded or deleted. Notes on a run are editable; results are immutable.
 

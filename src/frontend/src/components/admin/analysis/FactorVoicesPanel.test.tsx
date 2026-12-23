@@ -1,10 +1,13 @@
 import { renderWithProviders, screen, waitFor } from '@/test-utils/test-utils';
 import i18n from '@/test-utils/i18n-test';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { FactorVoicesPanel } from './FactorVoicesPanel';
 import type { ParticipantLoading } from '@/api/model/participantLoading';
 import type { ParticipantAudioRecording } from '@/api/model/participantAudioRecording';
 import type { ParticipantCardComment } from '@/api/model/participantCardComment';
+import type { ProjectWithRole } from '@/api/model';
+import { ApiError } from '@/api/client';
+import { useAuthStore } from '@/store/useAuthStore';
 
 // Hoisted mocks for the three API hooks the panel calls
 const { mockAudiosHook, mockCommentsHook, mockStudyHook } = vi.hoisted(() => ({
@@ -111,6 +114,46 @@ describe('FactorVoicesPanel', () => {
         // Default: no study config available, so recordings fall back to the
         // generic label. Tests that care override this.
         mockStudyHook.mockReturnValue(noStudy());
+    });
+
+    describe('for someone with read-only access', () => {
+        afterEach(() => useAuthStore.setState({ currentProject: null }));
+        const participants = [makeParticipant(1, 'Alice', [1])];
+        const memberOnly = /only project members can see individual responses/i;
+        const nothing = { data: undefined, isLoading: false, isError: false, error: null };
+
+        it('says who can read the comments and recordings, without asking the server', () => {
+            useAuthStore.setState({ currentProject: { user_role: 'viewer' } as ProjectWithRole });
+            mockAudiosHook.mockReturnValue(nothing);
+            mockCommentsHook.mockReturnValue(nothing);
+
+            renderWithProviders(
+                <FactorVoicesPanel slug="demo" factorIndex={0} participants={participants} />
+            );
+
+            expect(screen.getByText(memberOnly)).toBeInTheDocument();
+            expect(screen.queryByText(/No post-sort audio recordings/i)).not.toBeInTheDocument();
+            for (const hook of [mockAudiosHook, mockCommentsHook]) {
+                expect(hook).toHaveBeenCalledWith(
+                    'demo',
+                    { participant_ids: '1' },
+                    { query: { enabled: false } }
+                );
+            }
+        });
+
+        it('says the same when the server refuses', () => {
+            const refused = { ...nothing, isError: true, error: new ApiError(403, 'no') };
+            mockAudiosHook.mockReturnValue(refused);
+            mockCommentsHook.mockReturnValue(refused);
+
+            renderWithProviders(
+                <FactorVoicesPanel slug="demo" factorIndex={0} participants={participants} />
+            );
+
+            expect(screen.getByText(memberOnly)).toBeInTheDocument();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
     });
 
     // ── Test 1: empty state when neither audio nor comments are present ───────

@@ -335,7 +335,7 @@ async def delete_analysis_run(
 @router.get("/{slug}/analysis/audios")
 async def list_audios_for_participants(
     participant_ids: str,
-    study: Study = Depends(check_study_permission(StudyRole.viewer)),
+    study: Study = Depends(check_study_permission(StudyRole.editor)),
     db: AsyncSession = Depends(get_db),
 ) -> list[ParticipantAudioRecording]:
     """Fetch audio recordings (with presigned URLs) for a set of participants.
@@ -436,7 +436,7 @@ def _pick_statement_text(stmt: Statement, lang: str) -> str:
 @router.get("/{slug}/analysis/comments")
 async def list_comments_for_participants(
     participant_ids: str,
-    study: Study = Depends(check_study_permission(StudyRole.viewer)),
+    study: Study = Depends(check_study_permission(StudyRole.editor)),
     db: AsyncSession = Depends(get_db),
 ) -> list[ParticipantCardComment]:
     """Fetch non-empty `card_comment` entries for a set of participants.
