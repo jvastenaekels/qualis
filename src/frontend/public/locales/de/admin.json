@@ -1105,9 +1105,11 @@
                     "duplicate_codes": "Doppelte Aussagecodes: {{codes}}",
                     "missing_stmt_translations": "Aussage {{index}} fehlen Übersetzungen",
                     "invalid_grid_config": "Ungültige grid_config: muss eine Liste sein",
-                    "invalid_grid_structure": "Ungültige grid_config-Struktur: {{error}}"
+                    "invalid_grid_structure": "Ungültige grid_config-Struktur: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Diese Datei enthält das Passwort der Studie nicht: Legen Sie es nach dem Import erneut fest.",
                     "grid_capacity_mismatch": "Anzahl der Aussagen ({{count}}) stimmt nicht mit der Rasterkapazität ({{capacity}}) überein",
                     "missing_consent_draft": "Einwilligungstitel oder -beschreibung fehlt (Entwurf)",
                     "external_branding_logo": "Branding-Logo verwendet eine externe URL: {{url}}",

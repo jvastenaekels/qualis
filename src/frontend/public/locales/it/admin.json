@@ -1105,9 +1105,11 @@
                     "duplicate_codes": "Codici affermazione duplicati: {{codes}}",
                     "missing_stmt_translations": "Affermazione {{index}} priva di traduzioni",
                     "invalid_grid_config": "grid_config non valido: deve essere un elenco",
-                    "invalid_grid_structure": "Struttura grid_config non valida: {{error}}"
+                    "invalid_grid_structure": "Struttura grid_config non valida: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Questo file non contiene la password dello studio: impostala di nuovo dopo l'importazione.",
                     "grid_capacity_mismatch": "Il numero di affermazioni ({{count}}) non corrisponde alla capacità della griglia ({{capacity}})",
                     "missing_consent_draft": "Titolo o descrizione del consenso mancante (studio in bozza)",
                     "external_branding_logo": "Il logo del brand usa un URL esterno: {{url}}",

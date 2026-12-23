@@ -1105,9 +1105,11 @@
                     "duplicate_codes": "Dubbele stellingcodes: {{codes}}",
                     "missing_stmt_translations": "Stelling {{index}} mist vertalingen",
                     "invalid_grid_config": "Ongeldige grid_config: moet een lijst zijn",
-                    "invalid_grid_structure": "Ongeldige grid_config-structuur: {{error}}"
+                    "invalid_grid_structure": "Ongeldige grid_config-structuur: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Dit bestand bevat het wachtwoord van de studie niet: stel het na het importeren opnieuw in.",
                     "grid_capacity_mismatch": "Aantal stellingen ({{count}}) komt niet overeen met gridcapaciteit ({{capacity}})",
                     "missing_consent_draft": "Toestemmingstitel of -beschrijving ontbreekt (conceptonderzoek)",
                     "external_branding_logo": "Merklogo gebruikt externe URL: {{url}}",

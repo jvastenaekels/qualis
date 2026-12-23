@@ -1105,9 +1105,11 @@
           "duplicate_codes": "Zduplikowane kody stwierdzeń: {{codes}}",
           "missing_stmt_translations": "Stwierdzeniu {{index}} brakuje tłumaczeń",
           "invalid_grid_config": "Nieprawidłowy grid_config: musi być listą",
-          "invalid_grid_structure": "Nieprawidłowa struktura grid_config: {{error}}"
+          "invalid_grid_structure": "Nieprawidłowa struktura grid_config: {{error}}",
+          "invalid_field": "{{field}}: {{reason}}"
         },
         "warnings": {
+          "password_not_imported": "Ten plik nie zawiera hasła badania: ustaw je ponownie po zaimportowaniu.",
           "grid_capacity_mismatch": "Liczba stwierdzeń ({{count}}) nie odpowiada pojemności siatki ({{capacity}})",
           "missing_consent_draft": "Brak tytułu lub opisu formularza zgody (badanie w szkicu)",
           "external_branding_logo": "Logo marki używa zewnętrznego URL: {{url}}",

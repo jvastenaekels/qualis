@@ -1037,9 +1037,11 @@
                     "duplicate_codes": "Väittämien tunnisteissa on kaksoiskappaleita: {{codes}}",
                     "missing_stmt_translations": "Väittämältä {{index}} puuttuvat käännökset",
                     "invalid_grid_config": "Virheellinen grid_config: on oltava lista",
-                    "invalid_grid_structure": "Virheellinen grid_config-rakenne: {{error}}"
+                    "invalid_grid_structure": "Virheellinen grid_config-rakenne: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Tämä tiedosto ei sisällä tutkimuksen salasanaa: aseta se uudelleen tuonnin jälkeen.",
                     "grid_capacity_mismatch": "Väittämien määrä ({{count}}) ei vastaa ruudukon kapasiteettia ({{capacity}})",
                     "missing_consent_draft": "Suostumuksen otsikko tai kuvaus puuttuu (luonnostila)",
                     "external_branding_logo": "Brändilogo käyttää ulkoista URL-osoitetta: {{url}}",

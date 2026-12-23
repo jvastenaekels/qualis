@@ -4902,10 +4902,6 @@ export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
 
 /**
  * Validate an imported study payload without creating the study.
- *
- * Each section is checked by a dedicated `_check_*` helper that returns
- * its own error / warning lists; this orchestrator aggregates them and
- * builds the summary.
  * @summary Validate Study Import
  */
 export const validateStudyImportApiAdminStudiesValidateImportPost = (
@@ -4971,10 +4967,6 @@ export type ValidateStudyImportApiAdminStudiesValidateImportPostMutationVariable
 
 /**
  * Validate an imported study payload without creating the study.
- *
- * Each section is checked by a dedicated `_check_*` helper that returns
- * its own error / warning lists; this orchestrator aggregates them and
- * builds the summary.
  * @summary Validate Study Import
  */
 export const useValidateStudyImportApiAdminStudiesValidateImportPost = <

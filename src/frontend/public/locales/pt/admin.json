@@ -1105,9 +1105,11 @@
                     "duplicate_codes": "Códigos de afirmações duplicados: {{codes}}",
                     "missing_stmt_translations": "Afirmação {{index}} sem traduções",
                     "invalid_grid_config": "grid_config inválido: deve ser uma lista",
-                    "invalid_grid_structure": "Estrutura de grid_config inválida: {{error}}"
+                    "invalid_grid_structure": "Estrutura de grid_config inválida: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Este ficheiro não contém a palavra-passe do estudo: defina-a novamente após a importação.",
                     "grid_capacity_mismatch": "O número de afirmações ({{count}}) não corresponde à capacidade da grelha ({{capacity}})",
                     "missing_consent_draft": "Título ou descrição do consentimento em falta (estudo em rascunho)",
                     "external_branding_logo": "O logótipo da identidade usa um URL externo: {{url}}",

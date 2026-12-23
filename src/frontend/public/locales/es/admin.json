@@ -1105,9 +1105,11 @@
                     "duplicate_codes": "Códigos de enunciados duplicados: {{codes}}",
                     "missing_stmt_translations": "Al enunciado {{index}} le faltan traducciones",
                     "invalid_grid_config": "grid_config no válido: debe ser una lista",
-                    "invalid_grid_structure": "Estructura de grid_config no válida: {{error}}"
+                    "invalid_grid_structure": "Estructura de grid_config no válida: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Este archivo no contiene la contraseña del estudio: vuelva a definirla después de la importación.",
                     "grid_capacity_mismatch": "El número de enunciados ({{count}}) no coincide con la capacidad de la cuadrícula ({{capacity}})",
                     "missing_consent_draft": "Falta el título o la descripción del consentimiento (estudio en borrador)",
                     "external_branding_logo": "El logotipo de marca utiliza una URL externa: {{url}}",

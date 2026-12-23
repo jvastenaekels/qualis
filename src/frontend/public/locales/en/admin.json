@@ -1128,9 +1128,11 @@
                     "duplicate_codes": "Duplicate statement codes: {{codes}}",
                     "missing_stmt_translations": "Statement {{index}} missing translations",
                     "invalid_grid_config": "Invalid grid_config: must be a list",
-                    "invalid_grid_structure": "Invalid grid_config structure: {{error}}"
+                    "invalid_grid_structure": "Invalid grid_config structure: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "This file does not hold the study's password: set it again after the import.",
                     "grid_capacity_mismatch": "Statement count ({{count}}) doesn't match grid capacity ({{capacity}})",
                     "missing_consent_draft": "Consent title or description missing (draft study)",
                     "external_branding_logo": "Branding logo uses an external URL: {{url}}",

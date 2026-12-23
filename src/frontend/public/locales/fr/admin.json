@@ -1014,9 +1014,11 @@
                     "duplicate_codes": "Codes d'énoncés en double : {{codes}}",
                     "missing_stmt_translations": "L'énoncé {{index}} n'a pas de traduction",
                     "invalid_grid_config": "Configuration de grille invalide : doit être une liste",
-                    "invalid_grid_structure": "Structure de grille invalide : {{error}}"
+                    "invalid_grid_structure": "Structure de grille invalide : {{error}}",
+                    "invalid_field": "{{field}} : {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Ce fichier ne contient pas le mot de passe de l'étude : définissez-le de nouveau après l'import.",
                     "grid_capacity_mismatch": "La nombre d'énoncés ({{count}}) ne correspond pas à la capacité de la grille ({{capacity}})",
                     "missing_consent_draft": "Titre ou description du consentement manquant (étude en brouillon)",
                     "external_branding_logo": "Le logo de la marque utilise une URL externe : {{url}}",

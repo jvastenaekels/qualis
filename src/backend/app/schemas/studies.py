@@ -1,5 +1,6 @@
 """Study, translation, and statement schemas."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -110,6 +111,16 @@ class StatementTranslationCreate(StatementTranslationBase):
     pass
 
 
+def _refuse_repeated_language(
+    translations: Sequence[StudyTranslationBase | StatementTranslationBase],
+) -> None:
+    """The database holds one translation per language: say so before it does."""
+    codes = [t.language_code for t in translations]
+    repeated = sorted({code for code in codes if codes.count(code) > 1})
+    if repeated:
+        raise ValueError(f"more than one translation in: {', '.join(repeated)}")
+
+
 class StatementTranslationRead(StatementTranslationBase):
     """Schema for reading a statement translation."""
 
@@ -134,6 +145,14 @@ class StatementCreate(StatementBase):
     """Schema for creating a statement."""
 
     translations: list[StatementTranslationCreate]
+
+    @field_validator("translations")
+    @classmethod
+    def validate_languages(
+        cls, v: list[StatementTranslationCreate]
+    ) -> list[StatementTranslationCreate]:
+        _refuse_repeated_language(v)
+        return v
 
 
 class StatementRead(StatementBase):
@@ -269,6 +288,14 @@ class StudyCreate(StudyBase):
 
     translations: list[StudyTranslationCreate]
     statements: list[StatementCreate] = []
+
+    @field_validator("translations")
+    @classmethod
+    def validate_languages(
+        cls, v: list[StudyTranslationCreate]
+    ) -> list[StudyTranslationCreate]:
+        _refuse_repeated_language(v)
+        return v
 
 
 class StudyUpdate(BaseModel):

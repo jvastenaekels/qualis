@@ -10,6 +10,7 @@ from typing import Any, cast
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, field_validator
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,7 +40,8 @@ from app.models import (
     ProjectRole,
 )
 from app.schemas import StudyStatsRead
-from app.schemas.studies import PostsortConfig, PresortConfig
+from app.schemas.recruitment import RecruitmentLinkCreate
+from app.schemas.studies import StudyCreate
 from app.schemas.responses import StorageUsageResponse
 
 router = APIRouter()
@@ -102,11 +104,15 @@ async def export_study_config(
             "show_statement_codes": study.show_statement_codes,
             "randomize_statement_order": study.randomize_statement_order,
             "symmetry_lock": study.symmetry_lock,
+            "rough_sort_enabled": study.rough_sort_enabled,
+            "distribution_mode": study.distribution_mode.value,
+            "data_retention_months": study.data_retention_months,
             "grid_config": study.grid_config,
             "presort_config": study.presort_config,
             "postsort_config": study.postsort_config,
             "branding": study.branding,
-            "access_password": study.access_password,
+            # Viewers can export: say that a password exists, never its hash.
+            "requires_password": study.requires_password,
             "start_date": study.start_date.isoformat().replace("+00:00", "Z")
             if study.start_date
             else None,
@@ -187,24 +193,11 @@ class ValidationResult(BaseModel):
     summary: ValidationSummary | None = None
 
 
-def _get_grid_range(grid_config: list) -> str:
-    """Helper to get grid score range as string"""
-    if not grid_config:
-        return "Unknown"
-    try:
-        scores = [col["score"] for col in grid_config if isinstance(col, dict)]
-        if not scores:
-            return "Unknown"
-        return f"{min(scores)} to {max(scores)}"
-    except (KeyError, ValueError, TypeError):
-        return "Invalid"
-
-
 # ---------------------------------------------------------------------------
 # Import-validation helpers
 #
 # Each `_check_*` returns (errors, warnings) lists of i18n-encoded JSON
-# strings. `validate_study_import` aggregates them and builds the summary.
+# strings. `_run_import_checks` aggregates them.
 # ---------------------------------------------------------------------------
 
 
@@ -346,105 +339,94 @@ def _check_import_branding(branding: Any) -> list[str]:
     return warnings
 
 
-def _check_import_recruitment_links(study_data: dict[str, Any]) -> list[str]:
-    errors: list[str] = []
-    recruitment_links = study_data.get("recruitment_links", [])
-    if recruitment_links and not isinstance(recruitment_links, list):
-        return [_format_import_error("invalid_recruitment_links")]
-    if recruitment_links:
-        for i, link in enumerate(recruitment_links):
-            if not isinstance(link, dict) or not link.get("name"):
-                errors.append(
-                    _format_import_error(
-                        "invalid_recruitment_link_structure", index=i + 1
-                    )
-                )
-    return errors
+class _ImportedLink(RecruitmentLinkCreate):
+    is_active: bool = True
 
 
-def _build_validation_summary(
+class _ImportedStudy(StudyCreate):
+    recruitment_links: list[_ImportedLink] = []
+
+
+def _parse_imported_study(
     study_data: dict[str, Any],
-    translations: list[dict[str, Any]],
-    statements: list[dict[str, Any]],
-    grid_config: Any,
-) -> tuple[ValidationSummary | None, list[str]]:
-    """Build the ValidationSummary that surfaces in the admin UI before the
-    import runs. Returns (summary, extra_errors) — any exception during
-    construction is reported back as a plain-string error so the caller
-    can treat it like the validation errors that came before."""
+) -> tuple[_ImportedStudy | None, list[str]]:
+    """Read the file through the schemas a study is created with.
+
+    A study they refuse would be stored, then break every page that reads it.
+    A null means the default, and unknown keys are dropped.
+    """
+
+    def without_nulls(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {k: v for k, v in value.items() if v is not None}
+        return value
+
+    data = without_nulls(study_data)
+    if isinstance(data.get("translations"), list):
+        data["translations"] = [without_nulls(t) for t in data["translations"]]
+    # The slug is asked for separately, and an imported study is always a draft.
+    data = {"presort_config": {}, "postsort_config": {}, **data}
+    data |= {"slug": "imported", "state": StudyState.draft}
     try:
-        summary_trans = translations[0] if translations else {}
-        summary = ValidationSummary(
-            title=summary_trans.get("title", "Unknown"),
-            languages=[t.get("language_code", "??") for t in translations],
-            statement_count=len(statements),
-            grid_range=_get_grid_range(grid_config),
-            has_presort=bool(study_data.get("presort_config")),
-            has_postsort=bool(study_data.get("postsort_config")),
-        )
-        return summary, []
-    except Exception as e:
-        return None, [f"Error building summary: {str(e)}"]
+        return _ImportedStudy.model_validate(data), []
+    except PydanticValidationError as e:
+        return None, [
+            _format_import_error(
+                "invalid_field",
+                # Counted from 1, like the other messages.
+                field=".".join(
+                    str(part + 1 if isinstance(part, int) else part)
+                    for part in error["loc"]
+                ),
+                reason=error["msg"].removeprefix("Value error, "),
+            )
+            for error in e.errors()
+        ]
+
+
+def _entries(value: Any) -> list[dict[str, Any]]:
+    """The objects of a list; the schemas report anything else."""
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
 def _run_import_checks(
     config: dict[str, Any],
-) -> tuple[
-    list[str],
-    list[str],
-    dict[str, Any],
-    list[dict[str, Any]],
-    list[dict[str, Any]],
-    Any,
-]:
-    """Run every structural ``_check_*`` validator on an import payload.
+) -> tuple[list[str], list[str], _ImportedStudy | None]:
+    """Run every check on an import payload: ``(errors, warnings, study)``.
 
     Shared by ``/validate-import`` (advisory) and ``/import`` (enforcing) so
-    the two can never drift: ``/import`` is reachable directly, so it must run
-    the same structural checks the advisory endpoint does. Returns
-    ``(errors, warnings, study_data, translations, statements, grid_config)``.
+    the two can never drift. The study is there when there are no errors.
     """
-    errors: list[str] = []
-    warnings: list[str] = []
+    study_raw = config.get("study")
+    study_data: dict[str, Any] = study_raw if isinstance(study_raw, dict) else {}
+    translations = _entries(study_data.get("translations"))
+    statements = _entries(study_data.get("statements"))
 
-    errors.extend(_check_import_version(config))
-
-    study_data_raw = config.get("study") or {}
-    if not isinstance(study_data_raw, dict):
-        errors.append(_format_import_error("invalid_structure"))
-        study_data: dict[str, Any] = {}
-    else:
-        study_data = study_data_raw
-
-    errors.extend(_check_required_fields(study_data))
-
-    translations_raw = study_data.get("translations") or []
-    if not isinstance(translations_raw, list):
-        errors.append(_format_import_error("invalid_translations"))
-        translations: list[dict[str, Any]] = []
-    else:
-        translations = translations_raw
     t_errors, t_warnings = _check_import_translations(translations)
-    errors.extend(t_errors)
-    warnings.extend(t_warnings)
+    g_errors, g_warnings = _check_import_grid(
+        study_data.get("grid_config"), len(statements)
+    )
+    errors = [
+        *_check_import_version(config),
+        *_check_required_fields(study_data),
+        *t_errors,
+        *_check_import_statements(statements),
+        *g_errors,
+    ]
+    warnings = [
+        *t_warnings,
+        *g_warnings,
+        *_check_import_branding(study_data.get("branding")),
+    ]
+    # Exports made before 0.8.3 held the hash itself.
+    if study_data.get("requires_password") or study_data.get("access_password"):
+        warnings.append(_format_import_warning("password_not_imported"))
 
-    statements_raw = study_data.get("statements") or []
-    if not isinstance(statements_raw, list):
-        errors.append(_format_import_error("invalid_statements"))
-        statements: list[dict[str, Any]] = []
-    else:
-        statements = statements_raw
-    errors.extend(_check_import_statements(statements))
-
-    grid_config = study_data.get("grid_config", [])
-    g_errors, g_warnings = _check_import_grid(grid_config, len(statements))
-    errors.extend(g_errors)
-    warnings.extend(g_warnings)
-
-    warnings.extend(_check_import_branding(study_data.get("branding") or {}))
-    errors.extend(_check_import_recruitment_links(study_data))
-
-    return errors, warnings, study_data, translations, statements, grid_config
+    # The checks above have translated messages: the schemas only add what they miss.
+    if errors:
+        return errors, warnings, None
+    study, errors = _parse_imported_study(study_data)
+    return errors, warnings, study
 
 
 @router.post("/validate-import", response_model=ValidationResult)
@@ -456,55 +438,29 @@ async def validate_study_import(
     project_ctx: tuple[Project, ProjectMember] = Depends(get_current_project),
     db: AsyncSession = Depends(get_db),
 ) -> "ValidationResult":
-    """Validate an imported study payload without creating the study.
-
-    Each section is checked by a dedicated `_check_*` helper that returns
-    its own error / warning lists; this orchestrator aggregates them and
-    builds the summary.
-    """
-    errors, warnings, study_data, translations, statements, grid_config = (
-        _run_import_checks(config)
-    )
+    """Validate an imported study payload without creating the study."""
+    errors, warnings, study = _run_import_checks(config)
 
     summary: ValidationSummary | None = None
-    if not errors:
-        summary, extra_errors = _build_validation_summary(
-            study_data, translations, statements, grid_config
+    if study:
+        scores = [column.score for column in study.grid_config]
+        summary = ValidationSummary(
+            title=study.translations[0].title,
+            languages=[t.language_code for t in study.translations],
+            statement_count=len(study.statements),
+            grid_range=f"{min(scores)} to {max(scores)}" if scores else "Unknown",
+            has_presort=bool(config["study"].get("presort_config")),
+            has_postsort=bool(config["study"].get("postsort_config")),
         )
-        errors.extend(extra_errors)
 
     return ValidationResult(
-        valid=len(errors) == 0, errors=errors, warnings=warnings, summary=summary
+        valid=study is not None, errors=errors, warnings=warnings, summary=summary
     )
 
 
 # ------------------------------------------------------------------
 # Import
 # ------------------------------------------------------------------
-
-
-# Canonical StudyTranslation fields accepted on import — mirrors the exporter's
-# translation key set in export_study_config. Spreading raw import JSON as
-# **kwargs would let an unknown/cross-version key raise TypeError (caught as a
-# leaky 500) and would allow id/study_id override attempts.
-_STUDY_TRANSLATION_IMPORT_FIELDS = frozenset(
-    {
-        "language_code",
-        "title",
-        "subtitle",
-        "description",
-        "objective",
-        "instructions",
-        "condition_of_instruction",
-        "pre_instruction",
-        "consent_title",
-        "consent_description",
-        "ui_labels",
-        "process_steps",
-        "methodology_tips",
-        "step_help",
-    }
-)
 
 
 class StudyImportRequest(BaseModel):
@@ -544,13 +500,6 @@ async def import_study_config(
     project, member = project_ctx
 
     config = import_data.config
-    version = config.get("version")
-    if version != "1.0":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported configuration version: {version}. Expected: 1.0",
-        )
-
     # Check slug uniqueness
     query = select(Study).where(Study.slug == import_data.new_slug)
     result = await db.execute(query)
@@ -560,12 +509,10 @@ async def import_study_config(
             detail=f"Study with slug '{import_data.new_slug}' already exists",
         )
 
-    # Structurally validate the payload BEFORE touching the DB. /import is
-    # reachable directly (the /validate-import endpoint is advisory and
-    # skippable), so without this a malformed payload would 500 with leaked
-    # driver/exception text instead of a clean, actionable 400.
-    validation_errors, _, _, _, _, _ = _run_import_checks(config)
-    if validation_errors:
+    # /import is reachable directly (/validate-import is advisory), so check again
+    # before touching the database.
+    validation_errors, _, study_in = _run_import_checks(config)
+    if study_in is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
@@ -574,81 +521,35 @@ async def import_study_config(
             },
         )
 
-    study_data = config.get("study", {}).copy()
-
     # Create Study in DRAFT
     try:
         db_study = Study(
+            **study_in.model_dump(
+                exclude={"slug", "translations", "statements", "recruitment_links"}
+            ),
             slug=import_data.new_slug,
             project_id=project.id,
-            state=StudyState.draft,
-            grid_config=study_data.get("grid_config"),
-            presort_config=PresortConfig.model_validate(
-                study_data.get("presort_config", {})
-            ).model_dump(),
-            postsort_config=PostsortConfig.model_validate(
-                study_data.get("postsort_config", {})
-            ).model_dump(),
-            default_language=study_data.get("default_language", "en"),
-            show_statement_codes=study_data.get("show_statement_codes", False),
-            randomize_statement_order=study_data.get(
-                "randomize_statement_order", False
-            ),
-            symmetry_lock=study_data.get("symmetry_lock", True),
-            branding=study_data.get("branding"),
-            access_password=study_data.get("access_password"),
-            start_date=datetime.fromisoformat(study_data.get("start_date"))
-            if study_data.get("start_date")
-            else None,
-            end_date=datetime.fromisoformat(study_data.get("end_date"))
-            if study_data.get("end_date")
-            else None,
         )
+        db_study.default_language = db_study.default_language or "en"
         db.add(db_study)
         await db.flush()
 
-        # Translations — build from a whitelisted field set; never spread raw
-        # import JSON as **kwargs (an unknown/cross-version key would 500, and
-        # id/study_id could be overridden). See _STUDY_TRANSLATION_IMPORT_FIELDS.
-        for t_data in study_data.get("translations", []):
-            t_fields = {
-                k: v for k, v in t_data.items() if k in _STUDY_TRANSLATION_IMPORT_FIELDS
-            }
-            # description is non-nullable; ensure a default.
-            if t_fields.get("description") is None:
-                t_fields["description"] = ""
-            db.add(StudyTranslation(study_id=db_study.id, **t_fields))
+        for t_in in study_in.translations:
+            db.add(StudyTranslation(study_id=db_study.id, **t_in.model_dump()))
 
-        # Statements
-        for idx, s_data in enumerate(study_data.get("statements", [])):
-            stmt = Statement(
-                study_id=db_study.id, code=s_data.get("code"), display_order=idx
-            )
+        for idx, s_in in enumerate(study_in.statements):
+            stmt = Statement(study_id=db_study.id, code=s_in.code, display_order=idx)
             db.add(stmt)
             await db.flush()
-            for st_data in s_data.get("translations", []):
-                db.add(
-                    StatementTranslation(
-                        statement_id=stmt.id,
-                        language_code=st_data.get("language_code"),
-                        text=st_data.get("text"),
-                    )
-                )
+            for st_in in s_in.translations:
+                db.add(StatementTranslation(statement_id=stmt.id, **st_in.model_dump()))
 
-        # Recruitment Links
-        # We need to generate new unique tokens for each link
-        for link_data in study_data.get("recruitment_links", []):
-            # Generate a new token
-            token = secrets.token_urlsafe(16)
-
+        for link_in in study_in.recruitment_links:
             db.add(
                 RecruitmentLink(
                     study_id=db_study.id,
-                    type=link_data.get("type", "public"),
-                    name=link_data.get("name"),
-                    capacity=link_data.get("capacity"),
-                    is_active=link_data.get("is_active", True),
-                    token=token,
+                    token=secrets.token_urlsafe(16),
+                    **link_in.model_dump(),
                 )
             )
 
