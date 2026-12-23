@@ -173,6 +173,38 @@ describe('useSubmitStudy', () => {
         expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
+    it.each([
+        ['Chrome loses the network', new TypeError('Failed to fetch')],
+        ['Safari loses the network', new TypeError('Load failed')],
+        [
+            'Firefox loses the network',
+            new TypeError('NetworkError when attempting to fetch resource.'),
+        ],
+        ['the request times out', new DOMException('Aborted', 'AbortError')],
+    ])('tries again when %s', async (_name, failure) => {
+        vi.useFakeTimers();
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockRejectedValueOnce(failure)
+            .mockResolvedValueOnce(HttpResponse.json({ confirmation_code: 'CONF123' }));
+        try {
+            const { result } = renderHook(() => useSubmitStudy(), { wrapper: AllTheProviders });
+            await act(async () => {
+                const sent = result.current.submit();
+                await vi.advanceTimersByTimeAsync(1000);
+                await sent;
+            });
+
+            expect(result.current.confirmationCode).toBe('CONF123');
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+            warnSpy.mockRestore();
+            fetchSpy.mockRestore();
+        }
+    });
+
     it('handles ApiError 400 (Bad Request)', async () => {
         server.use(
             http.post('/api/submit', () => {

@@ -27,10 +27,11 @@ interface QSortItem {
 
 /** Returns true if the error looks like a transient network/server issue worth retrying. */
 const isRetryableError = (err: unknown): boolean => {
-    if (err instanceof Error && err.message === 'Failed to fetch') return true;
+    // How fetch reports a lost network; the message differs in every browser.
+    if (err instanceof TypeError) return true;
     if (typeof err === 'object' && err !== null && 'status' in err) {
         const status = (err as { status: number }).status;
-        return status >= 500 || status === 0 || status === 429;
+        return status >= 500 || status === 0 || status === 408 || status === 429;
     }
     return false;
 };

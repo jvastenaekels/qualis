@@ -223,7 +223,8 @@ export const customInstance = async <T>({
     const currentProject = useAuthStore.getState().currentProject;
     const projectId = currentProject?.id ? String(currentProject.id) : undefined;
 
-    const timeout = 30000;
+    // A recording on a slow phone line takes minutes to send.
+    const timeout = data instanceof FormData ? 300_000 : 30_000;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
     if (signal) {
