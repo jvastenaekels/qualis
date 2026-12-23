@@ -546,6 +546,13 @@ def standardize_factor_signs(
     return result
 
 
+def _significant_loadings(
+    loadings: NDArray[np.float64], n_statements: int
+) -> NDArray[np.bool_]:
+    """Loadings beyond what chance explains (p < 0.05)."""
+    return cast(NDArray[np.bool_], np.abs(loadings) > 1.96 / np.sqrt(n_statements))
+
+
 def flag_sorts(loadings: NDArray[np.float64], n_statements: int) -> NDArray[np.bool_]:
     """Auto-flag Q-sorts to factors.
 
@@ -564,12 +571,11 @@ def flag_sorts(loadings: NDArray[np.float64], n_statements: int) -> NDArray[np.b
     package (qflag, Aiora Zabala et al.), used under GPL-2+.
     See repository NOTICE.md for full attribution.
     """
-    threshold = 1.96 / np.sqrt(n_statements)
     squared = loadings**2
     row_sums = squared.sum(axis=1, keepdims=True)
 
     # Condition 1: significant loading
-    cond1 = np.abs(loadings) > threshold
+    cond1 = _significant_loadings(loadings, n_statements)
 
     # Condition 2: squared loading > sum of all other squared loadings
     cond2 = squared > (row_sums - squared)
@@ -940,8 +946,8 @@ def compute_parallel_analysis_n(
     """Horn (1965) parallel analysis on the participant-correlation matrix.
 
     Compares observed eigenvalues against the 95th percentile of eigenvalues
-    from random Gaussian datasets of matching shape. Returns the count of
-    factors whose observed eigenvalue exceeds the simulated threshold,
+    from random Gaussian datasets of matching shape. Returns the number of
+    leading factors whose observed eigenvalue exceeds the simulated threshold,
     floored at 1 (the analysis always needs at least one factor).
 
     Args:
@@ -966,7 +972,8 @@ def compute_parallel_analysis_n(
     threshold = np.percentile(sim_eigs, 95, axis=0)
     obs_cor = correlation_matrix(dataset)
     obs_eigs = np.sort(np.linalg.eigvalsh(obs_cor))[::-1]
-    return max(int(np.sum(obs_eigs > threshold)), 1)
+    # Count up to the first failure: cumprod is 0 from there on.
+    return max(int(np.cumprod(obs_eigs > threshold).sum()), 1)
 
 
 def compute_velicer_map_n(cor_mat: NDArray[np.float64]) -> int:
@@ -1534,7 +1541,9 @@ def compute_preview_range(
         flags = result["flags"]
         n_participants = flags.shape[0]
         any_flag = flags.any(axis=1)
-        cross = flags.sum(axis=1) >= 2
+        # Flags cannot show these: a sort is flagged on one factor at most.
+        significant = _significant_loadings(result["rotated_loadings"], len(dataset))
+        cross = significant.sum(axis=1) >= 2
         per_factor_flagged = flags.sum(axis=0)
         cumulative_variance = (
             float(result["factor_characteristics"][-1]["cumulative_variance"])

@@ -56,8 +56,12 @@ def dataset():
 
 @pytest.fixture
 def sample_dump():
+    return _dump(REFERENCE_DATASET)
+
+
+def _dump(dataset):
     """Create a minimal study dump matching build_sort_matrix expectations."""
-    n_statements, n_participants = REFERENCE_DATASET.shape
+    n_statements, n_participants = dataset.shape
     statements = [
         {
             "id": i + 1,
@@ -74,7 +78,7 @@ def sample_dump():
                 "db_id": p + 1,
                 "status": "completed",
                 "is_discarded": False,
-                "scores": [int(REFERENCE_DATASET[s, p]) for s in range(n_statements)],
+                "scores": [int(dataset[s, p]) for s in range(n_statements)],
             }
         )
     return {
@@ -1721,6 +1725,19 @@ def test_compute_parallel_analysis_n_pure_noise_returns_floor_1():
     assert n == 1
 
 
+def test_parallel_analysis_stops_at_the_first_failure(monkeypatch):
+    """Horn's rule: past the first factor that chance could explain, a later one
+    above its threshold is no evidence (common with more people than statements)."""
+    from app.services.analysis_service import compute_parallel_analysis_n
+
+    by_chance, observed = [2.0, 1.5, 1.0, 0.5], [3.0, 2.0, 0.9, 0.8]
+    eigenvalues = iter([np.array(by_chance)] * 3 + [np.array(observed)])
+    monkeypatch.setattr(np.linalg, "eigvalsh", lambda _: next(eigenvalues))
+
+    four_people = REFERENCE_DATASET[:, :4]
+    assert compute_parallel_analysis_n(four_people, n_simulations=3) == 2
+
+
 # --- compute_velicer_map_n ---
 
 
@@ -1814,6 +1831,23 @@ def test_compute_preview_range_consistency_with_run_analysis(sample_dump):
     )
     assert rows[0]["n_distinguishing"] == len(real["distinguishing"])
     assert rows[0]["n_consensus"] == len(real["consensus"])
+
+
+def test_cross_loaders_are_counted():
+    """One person shares two views: significant on both factors, defining neither."""
+    from app.services.analysis_service import compute_preview_range
+
+    rng = np.random.default_rng(1)
+    shape = np.repeat([-2, -1, 0, 1, 2], 6)
+    view_a, view_b = rng.permutation(shape), rng.permutation(shape)
+    both = shape[np.argsort(np.argsort(view_a + view_b, kind="stable"))]
+    dataset = np.column_stack([view_a] * 3 + [view_b] * 3 + [both]).astype(float)
+    loadings = run_analysis(dataset, n_factors=2)["rotated_loadings"]
+    assert np.all(np.abs(loadings[-1]) > 0.5)
+
+    (row,) = compute_preview_range(_dump(dataset), [2], "pca", "varimax", "auto")
+
+    assert row["n_cross_loaders"] == 1
 
 
 def test_mean_sort_distribution() -> None:
