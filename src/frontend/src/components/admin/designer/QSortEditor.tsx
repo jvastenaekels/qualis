@@ -708,6 +708,11 @@ const QSortEditor = ({ readOnly, structureLocked }: QSortEditorProps) => {
                 );
                 if (translation) {
                     translation.text = editingText;
+                } else if (editingText.trim()) {
+                    statement.translations = [
+                        ...(statement.translations ?? []),
+                        { language_code: activeLocale, text: editingText },
+                    ];
                 }
             }
         });

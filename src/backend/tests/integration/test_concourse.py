@@ -1027,6 +1027,51 @@ class TestStalenessAndSync:
         assert len(synced_stmt.translations) == 1
         assert synced_stmt.translations[0].text == "Synced text"
 
+    async def test_sync_keeps_what_the_concourse_does_not_have(
+        self,
+        db: AsyncSession,
+        test_project: Project,
+        test_user: User,
+        concourse: Concourse,
+    ):
+        """A language missing or empty in the concourse stays as the study has it."""
+        study, item = await self._setup_imported_study(
+            db, test_project, test_user, concourse
+        )
+        statement = study.statements[0]
+        for language, text in (("fr", "Texte d'origine"), ("fi", "Alkuperäinen")):
+            db.add(
+                StatementTranslation(
+                    statement_id=statement.id, language_code=language, text=text
+                )
+            )
+        await db.commit()
+        await ConcourseService.update_item(
+            db,
+            concourse.id,
+            item.id,
+            ConcourseItemUpdate(
+                version=1,
+                translations=[
+                    ConcourseItemTranslationCreate(language_code=language, text=text)
+                    for language, text in (("en", "New"), ("fi", " "), ("nl", "Nieuw"))
+                ],
+            ),
+            test_user.id,
+        )
+        db.expunge_all()
+        study = await _reload_study(db, study.id)
+
+        await ConcourseService.sync_statement_from_concourse(db, study, statement.id)
+        db.expunge_all()
+        synced = (await _reload_study(db, study.id)).statements[0]
+        assert {t.language_code: t.text for t in synced.translations} == {
+            "en": "New",
+            "fr": "Texte d'origine",
+            "fi": "Alkuperäinen",
+            "nl": "Nieuw",
+        }
+
     async def test_sync_non_draft_study_raises(
         self,
         db: AsyncSession,

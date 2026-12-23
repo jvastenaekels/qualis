@@ -322,6 +322,8 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
 
     // ── Add-language dialog ─────────────────────────────────────
     const [addLangOpen, setAddLangOpen] = useState(false);
+    // Chosen here, until a first statement is translated: the data cannot name them yet.
+    const [addedLanguages, setAddedLanguages] = useState<string[]>([]);
     const [newLangCode, setNewLangCode] = useState('');
 
     // ── Add-item dialog ─────────────────────────────────────────
@@ -398,13 +400,14 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
     // ── Derived: language metadata ──────────────────────────────
     const languages = useMemo(
         () => [
-            ...new Set(
-                concourse?.items?.flatMap(
+            ...new Set([
+                ...(concourse?.items?.flatMap(
                     (i) => i.translations?.map((tr) => tr.language_code) ?? []
-                ) ?? []
-            ),
+                ) ?? []),
+                ...addedLanguages,
+            ]),
         ],
-        [concourse?.items]
+        [concourse?.items, addedLanguages]
     );
 
     const missingCountByLang = useMemo(() => {
@@ -593,9 +596,7 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
             setEditingItem(item.id);
             setEditCode(item.code);
             setEditText(
-                item.translations?.find((tr) => tr.language_code === activeLocale)?.text ??
-                    item.translations?.[0]?.text ??
-                    ''
+                item.translations?.find((tr) => tr.language_code === activeLocale)?.text ?? ''
             );
             setEditSource(item.source ?? '');
             setEditChangeNote('');
@@ -607,11 +608,16 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
     const saveEdit = useCallback(
         async (item: ConcourseItemRead) => {
             try {
+                const text = editText.trim();
+                const isTranslated = item.translations?.some(
+                    (tr) => tr.language_code === activeLocale
+                );
                 const mergedTranslations = [
                     ...(item.translations ?? [])
                         .filter((tr) => tr.language_code !== activeLocale)
                         .map((tr) => ({ language_code: tr.language_code, text: tr.text })),
-                    { language_code: activeLocale, text: editText.trim() },
+                    // Left empty, a missing translation stays missing.
+                    ...(text || isTranslated ? [{ language_code: activeLocale, text }] : []),
                 ];
                 await updateItemMutation.mutateAsync({
                     concourseId: id,
@@ -729,6 +735,7 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
     // ── Add-language confirm ────────────────────────────────────
     const confirmAddLanguage = useCallback(() => {
         if (!newLangCode) return;
+        setAddedLanguages((previous) => [...previous, newLangCode]);
         setActiveLocale(newLangCode);
         setAddLangOpen(false);
         setNewLangCode('');
