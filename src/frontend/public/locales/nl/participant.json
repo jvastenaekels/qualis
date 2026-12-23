@@ -385,6 +385,7 @@
             "file_too_large": "Opnamebestand is te groot. Probeer een kortere opname.",
             "server_error": "Serverfout. Probeer het over een ogenblik opnieuw.",
             "upload_in_progress": "Wacht tot de audio-upload is voltooid.",
+            "recording_in_progress": "Stop de opname voordat u verdergaat.",
             "security": "Opname geblokkeerd door beveiligingsinstellingen van de browser",
             "invalid_state": "Opname heeft een interne fout ondervonden"
         },

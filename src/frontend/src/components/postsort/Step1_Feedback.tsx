@@ -14,6 +14,7 @@ import { useConfigStore } from '@/store/useConfigStore';
 import { useSessionStore } from '@/store/useSessionStore';
 import { usePlatformConfigStore } from '@/store/usePlatformConfigStore';
 import { isPilotSession } from '@/utils/pilotMode';
+import { useRecordingInProgress } from '@/hooks/participant/useRecordingInProgress';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useViewport } from '@/contexts/ViewportContext';
 import {
@@ -51,6 +52,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
 
     // Track in-progress uploads to block validation/navigation
     const [uploadingKeys, setUploadingKeys] = useState<Set<string>>(new Set());
+    const { onRecordingChange, unlessRecording } = useRecordingInProgress();
 
     // --- Configuration Handling ---
     const gridColumns = config?.grid_config || [];
@@ -201,17 +203,18 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                 return;
             }
 
-            if (!token) return;
+            if (!token) throw new Error('Session token missing');
 
+            // The recorder reports a failure and keeps the recording.
             try {
                 await deleteAudioRecordingApiAudioRecordingIdDelete(recording.id, {
                     session_token: token,
                 });
-                deleteAudioRecording(questionKey);
             } catch (error) {
-                console.error('Audio deletion failed:', error);
-                throw error; // Let AudioRecorder handle the error display
+                // 404: the server no longer has it, which is what was asked for.
+                if ((error as { status?: number }).status !== 404) throw error;
             }
+            deleteAudioRecording(questionKey);
         },
         [getAudioRecording, isPilotMode, deleteAudioRecording, token]
     );
@@ -428,6 +431,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                                             )}
                                             sessionToken={token || undefined}
                                             onError={handleAudioError}
+                                            onRecordingChange={onRecordingChange}
                                         />
                                     )}
                                 </div>
@@ -614,6 +618,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                                                 existingRecording={getAudioRecording(`card_${id}`)}
                                                 sessionToken={token || undefined}
                                                 onError={handleAudioError}
+                                                onRecordingChange={onRecordingChange}
                                             />
                                         )}
                                     </div>
@@ -677,6 +682,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                                     existingRecording={getAudioRecording('missing_statement')}
                                     sessionToken={token || undefined}
                                     onError={handleAudioError}
+                                    onRecordingChange={onRecordingChange}
                                 />
                             )}
                         </div>
@@ -703,7 +709,9 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                 <Button
                     variant="outline"
                     size="pill"
-                    onClick={() => navigate({ pathname: '../fine-sort', search: location.search })}
+                    onClick={unlessRecording(() =>
+                        navigate({ pathname: '../fine-sort', search: location.search })
+                    )}
                 >
                     {/* The sibling button's arrow is a lucide SVG; a literal
                         U+2190 next to it is a different weight, size and
@@ -716,7 +724,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                 <Button
                     variant="brand"
                     size="pill"
-                    onClick={handleNext}
+                    onClick={unlessRecording(handleNext)}
                     disabled={isUploadInProgress}
                     className="min-w-[140px]"
                     data-testid="postsort-step1-next-btn"

@@ -373,6 +373,7 @@
             "file_too_large": "Il file di registrazione è troppo grande. Provi con una registrazione più breve.",
             "server_error": "Errore del server. Riprovi tra un momento.",
             "upload_in_progress": "Attenda il completamento del caricamento audio.",
+            "recording_in_progress": "Interrompa la registrazione prima di continuare.",
             "security": "Registrazione bloccata dalle impostazioni di sicurezza del browser",
             "invalid_state": "La registrazione ha riscontrato un errore interno"
         },

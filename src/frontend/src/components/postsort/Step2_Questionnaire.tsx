@@ -24,6 +24,7 @@ import { buildQuestionnaireSchema, withCheckboxDefaults } from '@/utils/buildQue
 import { getLocalizedText } from '@/utils/localization';
 import { usePlatformConfigStore } from '@/store/usePlatformConfigStore';
 import { isPilotSession } from '@/utils/pilotMode';
+import { useRecordingInProgress } from '@/hooks/participant/useRecordingInProgress';
 
 interface Step2Props {
     onBack: () => void;
@@ -47,6 +48,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
 
     // Track in-progress uploads to block submission
     const [uploadingKeys, setUploadingKeys] = useState<Set<string>>(new Set());
+    const { onRecordingChange, unlessRecording } = useRecordingInProgress();
     const [audioUnsupported, setAudioUnsupported] = useState(false);
     const audioStorageAvailable = usePlatformConfigStore((s) => s.isAudioStorageAvailable());
 
@@ -181,19 +183,20 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
                 return;
             }
 
-            if (!token) return;
+            if (!token) throw new Error('Session token missing');
 
+            // The recorder reports a failure and keeps the recording.
             try {
                 await deleteAudioRecordingApiAudioRecordingIdDelete(recording.id, {
                     session_token: token,
                 });
-                deleteAudioRecordingStore(questionKey);
             } catch (error) {
-                console.error('Audio deletion failed:', error);
-                toast.error(t('audio.delete_failed', 'Could not delete the recording. Try again.'));
+                // 404: the server no longer has it, which is what was asked for.
+                if ((error as { status?: number }).status !== 404) throw error;
             }
+            deleteAudioRecordingStore(questionKey);
         },
-        [getAudioRecording, isPilotMode, deleteAudioRecordingStore, token, t]
+        [getAudioRecording, isPilotMode, deleteAudioRecordingStore, token]
     );
 
     // --- Form Logic ---
@@ -337,6 +340,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
                                                 )}
                                                 sessionToken={token || undefined}
                                                 onError={handleAudioError}
+                                                onRecordingChange={onRecordingChange}
                                             />
                                         )}
                                 </div>
@@ -458,7 +462,12 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
 
             {/* Same opaque bar as Step 1 — see the note there for why not blur. */}
             <div className="flex flex-col-reverse sm:flex-row justify-between gap-4 pt-8 sticky bottom-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] pb-4 z-10">
-                <Button variant="outline" size="pill" onClick={onBack} disabled={isLoading}>
+                <Button
+                    variant="outline"
+                    size="pill"
+                    onClick={unlessRecording(onBack)}
+                    disabled={isLoading}
+                >
                     <ArrowLeft size={18} className="mr-2" />
                     {t('common.back', 'Back')}
                 </Button>
@@ -466,7 +475,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
                 <Button
                     variant="brand"
                     size="pill"
-                    onClick={handleFinalSubmit}
+                    onClick={unlessRecording(handleFinalSubmit)}
                     data-testid="postsort-submit-btn"
                     className="min-w-full sm:min-w-[200px]"
                     disabled={isLoading || isUploadInProgress}

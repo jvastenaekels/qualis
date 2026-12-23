@@ -385,6 +385,7 @@
             "file_too_large": "Die Aufnahmedatei ist zu groß. Versuchen Sie eine kürzere Aufnahme.",
             "server_error": "Serverfehler. Bitte versuchen Sie es in einem Moment erneut.",
             "upload_in_progress": "Bitte warten Sie, bis der Audio-Upload abgeschlossen ist.",
+            "recording_in_progress": "Beenden Sie die Aufnahme, bevor Sie fortfahren.",
             "security": "Aufnahme durch Browser-Sicherheitseinstellungen blockiert",
             "invalid_state": "Die Aufnahme ist auf einen internen Fehler gestoßen"
         },

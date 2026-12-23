@@ -385,6 +385,7 @@
             "file_too_large": "Äänitiedosto on liian suuri. Kokeile lyhyempää tallennetta.",
             "server_error": "Palvelinvirhe. Yritä uudelleen hetken kuluttua.",
             "upload_in_progress": "Odota, äänen lähettäminen on vielä kesken.",
+            "recording_in_progress": "Lopeta tallennus ennen kuin jatkat.",
             "security": "Tallennus estettiin selaimen suojausasetuksilla",
             "invalid_state": "Tallennuksessa tapahtui sisäinen virhe"
         },

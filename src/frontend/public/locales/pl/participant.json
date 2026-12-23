@@ -385,6 +385,7 @@
             "file_too_large": "Plik nagrania jest zbyt duży. Proszę spróbować krótszego nagrania.",
             "server_error": "Błąd serwera. Proszę spróbować ponownie za chwilę.",
             "upload_in_progress": "Proszę poczekać na zakończenie przesyłania audio.",
+            "recording_in_progress": "Proszę zatrzymać nagrywanie przed przejściem dalej.",
             "security": "Nagrywanie zablokowane przez ustawienia zabezpieczeń przeglądarki",
             "invalid_state": "Nagrywanie napotkało błąd wewnętrzny"
         },

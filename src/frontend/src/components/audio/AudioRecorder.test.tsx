@@ -941,7 +941,11 @@ describe('AudioRecorder', () => {
             expect(screen.getByLabelText('Uploading...')).toBeInTheDocument();
         });
 
+        // Deleting now would be undone when the upload ends.
+        expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+
         await act(async () => resolveUpload());
+        expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
     });
 
     it('shows success icon after successful upload', async () => {

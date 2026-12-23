@@ -373,6 +373,7 @@
             "file_too_large": "El archivo de grabación es demasiado grande. Pruebe con una grabación más corta.",
             "server_error": "Error del servidor. Por favor, inténtelo de nuevo en un momento.",
             "upload_in_progress": "Por favor, espere a que finalice la subida del audio.",
+            "recording_in_progress": "Detenga la grabación antes de continuar.",
             "security": "Grabación bloqueada por la configuración de seguridad del navegador",
             "invalid_state": "La grabación encontró un error interno"
         },

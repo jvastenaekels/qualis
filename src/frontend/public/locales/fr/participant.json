@@ -385,6 +385,7 @@
             "file_too_large": "Le fichier audio est trop volumineux. Essayez un enregistrement plus court.",
             "server_error": "Erreur serveur. Veuillez réessayer dans un instant.",
             "upload_in_progress": "Veuillez patienter, l'envoi de l'audio est en cours.",
+            "recording_in_progress": "Arrêtez l'enregistrement avant de continuer.",
             "security": "Enregistrement bloqué par les paramètres de sécurité du navigateur",
             "invalid_state": "L'enregistrement a rencontré une erreur interne"
         },

@@ -385,6 +385,7 @@
             "file_too_large": "Recording file is too large. Try a shorter recording.",
             "server_error": "Server error. Please try again in a moment.",
             "upload_in_progress": "Please wait for audio upload to finish.",
+            "recording_in_progress": "Stop the recording before you continue.",
             "security": "Recording blocked by browser security settings",
             "invalid_state": "Recording encountered an internal error"
         },
