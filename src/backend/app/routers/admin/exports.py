@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from ...database import get_db
+from ...exceptions import ServiceError
 from ...limiter import limiter
 from ...dependencies import check_study_permission
 from ...models import (
@@ -24,7 +25,7 @@ from ...models import (
     StudyRole,
 )
 from ...schemas.responses import ParticipantExportResponse, StudyDumpResponse
-from ...services.export_service import ExportService
+from ...services.export_service import BYTE_ORDER_MARK, ExportService
 from ...services.storage_service import get_storage_service
 from ...services.study_data_service import StudyDataService
 
@@ -47,6 +48,7 @@ async def export_csv(
     query = (
         select(Participant)
         .where(Participant.study_id == study.id, Participant.is_discarded.is_(False))
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),
@@ -68,7 +70,7 @@ async def export_csv(
     csv_content = ExportService.generate_csv(study, participants)
 
     return StreamingResponse(
-        io.StringIO(csv_content),
+        io.StringIO(BYTE_ORDER_MARK + csv_content),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={slug}_results.csv"},
     )
@@ -100,6 +102,7 @@ async def export_pqmethod(
             Participant.is_discarded.is_(False),
             Participant.status == ParticipantStatus.completed,
         )
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),
@@ -143,6 +146,7 @@ async def export_r_kit(
             Participant.is_discarded.is_(False),
             Participant.status == ParticipantStatus.completed,
         )
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),
@@ -226,7 +230,7 @@ async def export_participant_csv(
     csv_content = ExportService.generate_csv(study, [participant])
 
     return StreamingResponse(
-        io.StringIO(csv_content),
+        io.StringIO(BYTE_ORDER_MARK + csv_content),
         media_type="text/csv",
         headers={
             "Content-Disposition": f"attachment; filename={slug}_participant_{participant_id}.csv"
@@ -327,6 +331,7 @@ async def export_participant_audio(
     # Build ZIP in memory
     zip_buffer = io.BytesIO()
     metadata_entries = []
+    missing: list[str] = []
 
     # ZIP_STORED, not DEFLATE: the payload is already-compressed audio
     # (webm/mp4/mp3), so deflating it burns CPU on the event loop for near-zero
@@ -339,12 +344,13 @@ async def export_participant_audio(
             try:
                 audio_bytes = await storage.download_object(recording.s3_key)
                 zf.writestr(filename, audio_bytes)
-            except HTTPException:
+            except ServiceError:
                 logger.warning(
-                    "Skipping missing S3 object %s for participant %d",
+                    "Skipping unreadable S3 object %s for participant %d",
                     recording.s3_key,
                     participant_id,
                 )
+                missing.append(recording.question_key)
                 continue
 
             metadata_entries.append(
@@ -361,6 +367,12 @@ async def export_participant_audio(
             )
 
         zf.writestr("metadata.json", json.dumps(metadata_entries, indent=2))
+        if missing:
+            zf.writestr(
+                "missing.txt",
+                "The audio storage did not return these recordings. "
+                "Try the export again later:\n" + "\n".join(missing) + "\n",
+            )
 
     zip_buffer.seek(0)
     slug = study.slug

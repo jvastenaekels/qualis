@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 3 Task 3 — Cross-tenant IDOR harness over the 89 admin endpoints.
+"""Cross-tenant IDOR harness over the 89 admin endpoints.
 
 For each admin route, we send the request as a project-A member while
 targeting a project-B object (either via the path id/slug or via the
@@ -59,7 +59,7 @@ from typing import Literal
 import pytest
 from httpx import AsyncClient
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 Pattern = Literal["A_HEADER", "A_SLUG", "B", "B_VALID_HEADER"]

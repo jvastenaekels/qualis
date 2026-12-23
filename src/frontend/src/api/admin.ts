@@ -6,6 +6,7 @@ import {
 import type { StudyState } from './model';
 import type { StudyUpdate } from './model';
 import { useAuthStore } from '../store/useAuthStore';
+import { ApiError } from './client';
 
 export const AdminService = {
     /**
@@ -112,7 +113,11 @@ export const AdminService = {
             },
             signal,
         });
-        if (!response.ok) throw new Error('Failed to export PQMethod data');
+        if (!response.ok) {
+            // The server refuses what the format cannot hold, and says so.
+            const body = await response.json().catch(() => null);
+            throw new ApiError(response.status, body?.message ?? 'Failed to export PQMethod data');
+        }
         return response.blob();
     },
 

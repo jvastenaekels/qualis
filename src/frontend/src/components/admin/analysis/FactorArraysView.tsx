@@ -29,6 +29,8 @@ interface FactorArraysViewProps {
     showFactorNarratives?: boolean;
     /** Callback invoked when the analyst flips the narratives toggle. */
     onToggleFactorNarratives?: () => void;
+    /** Told when a factor note holds unsaved text (see useUnsavedNotes). */
+    onUnsavedChange?: (factorIndex: number, isUnsaved: boolean) => void;
 }
 
 export function FactorArraysView({
@@ -37,6 +39,7 @@ export function FactorArraysView({
     slug,
     showFactorNarratives = true,
     onToggleFactorNarratives,
+    onUnsavedChange,
 }: FactorArraysViewProps) {
     const { t } = useTranslation();
 
@@ -102,6 +105,7 @@ export function FactorArraysView({
                 // Find max count per column for table rows
                 const maxRows = Math.max(...sortedScores.map((s) => groups.get(s)?.length ?? 0));
 
+                const isEmpty = result.factor_characteristics[f]?.n_flagged === 0;
                 const factorKey = String(f + 1);
                 const noteForFactor = currentRun?.factor_notes?.[factorKey] || '';
 
@@ -133,89 +137,105 @@ export function FactorArraysView({
                             </TooltipProvider>
                         </div>
 
-                        {/* Per-factor interpretive narrative.
-                         *  Hidden via the per-analyst `showFactorNarratives`
-                         *  toggle for classical Q workflows. Already-saved
-                         *  narratives stay in the database when hidden. */}
-                        {showFactorNarratives && currentRun && slug && (
-                            <FactorNoteEditor
-                                slug={slug}
-                                runId={currentRun.id}
-                                factorIndex={f}
-                                currentNote={noteForFactor}
-                            />
+                        {/* Per-factor interpretive narrative. Hidden, not removed, by the
+                         *  `showFactorNarratives` toggle (classical Q workflows), so that a
+                         *  text being typed survives it. */}
+                        {currentRun && slug && (
+                            <div hidden={!showFactorNarratives}>
+                                <FactorNoteEditor
+                                    key={currentRun.id}
+                                    slug={slug}
+                                    runId={currentRun.id}
+                                    factorIndex={f}
+                                    currentNote={noteForFactor}
+                                    onUnsavedChange={onUnsavedChange}
+                                />
+                            </div>
                         )}
-                        <div className="relative">
-                            <div className="overflow-x-auto pb-2">
-                                <table
-                                    className="border-collapse"
-                                    aria-label={t(
-                                        'admin.analysis.factor_array_label',
-                                        'Factor {{n}} composite sort',
-                                        { n: f + 1 }
-                                    )}
-                                >
-                                    <thead>
-                                        <tr>
-                                            {sortedScores.map((score) => (
-                                                <th
-                                                    key={score}
-                                                    scope="col"
-                                                    className="text-center text-xs font-medium text-slate-500 py-1 px-1 min-w-[60px] sm:min-w-[90px] lg:min-w-[110px]"
-                                                >
-                                                    {score > 0 ? `+${score}` : score}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {Array.from({ length: maxRows }, (_, row) => (
-                                            <tr key={row}>
-                                                {sortedScores.map((score) => {
-                                                    const stmts = groups.get(score) ?? [];
-                                                    const stmt = stmts[row];
-                                                    if (!stmt) {
+                        {isEmpty ? (
+                            <p className="text-sm text-slate-600">
+                                {t(
+                                    'admin.analysis.empty_factor',
+                                    'No sort defines this factor. Try fewer factors.'
+                                )}
+                            </p>
+                        ) : (
+                            <div className="relative">
+                                <div className="overflow-x-auto pb-2">
+                                    <table
+                                        className="border-collapse"
+                                        aria-label={t(
+                                            'admin.analysis.factor_array_label',
+                                            'Factor {{n}} composite sort',
+                                            { n: f + 1 }
+                                        )}
+                                    >
+                                        <thead>
+                                            <tr>
+                                                {sortedScores.map((score) => (
+                                                    <th
+                                                        key={score}
+                                                        scope="col"
+                                                        className="text-center text-xs font-medium text-slate-500 py-1 px-1 min-w-[60px] sm:min-w-[90px] lg:min-w-[110px]"
+                                                    >
+                                                        {score > 0 ? `+${score}` : score}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {Array.from({ length: maxRows }, (_, row) => (
+                                                <tr key={row}>
+                                                    {sortedScores.map((score) => {
+                                                        const stmts = groups.get(score) ?? [];
+                                                        const stmt = stmts[row];
+                                                        if (!stmt) {
+                                                            return (
+                                                                <td
+                                                                    key={score}
+                                                                    className="p-0.5 align-top"
+                                                                />
+                                                            );
+                                                        }
+                                                        const isDistinguishing =
+                                                            distinguishingIds.has(
+                                                                stmt.statement_id
+                                                            );
                                                         return (
                                                             <td
                                                                 key={score}
                                                                 className="p-0.5 align-top"
-                                                            />
-                                                        );
-                                                    }
-                                                    const isDistinguishing = distinguishingIds.has(
-                                                        stmt.statement_id
-                                                    );
-                                                    return (
-                                                        <td key={score} className="p-0.5 align-top">
-                                                            <div
-                                                                className={cn(
-                                                                    'px-2 py-1.5 rounded text-xs border min-w-[60px] sm:min-w-[90px] lg:min-w-[110px]',
-                                                                    isDistinguishing
-                                                                        ? 'bg-amber-50 border-amber-200'
-                                                                        : 'bg-white border-slate-200'
-                                                                )}
-                                                                title={stmt.text}
                                                             >
-                                                                <span className="font-mono font-medium text-slate-500">
-                                                                    {stmt.code}
-                                                                </span>
-                                                                <p className="text-slate-700 mt-0.5 line-clamp-3 md:line-clamp-3 leading-tight">
-                                                                    {stmt.text}
-                                                                </p>
-                                                            </div>
-                                                        </td>
-                                                    );
-                                                })}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                                                <div
+                                                                    className={cn(
+                                                                        'px-2 py-1.5 rounded text-xs border min-w-[60px] sm:min-w-[90px] lg:min-w-[110px]',
+                                                                        isDistinguishing
+                                                                            ? 'bg-amber-50 border-amber-200'
+                                                                            : 'bg-white border-slate-200'
+                                                                    )}
+                                                                    title={stmt.text}
+                                                                >
+                                                                    <span className="font-mono font-medium text-slate-500">
+                                                                        {stmt.code}
+                                                                    </span>
+                                                                    <p className="text-slate-700 mt-0.5 line-clamp-3 md:line-clamp-3 leading-tight">
+                                                                        {stmt.text}
+                                                                    </p>
+                                                                </div>
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div
+                                    className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"
+                                    aria-hidden="true"
+                                />
                             </div>
-                            <div
-                                className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"
-                                aria-hidden="true"
-                            />
-                        </div>
+                        )}
                     </div>
                 );
             })}

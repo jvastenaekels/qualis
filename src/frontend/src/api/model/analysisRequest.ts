@@ -25,6 +25,8 @@ export interface AnalysisRequest {
     flagging?: string;
     /** Manual participant-to-factor assignments (participant_db_id → factor_number, 1-indexed) */
     manual_flags?: AnalysisRequestManualFlags;
+    /** The run whose loadings the manual flags were chosen on. The result carries a warning when its own loadings differ. */
+    flags_run_id?: number | null;
     /** Sequence of judgmental rotations to apply (only used when rotation='judgmental'). Each entry rotates the (factor_a, factor_b) pair by angle_deg degrees; rotations are applied in list order. */
     manual_rotations?: ManualRotation[] | null;
     /** Optional: run a non-parametric bootstrap with B iterations to estimate SEs on z-scores (Zabala & Pascual 2016). None = skip. */

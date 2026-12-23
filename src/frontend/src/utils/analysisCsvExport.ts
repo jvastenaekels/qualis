@@ -60,7 +60,7 @@ export function generateScoresCsv(result: AnalysisResult): string {
         s.code,
         s.text,
         ...s.z_scores.map((z) => (z === null ? '' : z.toFixed(2))),
-        ...s.factor_arrays.map(String),
+        ...s.factor_arrays.map((a) => (a === null ? '' : String(a))),
         dIds.has(s.statement_id)
             ? 'D'
             : result.consensus.some((c) => c.statement_id === s.statement_id)

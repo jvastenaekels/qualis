@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 5 — Audio S3 keys + lifecycle (F-05-004, F-05-005).
+"""Audio S3 keys + lifecycle (F-05-004, F-05-005).
 
 Pre-fix gap (F-05-004 — minor)
 ------------------------------

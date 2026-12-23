@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 6 supply-chain regression tests.
+"""Supply-chain regression tests.
 
 Pin policy assertions:
 
@@ -68,7 +68,7 @@ def test_third_party_actions_are_sha_pinned() -> None:
     )
 
 
-def test_pyproject_pins_wave1_cve_floors() -> None:
+def test_pyproject_pins_cve_floors() -> None:
     """pyproject.toml carries the Wave 1 CVE floors as direct deps.
 
     Closes the Wave 1 NEW observation (`direct-pin promotion`).

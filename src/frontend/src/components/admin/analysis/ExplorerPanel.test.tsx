@@ -20,14 +20,11 @@ function buildExplore(overrides: Partial<ExplorePhaseApi> = {}): ExplorePhaseApi
         setNFactors: vi.fn(),
         rotation: 'varimax',
         setRotation: vi.fn(),
-        flagging: 'auto',
-        setFlagging: vi.fn(),
-        manualFlags: {},
         manualRotations: [],
         addManualRotation: vi.fn(),
         updateManualRotation: vi.fn(),
         removeManualRotation: vi.fn(),
-        isJudgmentalWithoutRotations: false,
+        isJudgmentalIncomplete: false,
         bootstrapEnabled: false,
         setBootstrapEnabled: vi.fn(),
         bootstrapIterations: 1000,
@@ -45,6 +42,8 @@ function buildExplore(overrides: Partial<ExplorePhaseApi> = {}): ExplorePhaseApi
         canPreviewRange: true,
         previewRows: undefined,
         isPreviewing: false,
+        previewError: false,
+        retryPreview: vi.fn(),
         handlePreviewRange: vi.fn().mockResolvedValue(undefined),
         handleRefetchEigenvalues: vi.fn(),
         isRunning: false,
@@ -107,7 +106,7 @@ describe('ExplorerPanel', () => {
     it('disables the Commit button when judgmental rotation has no rotations', () => {
         const explore = buildExplore({
             previewRows: SAMPLE_ROWS,
-            isJudgmentalWithoutRotations: true,
+            isJudgmentalIncomplete: true,
         });
         renderWithProviders(<ExplorerPanel explore={explore} />);
         expect(screen.getByRole('button', { name: /commit and interpret/i })).toBeDisabled();

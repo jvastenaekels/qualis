@@ -1,14 +1,29 @@
 """Consolidated integration tests for data exports (CSV, JSON)."""
 
-import pytest
+import csv
 import io
+import json
 import zipfile
+
+import pytest
+import pytest_asyncio
 from httpx import AsyncClient
 
 from datetime import datetime, timezone
 import uuid
 
-from app.models import Study, User, Participant, ParticipantStatus, QSortEntry
+from app.exceptions import NotFoundError
+from app.models import (
+    AudioRecording,
+    Participant,
+    ParticipantStatus,
+    QSortEntry,
+    Statement,
+    Study,
+    User,
+)
+from app.routers.admin import exports
+from app.services.study_data_service import StudyDataService
 
 
 @pytest.mark.asyncio
@@ -388,8 +403,8 @@ class TestExports:
         assert "discarded-only-comment" not in data_csv
         assert str(drop_token) not in r_data_csv
         assert "discarded-only-comment" not in r_data_csv
-        # Header + one kept participant line only.
-        assert len([line for line in pqmethod_dat.splitlines() if line.strip()]) == 2
+        # Two header lines + one kept participant line only.
+        assert len(pqmethod_dat.splitlines()) == 3
 
     async def test_export_participant_csv_not_found(
         self,
@@ -532,6 +547,103 @@ class TestExports:
             assert "CSV Structure" in r_script
             assert "score columns" in r_script
 
+    async def test_exports_keep_participant_order(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        project_factory,
+        study_factory,
+        auth_token_factory,
+        db,
+    ):
+        """Discarding and restoring someone moves their row in PostgreSQL, not here."""
+        study = await study_factory(
+            project=await project_factory(owner=test_user), owner=test_user
+        )
+        stmt = Statement(study_id=study.id, code="S1", display_order=0)
+        people = [
+            Participant(
+                study_id=study.id,
+                session_token=uuid.uuid4(),
+                status=ParticipantStatus.completed,
+                language_used="en",
+            )
+            for _ in range(3)
+        ]
+        db.add(stmt)
+        for person in people:
+            db.add(person)
+            await db.flush()
+            db.add(
+                QSortEntry(participant_id=person.id, statement_id=stmt.id, grid_score=0)
+            )
+        await db.commit()
+        for discarded in (True, False):
+            people[0].is_discarded = discarded
+            await db.commit()
+
+        slug, study_id = study.slug, study.id
+        tokens = [str(person.session_token) for person in people]
+        codes = [token[:8].upper() for token in tokens]
+        headers = auth_token_factory(test_user)
+        db.expire_all()
+
+        async def export(path: str) -> bytes:
+            response = await client.get(
+                f"/api/admin/studies/{slug}/{path}", headers=headers
+            )
+            assert response.status_code == 200
+            return response.content
+
+        def csv_tokens(content: bytes) -> list[str]:
+            return [
+                row["Participant_UID"]
+                for row in csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
+            ]
+
+        def dat_codes(content: bytes) -> list[str]:
+            return [line[:8] for line in content.decode().splitlines()][-3:]
+
+        dump = json.loads(await export("dump"))
+        with (
+            zipfile.ZipFile(io.BytesIO(await export("export/pqmethod"))) as pqmethod,
+            zipfile.ZipFile(io.BytesIO(await export("export/r-kit"))) as r_kit,
+            zipfile.ZipFile(io.BytesIO(await export("export/package"))) as package,
+        ):
+            assert csv_tokens(await export("export/csv")) == tokens
+            assert csv_tokens(r_kit.read("q_data.csv")) == tokens
+            assert csv_tokens(package.read("data_all.csv")) == tokens
+            # The code shown in the interface, so a line leads back to a person.
+            assert dat_codes(pqmethod.read(f"{slug}.dat")) == codes
+            assert dat_codes(package.read(f"pqmethod/{slug}.dat")) == codes
+        assert [p["id"] for p in dump["participants"]] == codes
+        sorts = await StudyDataService.get_study_sort_data(db, study_id)
+        assert [p["id"] for p in sorts["participants"]] == codes
+
+    async def test_pqmethod_export_says_when_the_grid_does_not_fit(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        project_factory,
+        study_factory,
+        auth_token_factory,
+        db,
+    ):
+        study = await study_factory(
+            project=await project_factory(owner=test_user), owner=test_user
+        )
+        study.grid_config = [{"score": v, "capacity": 1} for v in (-7, 7)]
+        await db.commit()
+        url = f"/api/admin/studies/{study.slug}/export"
+        headers = auth_token_factory(test_user)
+
+        refused = await client.get(f"{url}/pqmethod", headers=headers)
+        package = await client.get(f"{url}/package", headers=headers)
+
+        assert refused.status_code == 400
+        assert "-6 to 13" in refused.text
+        assert package.status_code == 200
+
     async def test_export_unauthorized(
         self, client: AsyncClient, user_factory, seed_study: Study, auth_token_factory
     ):
@@ -544,3 +656,92 @@ class TestExports:
         )
         # check_study_permission returns 404 for studies you can't see
         assert response.status_code == 404
+
+
+class _Storage:
+    """An object store that holds only some of the recordings."""
+
+    def __init__(self, held: set[str]):
+        self.held = held
+
+    async def download_object(self, s3_key: str) -> bytes:
+        if s3_key not in self.held:
+            raise NotFoundError("Audio file")
+        return b"sound"
+
+
+@pytest_asyncio.fixture
+async def recorded(db, test_user, project_factory, study_factory, auth_token_factory):
+    """A study whose only participant left two recordings: its addresses and a login."""
+    study = await study_factory(
+        project=await project_factory(owner=test_user), owner=test_user
+    )
+    participant = Participant(
+        study_id=study.id, session_token=uuid.uuid4(), language_used="en"
+    )
+    participant.audio_recordings = [
+        AudioRecording(
+            question_key=key,
+            s3_bucket="b",
+            s3_key=key,
+            file_size_bytes=5,
+            mime_type="audio/webm",
+        )
+        for key in ("card_1", "card_2")
+    ]
+    db.add(participant)
+    db.add(Statement(study_id=study.id, code="S1", display_order=0))
+    await db.commit()
+    url = f"/api/admin/studies/{study.slug}"
+    found = url, f"{url}/participants/{participant.id}", auth_token_factory(test_user)
+    db.expire_all()
+    return found
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held", [{"card_1"}, set()])
+async def test_audio_zip_skips_missing_objects(
+    client: AsyncClient, recorded, monkeypatch, held
+):
+    """One lost file used to turn the whole archive into a 404."""
+    monkeypatch.setattr(exports, "get_storage_service", lambda: _Storage(held))
+    _, participant_url, headers = recorded
+
+    response = await client.get(f"{participant_url}/export/audio", headers=headers)
+
+    assert response.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        names = set(archive.namelist())
+        assert names == {f"{key}.webm" for key in held} | {
+            "metadata.json",
+            "missing.txt",
+        }
+        missing = archive.read("missing.txt").decode()
+        described = json.loads(archive.read("metadata.json"))
+    assert {k for k in ("card_1", "card_2") if k in missing} == (
+        {"card_1", "card_2"} - held
+    )
+    assert {entry["question_key"] for entry in described} == held
+
+
+@pytest.mark.asyncio
+async def test_spreadsheet_csv_opens_with_accents(client: AsyncClient, recorded):
+    """Excel reads a CSV as UTF-8 only behind a byte order mark. R must not see one."""
+    study_url, participant_url, headers = recorded
+
+    async def get(url: str) -> bytes:
+        response = await client.get(url, headers=headers)
+        assert response.status_code == 200
+        return response.content
+
+    bom = "\ufeff".encode()
+    assert (await get(f"{study_url}/export/csv")).startswith(bom)
+    assert (await get(f"{participant_url}/export/csv")).startswith(bom)
+    with zipfile.ZipFile(
+        io.BytesIO(await get(f"{study_url}/export/package"))
+    ) as package:
+        assert package.read("data_all.csv").startswith(bom)
+        assert package.read("statements.csv").startswith(bom)
+        assert not package.read("r_kit/q_data.csv").startswith(bom)
+    with zipfile.ZipFile(io.BytesIO(await get(f"{study_url}/export/r-kit"))) as r_kit:
+        assert not r_kit.read("q_data.csv").startswith(bom)

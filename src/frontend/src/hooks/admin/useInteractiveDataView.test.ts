@@ -17,10 +17,10 @@
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllTheProviders } from '@/test-utils/test-utils';
-import type { ParticipantRead } from '@/api/model';
 import type { DumpParticipant, DumpResponse } from '@/components/admin/dashboard/types';
 
-const { mockUseParams, mockNavigate, mockDumpQuery } = vi.hoisted(() => ({
+const { mockUseParams, mockNavigate, mockDumpQuery, mockFetchDump } = vi.hoisted(() => ({
+    mockFetchDump: vi.fn(),
     mockUseParams: vi.fn(),
     mockNavigate: vi.fn(),
     mockDumpQuery: vi.fn(),
@@ -37,12 +37,19 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/api/generated', () => ({
     useGetStudyDumpApiAdminStudiesSlugDumpGet: () => mockDumpQuery(),
-    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey: (slug: string) => ['dump', slug],
+    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions: (slug: string) => ({
+        queryKey: ['dump', slug],
+        queryFn: mockFetchDump,
+    }),
 }));
 
 vi.mock('@/api/mutator', () => ({ customInstance: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 
+import { toast } from 'sonner';
+import { ApiError } from '@/api/client';
+import { downloadBlob } from '@/utils/downloadBlob';
 import { useInteractiveDataView } from './useInteractiveDataView';
 
 function makeParticipant(over: Partial<DumpParticipant> = {}): DumpParticipant {
@@ -104,7 +111,6 @@ describe('useInteractiveDataView — duplicateIpGroups', () => {
         expect(result.current.metrics.deviceBreakdown).toBeDefined();
         // duplicateIpGroups is consumed internally by columns; assert via the
         // public surface that the shared IP produced exactly one group.
-        expect(result.current.status.hasData).toBe(true);
         expect(result.current.metrics.liveCount).toBe(3);
     });
 });
@@ -199,27 +205,61 @@ describe('useInteractiveDataView — clearAllFilters', () => {
     });
 });
 
-describe('useInteractiveDataView — initialParticipants fallback', () => {
-    it('maps initialParticipants when the dump query has no data', () => {
-        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: false, error: null });
-        const { result } = renderHook(
-            () =>
-                useInteractiveDataView({
-                    slug: 'demo',
-                    initialParticipants: [
-                        {
-                            id: 42,
-                            language_used: 'fr',
-                            is_discarded: false,
-                            created_at: '2026-01-01T00:00:00Z',
-                            submitted_at: '2026-01-01T00:05:00Z',
-                            status: 'completed',
-                        } as unknown as ParticipantRead,
-                    ],
-                }),
-            { wrapper: AllTheProviders }
-        );
-        expect(result.current.metrics.liveCount).toBe(1);
-        expect(result.current.status.hasData).toBe(false);
+describe('useInteractiveDataView — before the study is there', () => {
+    it('holds no data rather than a part of it', () => {
+        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.liveParticipants).toEqual([]);
+    });
+});
+
+describe('useInteractiveDataView — exports made in the browser', () => {
+    it('exports what the server holds now, not what the page loaded', async () => {
+        const consenting = makeParticipant({
+            postsort: { newsletter_consent: true, email: 'erased@example.org' },
+        });
+        const erased = makeParticipant({ postsort: {} });
+        mockDumpQuery.mockReturnValue({
+            data: dumpResponse([consenting]),
+            isLoading: false,
+            error: null,
+        });
+        mockFetchDump.mockImplementation(async () => dumpResponse([erased]));
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+
+        for (const action of ['exportJson', 'exportNewsletterList'] as const) {
+            await act(() => result.current.actions[action]());
+        }
+
+        expect(mockFetchDump).toHaveBeenCalledTimes(2);
+        const files = vi.mocked(downloadBlob).mock.calls;
+        expect(files.map(([, name]) => name)).toEqual([
+            'demo_dump.json',
+            'demo_newsletter_emails.csv',
+        ]);
+        for (const [blob] of files) {
+            expect(await blob.text()).not.toContain('erased@example.org');
+        }
+    });
+});
+
+describe('useInteractiveDataView — a refused export', () => {
+    it.each([
+        [new ApiError(400, 'This grid is too wide.'), 'This grid is too wide.'],
+        [new ApiError(500, 'boom'), 'Export failed. Try again.'],
+    ])('says why when trying again cannot help', async (error, message) => {
+        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+
+        await act(() => result.current.actions.runExport(() => Promise.reject(error)));
+
+        expect(toast.error).toHaveBeenLastCalledWith(message);
     });
 });

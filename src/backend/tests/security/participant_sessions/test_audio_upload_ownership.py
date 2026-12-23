@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 3 Task 6 — Audio-upload ownership claim integrity.
+"""Audio-upload ownership claim integrity.
 
 The audio upload endpoint (``POST /api/audio/upload``) does not accept a
 ``participant_id`` from the request body or query string. The
@@ -46,7 +46,7 @@ from app.routers.audio import (
     upload_audio,
 )
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 @pytest.fixture(autouse=True)

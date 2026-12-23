@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Audit Wave A (A1) regression — ``ParticipantRead`` must not leak the raw
+"""``ParticipantRead`` must not leak the raw
 ``session_token``.
 
 The study participant list (``GET /api/admin/studies/{slug}/participants``)
@@ -23,7 +23,7 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 @pytest.mark.asyncio

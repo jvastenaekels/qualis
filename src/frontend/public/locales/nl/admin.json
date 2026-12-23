@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Geavanceerde instellingen",
-                "summary": "Rotatie: {{rotation}} · Markering: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotatie: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "uit",
                 "bootstrap_on": "{{n}} iteraties"
             },
@@ -585,11 +585,14 @@
             "caption_characteristics": "Factorkenmerken en betrouwbaarheidsstatistieken",
             "caption_correlations": "Factor-naar-factor correlatematrix",
             "retry": "Opnieuw proberen",
-            "flagging_method": "Markering",
-            "auto": "Automatisch",
-            "manual": "Handmatig",
-            "manual_flag_hint": "Klik op een ladingscel om een deelnemer voor die factor te markeren of de markering te verwijderen. Voer de analyse opnieuw uit om resultaten bij te werken.",
+            "manual_flag_hint": "Klik op een lading om die deelnemer voor de factor te markeren, en nogmaals om de markering te verwijderen. Het resultaat op het scherm blijft bewaard: opnieuw uitvoeren maakt een nieuw resultaat.",
+            "flags": {
+                "adjust": "Markeringen aanpassen",
+                "rerun": "Opnieuw uitvoeren met deze markeringen",
+                "cell": "{{participant}} definieert factor {{factor}} (lading {{loading}})"
+            },
             "no_flagged_participants": "Geen deelnemers gemarkeerd voor een factor. Pas het aantal factoren of de markeringsmethode aan.",
+            "empty_factor": "Geen enkele sortering definieert deze factor. Probeer het met minder factoren.",
             "no_statement_scores": "Geen stellingscores beschikbaar. Zorg dat deelnemers gemarkeerd zijn voor minimaal één factor.",
             "no_characteristics": "Geen factorkenmerken beschikbaar.",
             "export": "Exporteren",
@@ -612,7 +615,6 @@
             "help_extraction": "PCA maximaliseert de verklaarde variantie. Centroïde is minder wiskundig gebonden.",
             "help_n_factors": "Elke factor vertegenwoordigt een afzonderlijk standpunt.",
             "help_rotation": "Varimax scheidt factoren voor een eenvoudigere structuur.",
-            "help_flagging": "Automatisch: deelnemers markeren die op precies één factor laden. Handmatig: per deelnemer overschrijven.",
             "guide_loadings_title": "Factorladingen lezen",
             "guide_loadings_1": "Elke lading is een correlatie (-1 tot +1) tussen een deelnemer en een factor (gedeeld standpunt).",
             "guide_loadings_2": "Gemarkeerde waarden overschrijden de significantiedrempel boven de tabel.",
@@ -680,6 +682,7 @@
                 "cancel_aria": "Bewerken annuleren",
                 "aria": "Narratief van factor {{n}} bewerken",
                 "saved": "Factornarratief opgeslagen.",
+                "unsaved": "Het factornarratief dat u schrijft, is niet opgeslagen. Als u nu weggaat, gaat het verloren.",
                 "error": "Factornarratief opslaan mislukt."
             },
             "rotation": {
@@ -704,8 +707,7 @@
                 "iterations_label": "Iteraties (B)",
                 "helper": "Optioneel. Steekproeft Q-sorteringen B keer opnieuw om betrouwbaarheidsintervallen voor factorscores te schatten.",
                 "running": "Bootstrap uitvoeren…",
-                "se_column": "Gemiddelde SE (z)",
-                "tooltip": "Niet-parametrische bootstrap van Q-sorteringen (met teruglegging; analyse B maal herhaald om 95%-BI's voor z-scores te schatten."
+                "se_column": "Gemiddelde SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostiek",
@@ -714,6 +716,7 @@
                 "map": "Velicer's MAP",
                 "advisory": "Uitsluitend adviserend. Q-methode retentie hangt ook af van interpreteerbaarheid en stabiliteit (Watts & Stenner 2012).",
                 "preview_range_title": "Voorbeeldbereik",
+                "preview_range_error": "Het voorbeeld kon niet worden berekend. U kunt de analyse wel uitvoeren.",
                 "preview_range_disabled": "Voorbeeldbereik ondersteunt alleen PCA + varimax. Centroïde-extractie en oordeelkundige rotatie zijn padafhankelijk; voer een echte run uit om te inspecteren.",
                 "select_k": "{{k}} factoren",
                 "empty_factor": "Lege factor (over-factorisatie)",
@@ -1105,9 +1108,11 @@
                     "duplicate_codes": "Dubbele stellingcodes: {{codes}}",
                     "missing_stmt_translations": "Stelling {{index}} mist vertalingen",
                     "invalid_grid_config": "Ongeldige grid_config: moet een lijst zijn",
-                    "invalid_grid_structure": "Ongeldige grid_config-structuur: {{error}}"
+                    "invalid_grid_structure": "Ongeldige grid_config-structuur: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Dit bestand bevat het wachtwoord van de studie niet: stel het na het importeren opnieuw in.",
                     "grid_capacity_mismatch": "Aantal stellingen ({{count}}) komt niet overeen met gridcapaciteit ({{capacity}})",
                     "missing_consent_draft": "Toestemmingstitel of -beschrijving ontbreekt (conceptonderzoek)",
                     "external_branding_logo": "Merklogo gebruikt externe URL: {{url}}",
@@ -1905,12 +1910,12 @@
                 "no_results": "Geen records komen overeen met uw zoekopdracht"
             },
             "errors": {
-                "load_failed": "Cloudsynchronisatie onderbroken. Controleer uw verbinding."
+                "load_failed": "Cloudsynchronisatie onderbroken. Controleer uw verbinding.",
+                "member_only_title": "U hebt alleen leestoegang",
+                "member_only": "Alleen projectleden kunnen individuele antwoorden zien. Vraag de eigenaar van het project om de rol Lid."
             },
             "export_emails_success": "E-mails succesvol geëxporteerd",
             "empty": {
-                "no_participants_title": "Nog geen deelnemers",
-                "no_participants_desc": "Deel uw onderzoekslink om te beginnen met het verzamelen van antwoorden.",
                 "contract_title": "Nog geen inzendingen",
                 "contract_body": "Inzendingen en exports verschijnen hier. Deel de onderzoekslink om te beginnen met verzamelen.",
                 "contract_cta": "Onderzoeksoverzicht openen"

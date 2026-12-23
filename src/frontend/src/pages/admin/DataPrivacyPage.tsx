@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { invalidateStudyData } from '@/utils/invalidateStudyData';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -33,7 +34,6 @@ import {
     useGetDataInventoryApiAdminStudiesSlugDataInventoryGet,
     useBulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPost,
     usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet,
-    getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryKey,
 } from '@/api/generated';
 import type { BulkAnonymiseResult } from '@/api/model';
 import { StudyPageHeader } from '@/components/admin/layout/StudyPageHeader';
@@ -272,12 +272,7 @@ export default function DataPrivacyPage() {
                         }
                     ),
                 });
-                queryClient.invalidateQueries({
-                    queryKey:
-                        getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryKey(
-                            effectiveSlug
-                        ),
-                });
+                invalidateStudyData(queryClient, effectiveSlug);
             },
             onError: () => {
                 toast.error(t('admin.privacy.anonymise_error', 'Anonymisation failed'));

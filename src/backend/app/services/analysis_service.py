@@ -57,7 +57,7 @@ class FactorCharacteristicDict(TypedDict):
     n_flagged: int
     avg_rel_coef: float
     composite_reliability: float
-    se_factor_scores: float
+    se_factor_scores: float | None
     cumulative_variance: float
 
 
@@ -546,6 +546,13 @@ def standardize_factor_signs(
     return result
 
 
+def _significant_loadings(
+    loadings: NDArray[np.float64], n_statements: int
+) -> NDArray[np.bool_]:
+    """Loadings beyond what chance explains (p < 0.05)."""
+    return cast(NDArray[np.bool_], np.abs(loadings) > 1.96 / np.sqrt(n_statements))
+
+
 def flag_sorts(loadings: NDArray[np.float64], n_statements: int) -> NDArray[np.bool_]:
     """Auto-flag Q-sorts to factors.
 
@@ -564,12 +571,11 @@ def flag_sorts(loadings: NDArray[np.float64], n_statements: int) -> NDArray[np.b
     package (qflag, Aiora Zabala et al.), used under GPL-2+.
     See repository NOTICE.md for full attribution.
     """
-    threshold = 1.96 / np.sqrt(n_statements)
     squared = loadings**2
     row_sums = squared.sum(axis=1, keepdims=True)
 
     # Condition 1: significant loading
-    cond1 = np.abs(loadings) > threshold
+    cond1 = _significant_loadings(loadings, n_statements)
 
     # Condition 2: squared loading > sum of all other squared loadings
     cond2 = squared > (row_sums - squared)
@@ -633,8 +639,8 @@ def compute_factor_scores(
         dataset: Sort matrix (n_statements x n_participants)
         loadings: (Rotated) loadings matrix (n_participants x n_factors)
         flagged: Flagging matrix (n_participants x n_factors)
-        distribution: Forced distribution from grid_config. If None, inferred
-            from the first participant's data (fallback).
+        distribution: Forced distribution from grid_config. If None, the average
+            shape of all the sorts.
 
     Returns:
         Tuple of (z_scores, factor_arrays) where:
@@ -651,9 +657,8 @@ def compute_factor_scores(
     z_scores = np.full((n_statements, n_factors), np.nan)
     factor_arrays = np.full((n_statements, n_factors), 0, dtype=np.int64)
 
-    # Use provided distribution or fall back to first participant's data
     if distribution is None:
-        distribution = np.sort(dataset[:, 0]).astype(np.int64)
+        distribution = mean_sort_distribution(dataset)
 
     for f in range(n_factors):
         # Flagged loadings for this factor
@@ -696,8 +701,11 @@ def compute_factor_scores(
         i = 0
         while i < len(order_by_z):
             j = i + 1
-            while j < len(order_by_z) and np.isclose(
-                zs[order_by_z[i]], zs[order_by_z[j]]
+            # np.isclose's formula, written out: one call per statement and factor
+            # took 40% of a bootstrap.
+            while j < len(order_by_z) and (
+                abs(zs[order_by_z[i]] - zs[order_by_z[j]])
+                <= 1e-8 + 1e-5 * abs(zs[order_by_z[j]])
             ):
                 j += 1
             if j > i + 1:
@@ -754,20 +762,14 @@ def compute_factor_characteristics(
         # Standard error of factor scores.
         # ddof=1 needs >= 2 non-NaN z-scores; with fewer, np.std returns NaN and
         # emits a "Degrees of freedom <= 0" RuntimeWarning. Such a column means
-        # the factor has too few defining sorts to estimate a standard error, so
-        # we set ``se`` to NaN explicitly (skipping the warning-y path). The NaN
-        # then flows into the SED matrix, and classify_statements excludes the
-        # undecidable pair rather than silently treating it as consensus.
+        # that no sort defines the factor, so we set ``se`` to NaN explicitly
+        # (skipping the warning-y path): 0 would read as perfect precision.
         n_zscores = int(np.sum(~np.isnan(z_scores[:, f])))
         if n_zscores >= 2:
             clamped_rel = min(reliability, 1.0)
             se = float(
                 np.std(z_scores[:, f], ddof=1) * np.sqrt(max(1 - clamped_rel, 0.0))
             )
-        elif n_zscores == 0:
-            # No data at all for this factor — preserve the historical 0.0 so an
-            # entirely-empty factor column behaves as before (consensus path).
-            se = 0.0
         else:
             se = float("nan")
         se_scores[f] = se
@@ -780,7 +782,7 @@ def compute_factor_characteristics(
                 n_flagged=n_flagged,
                 avg_rel_coef=av_rel_coef,
                 composite_reliability=reliability,
-                se_factor_scores=se,
+                se_factor_scores=None if np.isnan(se) else se,
                 cumulative_variance=0.0,  # filled below
             )
         )
@@ -794,7 +796,9 @@ def compute_factor_characteristics(
     # Factor correlation matrix (correlation between z-score columns)
     # Drop rows with any NaN to avoid silent NaN propagation in np.corrcoef
     valid_cols = [f for f in range(n_factors) if not np.all(np.isnan(z_scores[:, f]))]
-    full_cor = np.eye(n_factors)
+    # NaN for a factor without scores: 0 would read as a perfectly distinct viewpoint.
+    full_cor = np.full((n_factors, n_factors), np.nan)
+    full_cor[valid_cols, valid_cols] = 1.0
     if len(valid_cols) >= 2:
         subset = z_scores[:, valid_cols]
         valid_rows = ~np.any(np.isnan(subset), axis=1)
@@ -856,7 +860,6 @@ def classify_statements(
         sig_pairs: dict[str, str] = {}
         any_significant = False
         any_decidable = False
-        any_nonfinite_sed = False
 
         for i, j in pairs:
             if np.isnan(z_scores[s, i]) or np.isnan(z_scores[s, j]):
@@ -873,8 +876,6 @@ def classify_statements(
             # otherwise let ``diff > NaN`` (always False) silently mark the
             # statement as a confident non-distinguishing (consensus) result.
             if not np.isfinite(sed_val) or sed_val <= 0:
-                if not np.isfinite(sed_val):
-                    any_nonfinite_sed = True
                 continue
 
             # A real significance test ran for this pair (finite, positive SED).
@@ -900,14 +901,10 @@ def classify_statements(
 
         if any_significant:
             distinguishing.append(entry)
-        elif any_nonfinite_sed and not any_decidable:
-            # Every pair that could have decided this statement had a non-finite
-            # SED (insufficient defining sorts). The data cannot support either
-            # verdict, so exclude the statement from both lists rather than
-            # defaulting it to consensus.
-            continue
-        else:
+        elif any_decidable:
             consensus.append(entry)
+        # Otherwise no pair of factors could be compared on this statement (one
+        # factor only, or factors without defining sorts): neither verdict holds.
 
     return distinguishing, consensus
 
@@ -941,8 +938,8 @@ def compute_parallel_analysis_n(
     """Horn (1965) parallel analysis on the participant-correlation matrix.
 
     Compares observed eigenvalues against the 95th percentile of eigenvalues
-    from random Gaussian datasets of matching shape. Returns the count of
-    factors whose observed eigenvalue exceeds the simulated threshold,
+    from random Gaussian datasets of matching shape. Returns the number of
+    leading factors whose observed eigenvalue exceeds the simulated threshold,
     floored at 1 (the analysis always needs at least one factor).
 
     Args:
@@ -967,7 +964,8 @@ def compute_parallel_analysis_n(
     threshold = np.percentile(sim_eigs, 95, axis=0)
     obs_cor = correlation_matrix(dataset)
     obs_eigs = np.sort(np.linalg.eigvalsh(obs_cor))[::-1]
-    return max(int(np.sum(obs_eigs > threshold)), 1)
+    # Count up to the first failure: cumprod is 0 from there on.
+    return max(int(np.cumprod(obs_eigs > threshold).sum()), 1)
 
 
 def compute_velicer_map_n(cor_mat: NDArray[np.float64]) -> int:
@@ -1040,6 +1038,15 @@ def _distribution_from_grid_config(
     return np.sort(np.array(dist, dtype=np.int64))
 
 
+def mean_sort_distribution(dataset: NDArray[np.float64]) -> NDArray[np.int64]:
+    """Return the average shape of the sorts (one column each), one score per statement.
+
+    A free grid offers more places than there are statements, so the shape has
+    to come from what participants did.
+    """
+    return np.rint(np.sort(dataset, axis=0).mean(axis=1)).astype(np.int64)
+
+
 def _factor_array_distribution(
     dataset: NDArray[np.float64],
     grid_config: list[dict[str, object]] | None,
@@ -1050,8 +1057,7 @@ def _factor_array_distribution(
     Forced and flexible grids have a design distribution whose total capacity
     should equal the Q-set size. Free grids only define allowed score columns
     and soft capacity hints, so overcapacity grids must not be interpreted as
-    the factor-array shape; falling back to the observed sort distribution
-    avoids biasing arrays toward the lowest grid scores.
+    the factor-array shape: None asks for the average shape of the sorts.
     """
     if distribution_mode == "free":
         return None
@@ -1079,6 +1085,7 @@ def run_analysis(
     manual_rotations: list[dict[str, object]] | None = None,
     grid_config: list[dict[str, object]] | None = None,
     distribution_mode: str | None = None,
+    unrotated_reference: NDArray[np.float64] | None = None,
 ) -> AnalysisRunResult:
     """Run the complete Q-method factor analysis pipeline.
 
@@ -1097,9 +1104,12 @@ def run_analysis(
             distinct), 'angle_deg' (-180 to 180). Rotations are applied
             in list order (Brown 1980; Watts & Stenner 2012).
         grid_config: Study grid configuration for the forced distribution.
-            If None, distribution is inferred from the first participant.
+            If None, the average shape of the sorts is used.
         distribution_mode: Study distribution mode. In "free" mode, grid
             capacities are not treated as a forced distribution.
+        unrotated_reference: Unrotated loadings of the full sample, one row per
+            column of ``dataset``. Given by the bootstrap, so that each resample
+            is rotated from the same side as the solution on screen.
 
     Returns:
         Dictionary with all analysis results
@@ -1143,6 +1153,15 @@ def run_analysis(
     else:
         raise ValueError(f"Unknown extraction method: {extraction}")
 
+    # The sign of an extracted factor is arbitrary. Fix it before rotating, so that
+    # an angle turns the factors the researcher sees in the unrotated solution.
+    unrotated = standardize_factor_signs(unrotated)
+    if unrotated_reference is not None:
+        # shortcut: signs only. Two factors of similar strength can also swap places
+        # in a resample; match columns too if the intervals of such pairs matter.
+        reflected = np.sum(unrotated * unrotated_reference, axis=0) < 0
+        unrotated[:, reflected] *= -1
+
     # Step 4: Rotation
     if rotation == "varimax" and n_factors >= 2:
         rotated = rotate_varimax(unrotated)
@@ -1177,7 +1196,19 @@ def run_analysis(
     else:
         flags = flag_sorts(rotated, n_statements)
 
+    warnings.extend(
+        f"Factor {f + 1} has no defining sorts: it has no factor array, z-scores "
+        "or standard error."
+        for f in np.flatnonzero(~flags.any(axis=0))
+    )
+
     # Step 6: Z-scores and factor arrays
+    if distribution_mode == "free":
+        # R's qmethod asks the analyst for this shape; Qualis derives it and says so.
+        warnings.append(
+            "Free distribution: factor arrays use the average shape of all "
+            "included sorts."
+        )
     distribution = _factor_array_distribution(dataset, grid_config, distribution_mode)
     z_scores, factor_arrays = compute_factor_scores(
         dataset, rotated, flags, distribution=distribution
@@ -1363,9 +1394,10 @@ def compute_bootstrap_stability(
     # divide/invalid errstate as the loop so a degenerate full sample fails
     # gracefully (reference_z=None → identity alignment, prior behaviour).
     reference_z: NDArray[np.float64] | None
+    unrotated_reference: NDArray[np.float64] | None
     try:
         with np.errstate(divide="ignore", invalid="ignore"):
-            reference_z = run_analysis(
+            reference = run_analysis(
                 dataset,
                 n_factors=n_factors,
                 extraction=extraction,
@@ -1375,9 +1407,12 @@ def compute_bootstrap_stability(
                 manual_rotations=manual_rotations,
                 grid_config=grid_config,
                 distribution_mode=distribution_mode,
-            )["z_scores"]
+            )
+        reference_z = reference["z_scores"]
+        unrotated_reference = reference["unrotated_loadings"]
     except (ValueError, np.linalg.LinAlgError):
         reference_z = None
+        unrotated_reference = None
 
     for _ in range(n_iterations):
         cols = rng.integers(0, n_participants, size=n_participants)
@@ -1399,6 +1434,11 @@ def compute_bootstrap_stability(
                     manual_rotations=manual_rotations,
                     grid_config=grid_config,
                     distribution_mode=distribution_mode,
+                    unrotated_reference=(
+                        None
+                        if unrotated_reference is None
+                        else unrotated_reference[cols]
+                    ),
                 )
         except (ValueError, np.linalg.LinAlgError):
             # Skip iterations whose resample is too degenerate to factor —
@@ -1499,7 +1539,9 @@ def compute_preview_range(
         flags = result["flags"]
         n_participants = flags.shape[0]
         any_flag = flags.any(axis=1)
-        cross = flags.sum(axis=1) >= 2
+        # Flags cannot show these: a sort is flagged on one factor at most.
+        significant = _significant_loadings(result["rotated_loadings"], len(dataset))
+        cross = significant.sum(axis=1) >= 2
         per_factor_flagged = flags.sum(axis=0)
         cumulative_variance = (
             float(result["factor_characteristics"][-1]["cumulative_variance"])

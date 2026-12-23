@@ -53,4 +53,17 @@ describe('analysis CSV exports', () => {
 
         expect(csv).toContain('"S1,quoted","Line one,\n""line two""",1.23,,4,-4,D');
     });
+
+    it('leaves the scores of an empty factor blank, not zero', () => {
+        const [statement] = result.statement_scores;
+        const csv = generateScoresCsv({
+            ...result,
+            distinguishing: [],
+            statement_scores: [
+                { ...statement, code: 'S1', text: 'One', factor_arrays: [4, null] },
+            ] as AnalysisResult['statement_scores'],
+        });
+
+        expect(csv.split('\n')[1]).toBe('S1,One,1.23,,4,,');
+    });
 });

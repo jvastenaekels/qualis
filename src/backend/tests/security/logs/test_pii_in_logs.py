@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 9 — PII in application logs (F-05-010).
+"""PII in application logs (F-05-010).
 
 Pre-fix gap
 -----------

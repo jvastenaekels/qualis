@@ -148,8 +148,8 @@ Wired only when `ENVIRONMENT in ("development", "test")`. The router is not regi
 | GET | `.../runs/{run_id}` | Viewer | — | Single run with full result payload (loadings, arrays, distinguishing/consensus) |
 | PATCH | `.../runs/{run_id}` | Editor | — | Update researcher notes (result is immutable) |
 | DELETE | `.../runs/{run_id}` | Editor | — | Delete a persisted run |
-| GET | `.../audios` | Viewer | — | Audio recordings for flagged participants, with presigned playback URLs |
-| GET | `.../comments` | Viewer | — | Card comments from flagged participants on each factor |
+| GET | `.../audios` | Editor | — | Audio recordings for flagged participants, with presigned playback URLs |
+| GET | `.../comments` | Editor | — | Card comments from flagged participants on each factor |
 | POST | `.../preview-range` | Viewer | 10/min | Eigenvalue + variance preview for a configurable factor-count range (Explorer panel) |
 
 ### Admin — memos (`/api/admin/{studies\|concourses}/{id}/memo`)

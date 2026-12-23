@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Definições avançadas",
-                "summary": "Rotação: {{rotation}} · Assinalação: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotação: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "desativado",
                 "bootstrap_on": "{{n}} iterações"
             },
@@ -585,11 +585,14 @@
             "caption_characteristics": "Características fatoriais e estatísticas de fiabilidade",
             "caption_correlations": "Matriz de correlações entre fatores",
             "retry": "Tentar novamente",
-            "flagging_method": "Assinalação",
-            "auto": "Auto",
-            "manual": "Manual",
-            "manual_flag_hint": "Clique numa célula de saturação para assinalar/desassinalar um participante nesse fator. Execute novamente a análise para atualizar os resultados.",
+            "manual_flag_hint": "Clique numa saturação para assinalar esse participante no fator, e novamente para retirar a assinalação. O resultado no ecrã é conservado: executar de novo cria outro.",
+            "flags": {
+                "adjust": "Ajustar as assinalações",
+                "rerun": "Executar de novo com estas assinalações",
+                "cell": "{{participant}} define o fator {{factor}} (saturação {{loading}})"
+            },
             "no_flagged_participants": "Nenhum participante assinalado em qualquer fator. Tente ajustar o número de fatores ou o método de assinalação.",
+            "empty_factor": "Nenhuma classificação define este fator. Tente com menos fatores.",
             "no_statement_scores": "Nenhuma pontuação de afirmação disponível. Certifique-se de que os participantes estão assinalados em pelo menos um fator.",
             "no_characteristics": "Nenhuma característica fatorial disponível.",
             "export": "Exportar",
@@ -612,7 +615,6 @@
             "help_extraction": "A ACP maximiza a variância explicada. O centróide é menos constrangido matematicamente.",
             "help_n_factors": "Cada fator representa um ponto de vista distinto.",
             "help_rotation": "O Varimax separa os fatores para uma estrutura mais simples.",
-            "help_flagging": "Auto: assinala participantes com saturação em exatamente um fator. Manual: substituição por participante.",
             "guide_loadings_title": "Leitura das saturações fatoriais",
             "guide_loadings_1": "Cada saturação é uma correlação (−1 a +1) entre um participante e um fator (ponto de vista partilhado).",
             "guide_loadings_2": "Os valores destacados excedem o limiar de significância indicado acima da tabela.",
@@ -680,6 +682,7 @@
                 "cancel_aria": "Cancelar edição",
                 "aria": "Editar interpretação do fator {{n}}",
                 "saved": "Interpretação do fator guardada.",
+                "unsaved": "A interpretação do fator que está a escrever não está guardada. Se sair agora, será perdida.",
                 "error": "Falha ao guardar a interpretação do fator."
             },
             "rotation": {
@@ -704,8 +707,7 @@
                 "iterations_label": "Iterações (B)",
                 "helper": "Opcional. Reamostras as classificações Q B vezes para estimar intervalos de confiança nas pontuações fatoriais.",
                 "running": "A executar bootstrap…",
-                "se_column": "EP médio (z)",
-                "tooltip": "Bootstrap não paramétrico de classificações Q (reamostradas com substituição); a análise é repetida B vezes para estimar ICs a 95% nos z-scores."
+                "se_column": "EP médio (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnósticos",
@@ -714,6 +716,7 @@
                 "map": "MAP de Velicer",
                 "advisory": "Apenas indicativo. A retenção em Q também depende da interpretabilidade e estabilidade (Watts & Stenner 2012).",
                 "preview_range_title": "Pré-visualizar intervalo",
+                "preview_range_error": "Não foi possível calcular a pré-visualização. Pode, mesmo assim, executar a análise.",
                 "preview_range_disabled": "A pré-visualização de intervalo suporta apenas ACP + varimax. A extração por centróide e a rotação julgamental são dependentes do percurso; execute uma análise real para inspecionar.",
                 "select_k": "{{k}} fatores",
                 "empty_factor": "Fator vazio (sobre-fatoração)",
@@ -1105,9 +1108,11 @@
                     "duplicate_codes": "Códigos de afirmações duplicados: {{codes}}",
                     "missing_stmt_translations": "Afirmação {{index}} sem traduções",
                     "invalid_grid_config": "grid_config inválido: deve ser uma lista",
-                    "invalid_grid_structure": "Estrutura de grid_config inválida: {{error}}"
+                    "invalid_grid_structure": "Estrutura de grid_config inválida: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Este ficheiro não contém a palavra-passe do estudo: defina-a novamente após a importação.",
                     "grid_capacity_mismatch": "O número de afirmações ({{count}}) não corresponde à capacidade da grelha ({{capacity}})",
                     "missing_consent_draft": "Título ou descrição do consentimento em falta (estudo em rascunho)",
                     "external_branding_logo": "O logótipo da identidade usa um URL externo: {{url}}",
@@ -1905,12 +1910,12 @@
                 "no_results": "Nenhum registo corresponde à sua pesquisa"
             },
             "errors": {
-                "load_failed": "Sincronização interrompida. Verifique a sua ligação."
+                "load_failed": "Sincronização interrompida. Verifique a sua ligação.",
+                "member_only_title": "Tem acesso apenas de leitura",
+                "member_only": "Só os membros do projeto podem ver as respostas individuais. Peça a função Membro ao proprietário do projeto."
             },
             "export_emails_success": "Emails exportados com sucesso",
             "empty": {
-                "no_participants_title": "Ainda não há participantes",
-                "no_participants_desc": "Partilhe o link do seu estudo para começar a recolher respostas.",
                 "contract_title": "Ainda não há submissões",
                 "contract_body": "As submissões e exportações aparecerão aqui. Partilhe o link do estudo para começar a recolher.",
                 "contract_cta": "Abrir visão geral do estudo"

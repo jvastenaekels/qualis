@@ -93,14 +93,12 @@ class TestImportCycle:
         db.add(source_study)
         await db.flush()
 
-        # Recruitment Links (Typically NOT exported currently, checking if they are needed)
-        # User said "ALL settings", and recruitment links are part of the setup.
+        # Recruitment links are part of the setup; a public one has no capacity.
         link1 = RecruitmentLink(
             study_id=source_study.id,
             type=RecruitmentLinkType.public,
             token="token1",
             name="Public Link",
-            capacity=100,
         )
         link2 = RecruitmentLink(
             study_id=source_study.id,
@@ -232,7 +230,8 @@ class TestImportCycle:
             cloned.randomize_statement_order == source_study.randomize_statement_order
         )
         assert cloned.symmetry_lock == source_study.symmetry_lock
-        assert cloned.access_password == source_study.access_password
+        # The password never leaves with the file: it is set again by hand.
+        assert cloned.access_password is None
 
         # JSON Configs
         assert cloned.grid_config == source_study.grid_config

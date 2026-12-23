@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Multi-tenant fixtures for the Wave 3 cross-tenant IDOR harness.
+"""Two projects that must stay apart, each with an owner, a member and a viewer.
 
 Seeds two parallel projects (A, B) each with the full menagerie of admin-
 visible objects (study, participant, concourse, concourse item, concourse

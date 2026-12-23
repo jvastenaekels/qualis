@@ -13,5 +13,5 @@ export interface StatementScore {
     code: string;
     text: string;
     z_scores: (number | null)[];
-    factor_arrays: number[];
+    factor_arrays: (number | null)[];
 }

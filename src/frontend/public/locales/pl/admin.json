@@ -549,7 +549,7 @@
       },
       "advanced": {
         "title": "Ustawienia zaawansowane",
-        "summary": "Rotacja: {{rotation}} · Oznaczanie: {{flagging}} · Bootstrap: {{bootstrap}}",
+        "summary": "Rotacja: {{rotation}} · Bootstrap: {{bootstrap}}",
         "bootstrap_off": "wyłączony",
         "bootstrap_on": "{{n}} iteracji"
       },
@@ -585,11 +585,14 @@
       "caption_characteristics": "Charakterystyki czynników i statystyki rzetelności",
       "caption_correlations": "Macierz korelacji między czynnikami",
       "retry": "Spróbuj ponownie",
-      "flagging_method": "Oznaczanie",
-      "auto": "Auto",
-      "manual": "Ręczny",
-      "manual_flag_hint": "Kliknij komórkę ładunku, aby oznaczyć/odznaczyć uczestnika dla danego czynnika. Uruchom ponownie analizę, aby zaktualizować wyniki.",
+      "manual_flag_hint": "Kliknij ładunek, aby oznaczyć uczestnika przy tym czynniku, i ponownie, aby usunąć oznaczenie. Wynik na ekranie zostaje zachowany: ponowne uruchomienie tworzy nowy.",
+      "flags": {
+          "adjust": "Zmień oznaczenia",
+          "rerun": "Uruchom ponownie z tymi oznaczeniami",
+          "cell": "{{participant}} definiuje czynnik {{factor}} (ładunek {{loading}})"
+      },
       "no_flagged_participants": "Żaden uczestnik nie jest oznaczony dla żadnego czynnika. Spróbuj dostosować liczbę czynników lub metodę oznaczania.",
+      "empty_factor": "Żadne sortowanie nie definiuje tego czynnika. Spróbuj z mniejszą liczbą czynników.",
       "no_statement_scores": "Brak dostępnych wyników stwierdzeń. Upewnij się, że uczestnicy są oznaczeni dla co najmniej jednego czynnika.",
       "no_characteristics": "Brak dostępnych charakterystyk czynników.",
       "export": "Eksportuj",
@@ -612,7 +615,6 @@
       "help_extraction": "PCA maksymalizuje wyjaśnianą wariancję. Centroid jest mniej ograniczony matematycznie.",
       "help_n_factors": "Każdy czynnik reprezentuje odrębny punkt widzenia.",
       "help_rotation": "Varimax rozdziela czynniki dla prostszej struktury.",
-      "help_flagging": "Auto: oznaczaj uczestników ładujących się na dokładnie jeden czynnik. Ręczny: nadpisuj ręcznie dla każdego uczestnika.",
       "guide_loadings_title": "Odczytywanie ładunków czynnikowych",
       "guide_loadings_1": "Każdy ładunek to korelacja (od −1 do +1) między uczestnikiem a czynnikiem (wspólnym punktem widzenia).",
       "guide_loadings_2": "Wyróżnione wartości przekraczają próg istotności pokazany powyżej tabeli.",
@@ -680,6 +682,7 @@
         "cancel_aria": "Anuluj edycję",
         "aria": "Edytuj interpretację czynnika {{n}}",
         "saved": "Interpretacja czynnika zapisana.",
+        "unsaved": "Pisana interpretacja czynnika nie jest zapisana. Jeśli teraz wyjdziesz, zostanie utracona.",
         "error": "Nie udało się zapisać interpretacji czynnika."
       },
       "rotation": {
@@ -704,8 +707,7 @@
         "iterations_label": "Iteracje (B)",
         "helper": "Opcjonalnie. Próbkuje sortowania Q B razy, aby oszacować przedziały ufności dla wyników czynnikowych.",
         "running": "Trwa bootstrap…",
-        "se_column": "Średni błąd standardowy (z)",
-        "tooltip": "Nieparametryczny bootstrap sortowań Q (próbkowanie ze zwracaniem); analiza jest powtarzana B razy, aby oszacować 95% przedziały ufności dla wyników z."
+        "se_column": "Średni błąd standardowy (z)"
       },
       "explore": {
         "diagnostics_title": "Diagnostyka",
@@ -714,6 +716,7 @@
         "map": "MAP Velicera",
         "advisory": "Wyłącznie orientacyjne. Decyzja o liczbie czynników w metodologii Q zależy też od interpretowalności i stabilności (Watts i Stenner 2012).",
         "preview_range_title": "Podgląd zakresu",
+        "preview_range_error": "Nie udało się obliczyć podglądu. Nadal można uruchomić analizę.",
         "preview_range_disabled": "Podgląd zakresu obsługuje tylko PCA + varimax. Ekstrakcja centroidów i rotacja ekspercka są zależne od ścieżki; zatwierdź rzeczywisty przebieg, aby sprawdzić.",
         "select_k": "{{k}} czynników",
         "empty_factor": "Pusty czynnik (nadmierna faktoryzacja)",
@@ -1105,9 +1108,11 @@
           "duplicate_codes": "Zduplikowane kody stwierdzeń: {{codes}}",
           "missing_stmt_translations": "Stwierdzeniu {{index}} brakuje tłumaczeń",
           "invalid_grid_config": "Nieprawidłowy grid_config: musi być listą",
-          "invalid_grid_structure": "Nieprawidłowa struktura grid_config: {{error}}"
+          "invalid_grid_structure": "Nieprawidłowa struktura grid_config: {{error}}",
+          "invalid_field": "{{field}}: {{reason}}"
         },
         "warnings": {
+          "password_not_imported": "Ten plik nie zawiera hasła badania: ustaw je ponownie po zaimportowaniu.",
           "grid_capacity_mismatch": "Liczba stwierdzeń ({{count}}) nie odpowiada pojemności siatki ({{capacity}})",
           "missing_consent_draft": "Brak tytułu lub opisu formularza zgody (badanie w szkicu)",
           "external_branding_logo": "Logo marki używa zewnętrznego URL: {{url}}",
@@ -1905,12 +1910,12 @@
         "no_results": "Żaden rekord nie pasuje do zapytania"
       },
       "errors": {
-        "load_failed": "Synchronizacja z chmurą przerwana. Proszę sprawdzić połączenie."
+        "load_failed": "Synchronizacja z chmurą przerwana. Proszę sprawdzić połączenie.",
+        "member_only_title": "Masz dostęp tylko do odczytu",
+        "member_only": "Tylko członkowie projektu widzą indywidualne odpowiedzi. Poproś właściciela projektu o rolę Członek."
       },
       "export_emails_success": "E-maile wyeksportowane pomyślnie",
       "empty": {
-        "no_participants_title": "Brak uczestników",
-        "no_participants_desc": "Udostępnij link do badania, aby zacząć zbierać odpowiedzi.",
         "contract_title": "Brak zgłoszeń",
         "contract_body": "Zgłoszenia i eksporty pojawią się tutaj. Udostępnij link do badania, aby zacząć zbierać dane.",
         "contract_cta": "Otwórz widok ogólny badania"

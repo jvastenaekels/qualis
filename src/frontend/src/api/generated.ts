@@ -4902,10 +4902,6 @@ export function useExportStudyConfigApiAdminStudiesSlugExportConfigGet<
 
 /**
  * Validate an imported study payload without creating the study.
- *
- * Each section is checked by a dedicated `_check_*` helper that returns
- * its own error / warning lists; this orchestrator aggregates them and
- * builds the summary.
  * @summary Validate Study Import
  */
 export const validateStudyImportApiAdminStudiesValidateImportPost = (
@@ -4971,10 +4967,6 @@ export type ValidateStudyImportApiAdminStudiesValidateImportPostMutationVariable
 
 /**
  * Validate an imported study payload without creating the study.
- *
- * Each section is checked by a dedicated `_check_*` helper that returns
- * its own error / warning lists; this orchestrator aggregates them and
- * builds the summary.
  * @summary Validate Study Import
  */
 export const useValidateStudyImportApiAdminStudiesValidateImportPost = <
@@ -21140,7 +21132,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         factor_arrays: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1
-        ).map(() => faker.number.int()),
+        ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
     })),
     distinguishing: Array.from(
         { length: faker.number.int({ min: 1, max: 10 }) },
@@ -21156,7 +21148,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         factor_arrays: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1
-        ).map(() => faker.number.int()),
+        ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
         significance: faker.helpers.arrayElement([
             {
                 [faker.string.alphanumeric(5)]: faker.string.alpha({
@@ -21180,7 +21172,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
             factor_arrays: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
                 (_, i) => i + 1
-            ).map(() => faker.number.int()),
+            ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
             significance: faker.helpers.arrayElement([
                 {
                     [faker.string.alphanumeric(5)]: faker.string.alpha({
@@ -21202,14 +21194,17 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         n_flagged: faker.number.int(),
         avg_rel_coef: faker.number.float({ fractionDigits: 2 }),
         composite_reliability: faker.number.float({ fractionDigits: 2 }),
-        se_factor_scores: faker.number.float({ fractionDigits: 2 }),
+        se_factor_scores: faker.helpers.arrayElement([
+            faker.number.float({ fractionDigits: 2 }),
+            null,
+        ]),
     })),
     correlation_matrix: Array.from(
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1
     ).map(() =>
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-            faker.number.float({ fractionDigits: 2 })
+            faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null])
         )
     ),
     manual_rotations: faker.helpers.arrayElement([

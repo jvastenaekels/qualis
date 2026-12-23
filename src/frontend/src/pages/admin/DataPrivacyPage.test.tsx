@@ -16,20 +16,21 @@ vi.mock('sonner', () => ({
 }));
 
 // Hoisted mocks
-const { mockInventoryHook, mockAnonymiseMutation, mockPreviewHook } = vi.hoisted(() => ({
-    mockInventoryHook: vi.fn(),
-    mockAnonymiseMutation: vi.fn(),
-    mockPreviewHook: vi.fn(),
-}));
+const { mockInventoryHook, mockAnonymiseMutation, mockPreviewHook, mockInvalidate } = vi.hoisted(
+    () => ({
+        mockInvalidate: vi.fn(),
+        mockInventoryHook: vi.fn(),
+        mockAnonymiseMutation: vi.fn(),
+        mockPreviewHook: vi.fn(),
+    })
+);
 
 vi.mock('@/api/generated', () => ({
     useGetDataInventoryApiAdminStudiesSlugDataInventoryGet: mockInventoryHook,
     useBulkAnonymiseOldParticipantsApiAdminStudiesSlugAnonymiseBulkPost: mockAnonymiseMutation,
     usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet: mockPreviewHook,
-    getGetDataInventoryApiAdminStudiesSlugDataInventoryGetQueryKey: vi.fn(() => [
-        '/api/admin/studies/test-study/data-inventory',
-    ]),
 }));
+vi.mock('@/utils/invalidateStudyData', () => ({ invalidateStudyData: mockInvalidate }));
 
 // Mock react-router-dom to provide params
 vi.mock('react-router-dom', async () => {
@@ -37,18 +38,6 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useParams: () => ({ studySlug: 'test-study', projectSlug: 'test-project' }),
-    };
-});
-
-// Mock react-query invalidateQueries
-vi.mock('@tanstack/react-query', async () => {
-    const actual =
-        await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-    return {
-        ...actual,
-        useQueryClient: () => ({
-            invalidateQueries: vi.fn(),
-        }),
     };
 });
 
@@ -381,5 +370,18 @@ describe('DataPrivacyPage — stat tiles (Task 6.3)', () => {
         // same width in both cards, instead of two tiles stretching across
         // a 2-column row while four tiles above share a 4-column row.
         expect(audio.className).toBe(snapshot.className);
+    });
+
+    it('refreshes every view of the study once participants are anonymised', () => {
+        mockInventoryHook.mockReturnValue({ data: mockInventory, isLoading: false, error: null });
+        mockAnonymiseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
+        renderWithProviders(<DataPrivacyPage />);
+
+        mockAnonymiseMutation.mock.lastCall?.[0].mutation.onSuccess({
+            anonymised: 2,
+            skipped_already_anonymous: 0,
+        });
+
+        expect(mockInvalidate).toHaveBeenCalledWith(expect.anything(), 'test-study');
     });
 });

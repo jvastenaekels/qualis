@@ -567,7 +567,7 @@
             },
             "advanced": {
                 "title": "Advanced settings",
-                "summary": "Rotation: {{rotation}} · Flagging: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotation: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "off",
                 "bootstrap_on": "{{n}} iterations"
             },
@@ -603,11 +603,14 @@
             "caption_characteristics": "Factor characteristics and reliability statistics",
             "caption_correlations": "Factor-to-factor correlation matrix",
             "retry": "Retry",
-            "flagging_method": "Flagging",
-            "auto": "Auto",
-            "manual": "Manual",
-            "manual_flag_hint": "Click a loading cell to flag/unflag a participant for that factor. Re-run analysis to update results.",
+            "manual_flag_hint": "Click a loading to flag that participant on the factor, and again to remove the flag. The result on screen is kept: running again creates a new one.",
+            "flags": {
+                "adjust": "Adjust flags",
+                "rerun": "Run again with these flags",
+                "cell": "{{participant}} defines factor {{factor}} (loading {{loading}})"
+            },
             "no_flagged_participants": "No participants flagged for any factor. Try adjusting the number of factors or flagging method.",
+            "empty_factor": "No sort defines this factor. Try fewer factors.",
             "no_statement_scores": "No statement scores available. Ensure participants are flagged for at least one factor.",
             "no_characteristics": "No factor characteristics available.",
             "export": "Export",
@@ -630,7 +633,6 @@
             "help_extraction": "PCA maximises explained variance. Centroid is less mathematically constrained.",
             "help_n_factors": "Each factor represents a distinct viewpoint.",
             "help_rotation": "Varimax separates factors for simpler structure.",
-            "help_flagging": "Auto: flag participants loading on exactly one factor. Manual: override per participant.",
             "guide_loadings_title": "Reading factor loadings",
             "guide_loadings_1": "Each loading is a correlation (-1 to +1) between a participant and a factor (shared viewpoint).",
             "guide_loadings_2": "Highlighted values exceed the significance threshold shown above the table.",
@@ -699,6 +701,7 @@
                 "cancel_aria": "Cancel editing",
                 "aria": "Edit factor {{n}} narrative",
                 "saved": "Factor narrative saved.",
+                "unsaved": "The factor narrative you are writing is not saved. If you leave now, it will be lost.",
                 "error": "Failed to save the factor narrative."
             },
             "rotation": {
@@ -723,8 +726,7 @@
                 "iterations_label": "Iterations (B)",
                 "helper": "Optional. Resamples Q-sorts B times to estimate percentile confidence intervals on factor scores.",
                 "running": "Running bootstrap…",
-                "se_column": "Mean SE (z)",
-                "tooltip": "Non-parametric bootstrap of Q-sorts (resampled with replacement); analysis is repeated B times to estimate 95% percentile CIs (2.5th–97.5th percentile) on z-scores. Resampling does not preserve participant identity, so each resample is auto-flagged even when the committed run used manual flagging."
+                "se_column": "Mean SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostics",
@@ -733,6 +735,7 @@
                 "map": "Velicer's MAP",
                 "advisory": "Advisory only. Q-method retention also depends on interpretability and stability (Watts & Stenner 2012).",
                 "preview_range_title": "Preview range",
+                "preview_range_error": "The preview could not be computed. You can still run the analysis.",
                 "preview_range_disabled": "Preview range supports PCA + varimax only. Centroid extraction and judgmental rotation are path-dependent; commit a real run to inspect.",
                 "select_k": "{{k}} factors",
                 "empty_factor": "Empty factor (over-factorisation)",
@@ -1128,9 +1131,11 @@
                     "duplicate_codes": "Duplicate statement codes: {{codes}}",
                     "missing_stmt_translations": "Statement {{index}} missing translations",
                     "invalid_grid_config": "Invalid grid_config: must be a list",
-                    "invalid_grid_structure": "Invalid grid_config structure: {{error}}"
+                    "invalid_grid_structure": "Invalid grid_config structure: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "This file does not hold the study's password: set it again after the import.",
                     "grid_capacity_mismatch": "Statement count ({{count}}) doesn't match grid capacity ({{capacity}})",
                     "missing_consent_draft": "Consent title or description missing (draft study)",
                     "external_branding_logo": "Branding logo uses an external URL: {{url}}",
@@ -1936,12 +1941,12 @@
                 "no_results": "No records match your query"
             },
             "errors": {
-                "load_failed": "Cloud sync interrupted. Please check your connection."
+                "load_failed": "Cloud sync interrupted. Please check your connection.",
+                "member_only_title": "You have read-only access",
+                "member_only": "Only project members can see individual responses. Ask the project owner for the Member role."
             },
             "export_emails_success": "Emails exported successfully",
             "empty": {
-                "no_participants_title": "No participants yet",
-                "no_participants_desc": "Share your study link to start collecting responses.",
                 "contract_title": "No submissions yet",
                 "contract_body": "Submissions and exports will appear here. Share the study link to start collecting.",
                 "contract_cta": "Open study overview"

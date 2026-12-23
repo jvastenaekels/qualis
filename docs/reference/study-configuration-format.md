@@ -25,7 +25,8 @@ For runtime configuration of a study (the same fields as they appear in the data
     "symmetry_lock": true,
     "rough_sort_enabled": true,
     "distribution_mode": "forced",
-    "access_password": null,
+    "data_retention_months": null,
+    "requires_password": false,
     "grid_config": [
       { "score": -2, "capacity": 2 },
       { "score": -1, "capacity": 3 },
@@ -104,7 +105,8 @@ For runtime configuration of a study (the same fields as they appear in the data
 | `symmetry_lock` | boolean | If true, the designer enforces symmetric column capacities. Default `true`. |
 | `rough_sort_enabled` | boolean | If true (default), participants go through a 3-pile triage before the fine-sort grid. See [`configuration.md`](configuration.md#rough_sort_enabled). |
 | `distribution_mode` | string | One of `"forced"` (default), `"free"`, `"flexible"`. Controls how strictly per-column capacities are enforced at activation and submission. See [`configuration.md`](configuration.md#distribution_mode). |
-| `access_password` | string \| null | Bcrypt-hashed password gating access. `null` = publicly accessible. |
+| `data_retention_months` | integer \| null | Default age, in months, offered when anonymising old participants. `null` = 12. |
+| `requires_password` | boolean | Whether the study had a password. The password itself is never exported, not even hashed: set it again after the import. |
 | `grid_config` | array | Pyramid columns. See below. |
 | `statements` | array | Statement objects. |
 | `translations` | array | Per-language study content. |
@@ -163,7 +165,7 @@ Statement order is conveyed by array position — statements are exported sorted
 | `logo_url` | string \| null | URL for the study logo shown on the welcome page. |
 | `partners` | array | Array of `{ id, name, logo_url, url? }` objects for partner logos displayed on the welcome page. |
 
-The branding object is stored as a JSON blob on the study record; unknown keys are preserved on round-trip but ignored by the UI.
+Unknown keys are dropped on import.
 
 ## Validation rules
 
@@ -172,5 +174,5 @@ When importing, the following rules are enforced:
 1. **Format** — file must be valid JSON.
 2. **Required fields** — `translations`, `statements`, `grid_config`. (`slug` is not read from the file — the new slug is supplied separately via `new_slug`; `default_language` defaults to `"en"` if absent.)
 3. **Statement balance** — a mismatch between `sum(grid_config[i].capacity)` and the statement count produces a non-blocking warning during validate-import; it does not block import.
-4. **Language codes** — every `language_code` must be a 2-letter ISO 639-1 code.
+4. **Same rules as in the designer** — lengths, score range, required keys of each step, one translation per language: whatever the designer refuses, the import refuses, and the message names the field (`translations.1.title`, counted from 1).
 5. **Translation fields** — each entry in `translations` must have a non-empty `language_code` and `title`, and each `language_code` must match `^[a-z]{2}(-[A-Z]{2})?$`.

@@ -53,13 +53,19 @@ export function FactorCharacteristicsTable({ result }: FactorCharacteristicsTabl
         );
     }
 
+    // No defining sort, no standard error. Results saved before it could be null hold 0.
+    const standardErrors = chars.map((c) => (c.n_flagged === 0 ? null : c.se_factor_scores));
+
     const aboveLabel = t('admin.analysis.benchmark_above', 'Above threshold');
     const belowLabel = t('admin.analysis.benchmark_below', 'Below threshold');
 
     const rows: {
         label: string;
         values: string[];
-        benchmark?: { value: number; good: number; caution: number; higherIsBetter?: boolean }[];
+        benchmark?: (
+            | { value: number; good: number; caution: number; higherIsBetter?: boolean }
+            | undefined
+        )[];
     }[] = [
         {
             label: t('admin.analysis.eigenvalue', 'Eigenvalue'),
@@ -93,13 +99,12 @@ export function FactorCharacteristicsTable({ result }: FactorCharacteristicsTabl
         },
         {
             label: t('admin.analysis.se_factor_scores', 'SE of factor scores'),
-            values: chars.map((c) => c.se_factor_scores.toFixed(3)),
-            benchmark: chars.map((c) => ({
-                value: c.se_factor_scores,
-                good: 0.3,
-                caution: 0.4,
-                higherIsBetter: false,
-            })),
+            values: standardErrors.map((se) => se?.toFixed(3) ?? '-'),
+            benchmark: standardErrors.map((se) =>
+                se === null
+                    ? undefined
+                    : { value: se, good: 0.3, caution: 0.4, higherIsBetter: false }
+            ),
         },
     ];
 
@@ -109,7 +114,9 @@ export function FactorCharacteristicsTable({ result }: FactorCharacteristicsTabl
         const factorMeanSe = result.bootstrap.factor_mean_se;
         rows.push({
             label: t('admin.analysis.bootstrap.se_column', 'Mean SE (z)'),
-            values: chars.map((_c, i) => (factorMeanSe[i] ?? 0).toFixed(3)),
+            values: chars.map((c, i) =>
+                c.n_flagged === 0 ? '-' : (factorMeanSe[i] ?? 0).toFixed(3)
+            ),
         });
     }
 
@@ -249,15 +256,21 @@ export function FactorCharacteristicsTable({ result }: FactorCharacteristicsTabl
                                                 F{i + 1}
                                             </th>
                                             {row.map((val, j) => {
-                                                const v = val ?? 0;
+                                                // Older results hold 0 for a factor without scores.
+                                                const v =
+                                                    chars[i]?.n_flagged === 0 ||
+                                                    chars[j]?.n_flagged === 0
+                                                        ? null
+                                                        : val;
                                                 const isOffDiagonal = i !== j;
-                                                const isHigh = isOffDiagonal && Math.abs(v) > 0.5;
+                                                const isHigh =
+                                                    isOffDiagonal && Math.abs(v ?? 0) > 0.5;
                                                 return (
                                                     <td
                                                         key={j}
                                                         className={`text-right py-1.5 px-3 font-mono text-xs tabular-nums ${isHigh ? 'text-amber-700 bg-amber-50' : 'text-slate-600'}`}
                                                     >
-                                                        {isOffDiagonal ? v.toFixed(3) : '1.000'}
+                                                        {v?.toFixed(3) ?? '-'}
                                                         {isHigh && (
                                                             <span className="sr-only">
                                                                 {' '}

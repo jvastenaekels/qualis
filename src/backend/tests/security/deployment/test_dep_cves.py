@@ -1,4 +1,4 @@
-"""Regression tests pinned to CVEs fixed in Wave 1 of the 2026-05-03 audit.
+"""Regression tests pinned to CVEs fixed by the 2026-05-03 audit.
 
 For each fixed CVE, either:
   (a) write a test that exercises the formerly-vulnerable code path through

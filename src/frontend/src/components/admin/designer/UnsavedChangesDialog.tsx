@@ -13,9 +13,11 @@ import type { Blocker } from 'react-router-dom';
 
 interface UnsavedChangesDialogProps {
     blocker: Blocker;
+    /** What would be lost; the study design by default. */
+    description?: string;
 }
 
-export function UnsavedChangesDialog({ blocker }: UnsavedChangesDialogProps) {
+export function UnsavedChangesDialog({ blocker, description }: UnsavedChangesDialogProps) {
     const { t } = useTranslation();
 
     // Only show if the blocker is in 'blocked' state
@@ -31,10 +33,11 @@ export function UnsavedChangesDialog({ blocker }: UnsavedChangesDialogProps) {
                         {t('admin.design.unsaved_changes.title', 'Unsaved changes')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t(
-                            'admin.design.unsaved_changes.description',
-                            'You have unsaved changes in your study design. If you leave now, these changes will be lost.'
-                        )}
+                        {description ??
+                            t(
+                                'admin.design.unsaved_changes.description',
+                                'You have unsaved changes in your study design. If you leave now, these changes will be lost.'
+                            )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

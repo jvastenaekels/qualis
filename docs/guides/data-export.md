@@ -18,6 +18,14 @@ For the corresponding API endpoints (with rate limits and authorisation), see [`
 
 Discarded participants are excluded from CSV / PQMethod / R-Kit / Package by default. To inspect them, use the JSON dump. (Test runs never reach the database, so they cannot appear in any export.)
 
+### Accents in the CSV files
+
+The CSV files start with a UTF-8 byte order mark, so Excel shows accents correctly. To read one in R, use `read.csv("file.csv", fileEncoding = "UTF-8-BOM")`. The `q_data.csv` of the R-Kit has no mark: its script reads it as it is.
+
+### PQMethod files
+
+Each line of the `.dat` starts with the participant code shown on the Data page. The format only holds scores from -6 to 13: a wider grid needs the CSV or the R-Kit. A study with a free distribution declares the average shape of its sorts.
+
 ### Final questionnaire in the CSV
 
 Each question of the final questionnaire has a `Post_<label>` column. A checkbox question with several ticked options lists them separated by `; `, and a blank cell means no answer. Card comments sit next to each statement's score.
@@ -54,7 +62,7 @@ From the participant detail view (Data → click any row), use the **Export** me
 
 - **CSV** — one row, this participant only.
 - **JSON** — complete structured data.
-- **Audio ZIP** — every recording for this participant, with metadata.
+- **Audio ZIP** — every recording for this participant, with metadata. If the audio storage does not return a recording, `missing.txt` names it.
 
 ## Audio storage usage
 
@@ -96,4 +104,4 @@ What ends up in an export depends on what the study collected:
 - **Consent versions are hashed.** Each participant's row records the hash of the consent text they actually saw, so audit reviewers can prove which version was in force.
 - **Language resolution.** Multilingual studies resolve option labels to the participant's language at export time, falling back to the study's `default_language`, then the first available translation.
 
-For GDPR Art. 17 erasure of an individual participant, use the **Erase personal data** action on the participant detail view (or `DELETE /api/admin/studies/{slug}/participants/{participant_id}/personal-data`). For bulk anonymisation by cutoff date, use **Study → Settings → Bulk anonymise** (`POST /api/admin/studies/{slug}/anonymise-bulk`).
+For GDPR Art. 17 erasure, participants can erase their own personal data from the last page of the study. When someone writes to you instead, the dashboard has no button for a single participant yet: call `DELETE /api/admin/studies/{slug}/participants/{participant_id}/personal-data`. To anonymise everyone who took part before a given date, use **Study → Data privacy** (`POST /api/admin/studies/{slug}/anonymise-bulk`).

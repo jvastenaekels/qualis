@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Impostazioni avanzate",
-                "summary": "Rotazione: {{rotation}} · Segnalazione: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotazione: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "disattivato",
                 "bootstrap_on": "{{n}} iterazioni"
             },
@@ -585,11 +585,14 @@
             "caption_characteristics": "Caratteristiche dei fattori e statistiche di affidabilità",
             "caption_correlations": "Matrice di correlazione tra fattori",
             "retry": "Riprova",
-            "flagging_method": "Segnalazione",
-            "auto": "Auto",
-            "manual": "Manuale",
-            "manual_flag_hint": "Clicchi su una cella di saturazione per segnalare/desegnalare un partecipante per quel fattore. Riesegua l'analisi per aggiornare i risultati.",
+            "manual_flag_hint": "Clicchi su una saturazione per segnalare quel partecipante sul fattore, e di nuovo per togliere la segnalazione. Il risultato sullo schermo viene conservato: una nuova esecuzione ne crea un altro.",
+            "flags": {
+                "adjust": "Modifica le segnalazioni",
+                "rerun": "Riesegui con queste segnalazioni",
+                "cell": "{{participant}} definisce il fattore {{factor}} (saturazione {{loading}})"
+            },
             "no_flagged_participants": "Nessun partecipante segnalato per alcun fattore. Provi a modificare il numero di fattori o il metodo di segnalazione.",
+            "empty_factor": "Nessuna classificazione definisce questo fattore. Provi con meno fattori.",
             "no_statement_scores": "Nessun punteggio delle affermazioni disponibile. Assicuri che i partecipanti siano segnalati per almeno un fattore.",
             "no_characteristics": "Nessuna caratteristica fattoriale disponibile.",
             "export": "Esporta",
@@ -612,7 +615,6 @@
             "help_extraction": "L'ACP massimizza la varianza spiegata. Il centroide è meno vincolato matematicamente.",
             "help_n_factors": "Ogni fattore rappresenta un punto di vista distinto.",
             "help_rotation": "Il Varimax separa i fattori per una struttura più semplice.",
-            "help_flagging": "Auto: segnala i partecipanti che saturano su esattamente un fattore. Manuale: sovrascrittura per partecipante.",
             "guide_loadings_title": "Lettura delle saturazioni fattoriali",
             "guide_loadings_1": "Ogni saturazione è una correlazione (da -1 a +1) tra un partecipante e un fattore (punto di vista condiviso).",
             "guide_loadings_2": "I valori evidenziati superano la soglia di significatività mostrata sopra la tabella.",
@@ -680,6 +682,7 @@
                 "cancel_aria": "Annulla modifica",
                 "aria": "Modifica la narrativa del fattore {{n}}",
                 "saved": "Narrativa del fattore salvata.",
+                "unsaved": "La narrativa del fattore che sta scrivendo non è salvata. Se esce ora, andrà persa.",
                 "error": "Salvataggio della narrativa del fattore non riuscito."
             },
             "rotation": {
@@ -704,8 +707,7 @@
                 "iterations_label": "Iterazioni (B)",
                 "helper": "Facoltativo. Ricampiona le classificazioni Q B volte per stimare gli intervalli di confidenza sui punteggi fattoriali.",
                 "running": "Esecuzione bootstrap…",
-                "se_column": "SE medio (z)",
-                "tooltip": "Bootstrap non parametrico delle classificazioni Q (ricampionate con rimpiazzo); l'analisi viene ripetuta B volte per stimare gli IC al 95% sugli z-score."
+                "se_column": "SE medio (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostica",
@@ -714,6 +716,7 @@
                 "map": "MAP di Velicer",
                 "advisory": "Solo orientativo. Il mantenimento nel metodo Q dipende anche dall'interpretabilità e dalla stabilità (Watts & Stenner 2012).",
                 "preview_range_title": "Anteprima intervallo",
+                "preview_range_error": "Non è stato possibile calcolare l'anteprima. Può comunque eseguire l'analisi.",
                 "preview_range_disabled": "L'anteprima intervallo supporta solo ACP + varimax. L'estrazione centroide e la rotazione judgmental dipendono dal percorso; commetta un'esecuzione reale per ispezionare.",
                 "select_k": "{{k}} fattori",
                 "empty_factor": "Fattore vuoto (iper-fattorizzazione)",
@@ -1105,9 +1108,11 @@
                     "duplicate_codes": "Codici affermazione duplicati: {{codes}}",
                     "missing_stmt_translations": "Affermazione {{index}} priva di traduzioni",
                     "invalid_grid_config": "grid_config non valido: deve essere un elenco",
-                    "invalid_grid_structure": "Struttura grid_config non valida: {{error}}"
+                    "invalid_grid_structure": "Struttura grid_config non valida: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Questo file non contiene la password dello studio: impostala di nuovo dopo l'importazione.",
                     "grid_capacity_mismatch": "Il numero di affermazioni ({{count}}) non corrisponde alla capacità della griglia ({{capacity}})",
                     "missing_consent_draft": "Titolo o descrizione del consenso mancante (studio in bozza)",
                     "external_branding_logo": "Il logo del brand usa un URL esterno: {{url}}",
@@ -1905,12 +1910,12 @@
                 "no_results": "Nessun record corrisponde alla sua query"
             },
             "errors": {
-                "load_failed": "Sincronizzazione cloud interrotta. Verifichi la connessione."
+                "load_failed": "Sincronizzazione cloud interrotta. Verifichi la connessione.",
+                "member_only_title": "Ha un accesso in sola lettura",
+                "member_only": "Solo i membri del progetto possono vedere le risposte individuali. Chieda il ruolo Membro al proprietario del progetto."
             },
             "export_emails_success": "E-mail esportate con successo",
             "empty": {
-                "no_participants_title": "Nessun partecipante ancora",
-                "no_participants_desc": "Condivida il link del suo studio per iniziare a raccogliere risposte.",
                 "contract_title": "Nessun invio ancora",
                 "contract_body": "Gli invii e le esportazioni appariranno qui. Condivida il link dello studio per iniziare a raccogliere.",
                 "contract_cta": "Apri panoramica studio"

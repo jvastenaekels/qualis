@@ -23,9 +23,10 @@ from typing import TypedDict
 
 import numpy as np
 from numpy.typing import NDArray
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AnalysisRun, Study
+from app.models import AnalysisRun, Participant, Study
 from app.schemas import (
     AnalysisRequest,
     AnalysisResult,
@@ -71,7 +72,7 @@ class StatementPayload(TypedDict):
     code: str
     text: str
     z_scores: list[float | None]
-    factor_arrays: list[int]
+    factor_arrays: list[int | None]
 
 
 async def load_dataset(db: AsyncSession, study_id: int) -> Dataset:
@@ -119,6 +120,59 @@ def build_manual_flags(
         raise AnalysisInputError(str(exc)) from exc
 
 
+async def _refuse_flags_on_absent_participants(
+    db: AsyncSession, study_id: int, body: AnalysisRequest, included: set[int]
+) -> None:
+    """Name the flagged participants who left since the flags were chosen."""
+    if body.flagging != "manual" or set(body.manual_flags or {}) <= included:
+        return
+    rows = await db.execute(
+        select(Participant.id, Participant.session_token)
+        .where(Participant.study_id == study_id)
+        .order_by(Participant.id)
+    )
+    codes = [
+        str(token)[:8].upper()
+        for db_id, token in rows
+        if db_id in (body.manual_flags or {}) and db_id not in included
+    ]
+    if codes:
+        raise AnalysisInputError(
+            f"{', '.join(codes)} {'is' if len(codes) == 1 else 'are'} flagged but no "
+            "longer part of the analysis (discarded, or no complete sort). Remove "
+            f"{'that flag' if len(codes) == 1 else 'those flags'}, then run again."
+        )
+
+
+async def _warn_if_flags_were_chosen_on_other_loadings(
+    db: AsyncSession,
+    study_id: int,
+    body: AnalysisRequest,
+    data: Dataset,
+    result: AnalysisRunResult,
+) -> None:
+    """Factor 1 may not be the same factor once a response came in or left."""
+    if body.flagging != "manual" or body.flags_run_id is None:
+        return
+    before = await db.get(AnalysisRun, body.flags_run_id)
+    if before is None or before.study_id != study_id:
+        return
+    shown = {p["db_id"]: p["loadings"] for p in before.result["participants"]}
+    now = {
+        p["db_id"]: row
+        for p, row in zip(data["participants"], result["rotated_loadings"].tolist())
+    }
+    same = shown.keys() == now.keys() and all(
+        len(shown[i]) == len(now[i]) and np.allclose(shown[i], now[i], atol=0.01)
+        for i in now
+    )
+    if not same:
+        result["warnings"].append(
+            "The flags were chosen on an earlier result whose loadings differ from "
+            "these: check that each participant is still flagged on the right factor."
+        )
+
+
 def statement_text(stmt: StatementDumpRecord, lang: str) -> str:
     """Text in the study language, else the first translation, else the code."""
     for t in stmt["translations"]:
@@ -137,16 +191,19 @@ def statement_payload(
     lang: str,
 ) -> StatementPayload:
     """One statement's identity, scores and array values — the part that
-    statement_scores, distinguishing and consensus entries have in common."""
+    statement_scores, distinguishing and consensus entries have in common.
+    A factor without defining sorts has neither score nor array value."""
+    empty = np.isnan(z_scores[s_idx])
     return {
         "statement_id": stmt["id"],
         "code": stmt["code"],
         "text": statement_text(stmt, lang),
         "z_scores": [
-            float(z_scores[s_idx, f]) if not np.isnan(z_scores[s_idx, f]) else None
-            for f in range(n_factors)
+            None if empty[f] else float(z_scores[s_idx, f]) for f in range(n_factors)
         ],
-        "factor_arrays": [int(factor_arrays[s_idx, f]) for f in range(n_factors)],
+        "factor_arrays": [
+            None if empty[f] else int(factor_arrays[s_idx, f]) for f in range(n_factors)
+        ],
     }
 
 
@@ -172,6 +229,12 @@ async def _run_bootstrap(
     persisted warnings (audit G3), so a failed bootstrap stays
     distinguishable from one never requested."""
     if body.bootstrap_iterations is None:
+        return None
+    if body.flagging == "manual":
+        result["warnings"].append(
+            "No bootstrap for flags set by hand: it flags each resample "
+            "automatically, so it would describe other factors than these."
+        )
         return None
     study = data["dump"].get("study", {})
     try:
@@ -276,7 +339,8 @@ def build_result(
             FactorCharacteristic(**c) for c in result["factor_characteristics"]
         ],
         correlation_matrix=[
-            [float(v) for v in row] for row in result["factor_correlation"]
+            [None if np.isnan(v) else float(v) for v in row]
+            for row in result["factor_correlation"]
         ],
         manual_rotations=list(body.manual_rotations) if body.manual_rotations else [],
         bootstrap=bootstrap,
@@ -296,10 +360,10 @@ async def run_and_persist(
     n_statements, n_participants = data["matrix"].shape
     validate_request(body, n_statements=n_statements, n_participants=n_participants)
 
+    included = [p["db_id"] for p in data["participants"]]
+    await _refuse_flags_on_absent_participants(db, study.id, body, set(included))
     manual_flags = build_manual_flags(
-        body,
-        n_participants=n_participants,
-        participant_db_ids=[p["db_id"] for p in data["participants"]],
+        body, n_participants=n_participants, participant_db_ids=included
     )
     manual_rotations = _manual_rotations_payload(body)
     study_dump = data["dump"].get("study", {})
@@ -320,6 +384,7 @@ async def run_and_persist(
     except (ValueError, np.linalg.LinAlgError) as exc:
         raise AnalysisInputError(str(exc)) from exc
 
+    await _warn_if_flags_were_chosen_on_other_loadings(db, study.id, body, data, result)
     bootstrap = await _run_bootstrap(body, data, result, manual_rotations, study.slug)
     analysis_result = build_result(
         body, data, result, bootstrap, study.default_language or "en"

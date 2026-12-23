@@ -458,7 +458,7 @@
             },
             "advanced": {
                 "title": "Paramètres avancés",
-                "summary": "Rotation : {{rotation}} · Marquage : {{flagging}} · Bootstrap : {{bootstrap}}",
+                "summary": "Rotation : {{rotation}} · Bootstrap : {{bootstrap}}",
                 "bootstrap_off": "désactivé",
                 "bootstrap_on": "{{n}} itérations"
             },
@@ -494,11 +494,14 @@
             "caption_characteristics": "Caractéristiques factorielles et statistiques de fiabilité",
             "caption_correlations": "Matrice de corrélation entre facteurs",
             "retry": "Réessayer",
-            "flagging_method": "Marquage",
-            "auto": "Automatique",
-            "manual": "Manuel",
-            "manual_flag_hint": "Cliquez sur une cellule de saturation pour marquer/démarquer un participant pour ce facteur. Relancez l'analyse pour mettre à jour les résultats.",
+            "manual_flag_hint": "Cliquez sur une saturation pour marquer ce participant sur le facteur, et à nouveau pour retirer le marquage. Le résultat affiché est conservé : relancer en crée un nouveau.",
+            "flags": {
+                "adjust": "Ajuster les marquages",
+                "rerun": "Relancer avec ces marquages",
+                "cell": "{{participant}} définit le facteur {{factor}} (saturation {{loading}})"
+            },
             "no_flagged_participants": "Aucun participant marqué pour un facteur. Essayez d'ajuster le nombre de facteurs ou la méthode de marquage.",
+            "empty_factor": "Aucun tri ne définit ce facteur. Essayez avec moins de facteurs.",
             "no_statement_scores": "Aucun score d'énoncé disponible. Assurez-vous que des participants sont marqués pour au moins un facteur.",
             "no_characteristics": "Aucune caractéristique factorielle disponible.",
             "export": "Exporter",
@@ -521,7 +524,6 @@
             "help_extraction": "L'ACP maximise la variance expliquée. Le centroïde est moins contraint mathématiquement.",
             "help_n_factors": "Chaque facteur représente un point de vue distinct.",
             "help_rotation": "Varimax sépare les facteurs pour une structure plus simple.",
-            "help_flagging": "Auto : marque les participants saturant sur un seul facteur. Manuel : ajustement participant par participant.",
             "guide_loadings_title": "Lire les saturations factorielles",
             "guide_loadings_1": "Chaque saturation est une corrélation (-1 à +1) entre un participant et un facteur (point de vue partagé).",
             "guide_loadings_2": "Les valeurs surlignées dépassent le seuil de significativité indiqué au-dessus du tableau.",
@@ -589,6 +591,7 @@
                 "cancel_aria": "Annuler la modification",
                 "aria": "Modifier la narration du facteur {{n}}",
                 "saved": "Narration du facteur enregistrée.",
+                "unsaved": "La narration du facteur en cours d'écriture n'est pas enregistrée. Si vous quittez maintenant, elle sera perdue.",
                 "error": "Impossible d'enregistrer la narration du facteur."
             },
             "rotation": {
@@ -613,8 +616,7 @@
                 "iterations_label": "Itérations (B)",
                 "helper": "Optionnel. Rééchantillonne les Q-sorts B fois pour estimer des intervalles de confiance sur les scores factoriels.",
                 "running": "Bootstrap en cours…",
-                "se_column": "Erreur-type moyenne (z)",
-                "tooltip": "Bootstrap non paramétrique des Q-sorts (rééchantillonnés avec remise) ; l'analyse est répétée B fois pour estimer les IC à 95 % des z-scores."
+                "se_column": "Erreur-type moyenne (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostics",
@@ -623,6 +625,7 @@
                 "map": "MAP de Velicer",
                 "advisory": "Indicateurs consultatifs. La rétention en Q-méthode dépend aussi de l'interprétabilité et de la stabilité (Watts & Stenner 2012).",
                 "preview_range_title": "Aperçu par k",
+                "preview_range_error": "L'aperçu n'a pas pu être calculé. Vous pouvez tout de même lancer l'analyse.",
                 "preview_range_disabled": "L'aperçu n'est pris en charge qu'avec PCA + varimax. L'extraction centroid et la rotation jugementale sont path-dépendantes ; lancez un run réel pour les inspecter.",
                 "select_k": "{{k}} facteurs",
                 "empty_factor": "Facteur vide (sur-factorisation)",
@@ -1014,9 +1017,11 @@
                     "duplicate_codes": "Codes d'énoncés en double : {{codes}}",
                     "missing_stmt_translations": "L'énoncé {{index}} n'a pas de traduction",
                     "invalid_grid_config": "Configuration de grille invalide : doit être une liste",
-                    "invalid_grid_structure": "Structure de grille invalide : {{error}}"
+                    "invalid_grid_structure": "Structure de grille invalide : {{error}}",
+                    "invalid_field": "{{field}} : {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Ce fichier ne contient pas le mot de passe de l'étude : définissez-le de nouveau après l'import.",
                     "grid_capacity_mismatch": "La nombre d'énoncés ({{count}}) ne correspond pas à la capacité de la grille ({{capacity}})",
                     "missing_consent_draft": "Titre ou description du consentement manquant (étude en brouillon)",
                     "external_branding_logo": "Le logo de la marque utilise une URL externe : {{url}}",
@@ -1817,12 +1822,12 @@
                 "no_results": "Aucun enregistrement ne correspond à votre requête"
             },
             "errors": {
-                "load_failed": "Synchronisation interrompue. Vérifiez votre connexion."
+                "load_failed": "Synchronisation interrompue. Vérifiez votre connexion.",
+                "member_only_title": "Vous avez un accès en lecture seule",
+                "member_only": "Seuls les membres du projet peuvent voir les réponses individuelles. Demandez le rôle Membre au propriétaire du projet."
             },
             "export_emails_success": "Emails exportés avec succès",
             "empty": {
-                "no_participants_title": "Aucun participant pour l'instant",
-                "no_participants_desc": "Partagez le lien de votre étude pour commencer à collecter des réponses.",
                 "contract_title": "Aucune soumission pour le moment",
                 "contract_body": "Les soumissions et exports apparaîtront ici. Partagez le lien d'étude pour commencer la collecte.",
                 "contract_cta": "Ouvrir la vue d'ensemble"

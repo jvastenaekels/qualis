@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tuckerPhi, matchFactorsByPhi, findBestMatchForFactor } from './tuckerPhi';
+import { tuckerPhi, matchFactorsByPhi } from './tuckerPhi';
 
 describe('tuckerPhi', () => {
     it('returns 1 for identical vectors', () => {
@@ -57,6 +57,29 @@ describe('matchFactorsByPhi', () => {
         expect(matches[0]?.phi).toBeCloseTo(-1, 5);
     });
 
+    it('gives a factor its closest twin, even when an earlier factor also leans on it', () => {
+        const a = [
+            [1, 0],
+            [0.2, 1],
+        ];
+        const twinOfSecond = [[0], [1]];
+        expect(matchFactorsByPhi(a, twinOfSecond)).toEqual([{ aIndex: 1, bIndex: 0, phi: 1 }]);
+    });
+
+    it('leaves an empty factor out, on either side', () => {
+        const full = [
+            [1, 0],
+            [0, 1],
+        ];
+        const firstEmpty = [
+            [0, 0],
+            [0, 1],
+        ];
+        const secondOnly = [{ aIndex: 1, bIndex: 1, phi: 1 }];
+        expect(matchFactorsByPhi(firstEmpty, full)).toEqual(secondOnly);
+        expect(matchFactorsByPhi(full, firstEmpty)).toEqual(secondOnly);
+    });
+
     it('handles different n_factors by leaving extra columns unmatched', () => {
         const a = [
             [1, 0],
@@ -82,49 +105,5 @@ describe('matchFactorsByPhi', () => {
         const matches = matchFactorsByPhi(a, b);
         expect(matches).toHaveLength(1);
         expect(matches[0]).toMatchObject({ aIndex: 0, bIndex: 0 });
-    });
-});
-
-describe('findBestMatchForFactor', () => {
-    const bMatrix = [
-        [1, 0],
-        [0, 1],
-        [1, 0],
-    ];
-
-    it('picks the highest |φ| from unused columns', () => {
-        const aCol = [1, 0, 1];
-        const used = new Set<number>();
-        const m = findBestMatchForFactor(0, aCol, bMatrix, used);
-        expect(m).not.toBeNull();
-        expect(m?.bIndex).toBe(0);
-        expect(m?.phi).toBeCloseTo(1, 5);
-    });
-
-    it('skips already-used columns', () => {
-        const aCol = [1, 0, 1];
-        const used = new Set([0]);
-        const m = findBestMatchForFactor(0, aCol, bMatrix, used);
-        expect(m?.bIndex).toBe(1);
-    });
-
-    it('returns null when all columns are used', () => {
-        const aCol = [1, 0, 1];
-        const used = new Set([0, 1]);
-        expect(findBestMatchForFactor(0, aCol, bMatrix, used)).toBeNull();
-    });
-
-    it('preserves negative phi for sign-flipped match', () => {
-        const flipped = [
-            [-1, 0],
-            [0, -1],
-            [-1, 0],
-        ];
-        const m = findBestMatchForFactor(0, [1, 0, 1], flipped, new Set());
-        expect(m?.phi).toBeCloseTo(-1, 5);
-    });
-
-    it('returns null for empty bMatrix row width', () => {
-        expect(findBestMatchForFactor(0, [1], [[]], new Set())).toBeNull();
     });
 });

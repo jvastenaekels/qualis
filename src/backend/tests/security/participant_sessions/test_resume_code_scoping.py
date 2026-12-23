@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 3 Task 7 — Resume-code lookup scoping.
+"""Resume-code lookup scoping.
 
 Resume codes are short, memorable strings (~9M combinations of
 ``adjective-noun-NNN`` per language). They are generated globally
@@ -34,7 +34,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 @pytest.mark.asyncio

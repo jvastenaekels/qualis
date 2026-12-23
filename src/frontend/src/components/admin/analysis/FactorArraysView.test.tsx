@@ -1,7 +1,7 @@
-import { renderWithProviders, screen, within } from '@/test-utils/test-utils';
-import { describe, it, expect } from 'vitest';
+import { fireEvent, renderWithProviders, screen, within } from '@/test-utils/test-utils';
+import { describe, it, expect, vi } from 'vitest';
 import { FactorArraysView } from './FactorArraysView';
-import type { AnalysisResult } from '@/api/model';
+import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 
 // ── Fixture ────────────────────────────────────────────────────────────────────
 // 2 factors, 6 statements with varied factor_array scores so we can test
@@ -202,5 +202,49 @@ describe('FactorArraysView', () => {
         // And non-distinguishing statements should have white background
         const whiteCards = container.querySelectorAll('.bg-white');
         expect(whiteCards.length).toBeGreaterThan(0);
+    });
+
+    it('shows no grid for a factor that no sort defines', () => {
+        const [first, second] = FIXTURE.factor_characteristics;
+        const result = {
+            ...FIXTURE,
+            factor_characteristics: [first, { ...second, n_flagged: 0 }],
+            statement_scores: FIXTURE.statement_scores.map((s) => ({
+                ...s,
+                z_scores: [s.z_scores[0], null],
+                factor_arrays: [s.factor_arrays[0], null],
+            })),
+        } as AnalysisResult;
+
+        renderWithProviders(<FactorArraysView result={result} />);
+
+        expect(
+            screen.getByText('No sort defines this factor. Try fewer factors.')
+        ).toBeInTheDocument();
+        expect(screen.getByRole('table', { name: /Factor 1/ })).toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: /Factor 2/ })).not.toBeInTheDocument();
+    });
+
+    it('keeps the text being typed when the narratives are hidden, then shown again', () => {
+        const run = { id: 5, factor_notes: {} } as AnalysisRunRead;
+        const view = (shown: boolean) => (
+            <FactorArraysView
+                result={FIXTURE}
+                currentRun={run}
+                slug="demo"
+                showFactorNarratives={shown}
+                onToggleFactorNarratives={vi.fn()}
+            />
+        );
+        const { rerender } = renderWithProviders(view(true));
+        const [hint] = screen.getAllByText(/Add an interpretive narrative/i);
+        fireEvent.click(hint as HTMLElement);
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'not saved yet' } });
+
+        rerender(view(false));
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        rerender(view(true));
+
+        expect(screen.getByRole('textbox')).toHaveValue('not saved yet');
     });
 });

@@ -476,7 +476,7 @@
             },
             "advanced": {
                 "title": "Lisäasetukset",
-                "summary": "Rotaatio: {{rotation}} · Merkintä: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotaatio: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "pois",
                 "bootstrap_on": "{{n}} iteraatiota"
             },
@@ -512,11 +512,14 @@
             "caption_characteristics": "Faktorien ominaisuudet ja luotettavuustilastot",
             "caption_correlations": "Faktorien välinen korrelaatiomatriisi",
             "retry": "Yritä uudelleen",
-            "flagging_method": "Merkintä",
-            "auto": "Automaattinen",
-            "manual": "Manuaalinen",
-            "manual_flag_hint": "Napsauta lataussolua merkitäksesi/poistaaksesi osallistujan merkinnän kyseiselle faktorille. Suorita analyysi uudelleen päivittääksesi tulokset.",
+            "manual_flag_hint": "Napsauta latausta merkitäksesi osallistujan kyseiselle faktorille ja uudelleen poistaaksesi merkinnän. Näkyvissä oleva tulos säilyy: uudelleen suorittaminen luo uuden.",
+            "flags": {
+                "adjust": "Muokkaa merkintöjä",
+                "rerun": "Suorita uudelleen näillä merkinnöillä",
+                "cell": "{{participant}} määrittää faktorin {{factor}} (lataus {{loading}})"
+            },
             "no_flagged_participants": "Yhtään osallistujaa ei ole merkitty millekään faktorille. Kokeile muuttaa faktorien lukumäärää tai merkintämenetelmää.",
+            "empty_factor": "Mikään lajittelu ei määritä tätä faktoria. Kokeile pienempää faktorien määrää.",
             "no_statement_scores": "Väittämäpisteitä ei saatavilla. Varmista, että osallistujia on merkitty vähintään yhdelle faktorille.",
             "no_characteristics": "Faktorien ominaisuustietoja ei saatavilla.",
             "export": "Vie",
@@ -539,7 +542,6 @@
             "help_extraction": "PCA maksimoi selitetyn varianssin. Sentroidi on matemaattisesti vähemmän rajoitettu.",
             "help_n_factors": "Jokainen faktori edustaa erillistä näkökulmaa.",
             "help_rotation": "Varimax erottaa faktorit yksinkertaisempaa rakennetta varten.",
-            "help_flagging": "Automaattinen: merkitsee yhdellä faktorilla kuormittavat osallistujat. Manuaalinen: säätö osallistujakohtaisesti.",
             "rotation": {
                 "judgmental": {
                     "label": "Harkintaan perustuva (manuaalinen)",
@@ -562,8 +564,7 @@
                 "iterations_label": "Iteraatiot (B)",
                 "helper": "Valinnainen. Ottaa Q-lajitteluista otokset B kertaa persentiililuottamusvälien arvioimiseksi faktoripisteille.",
                 "running": "Bootstrap käynnissä…",
-                "se_column": "Keskim. KV (z)",
-                "tooltip": "Q-lajittelujen ei-parametrinen bootstrap (otokset takaisinpalauttaen); analyysi toistetaan B kertaa 95 %:n persentiililuottamusvälien (2,5.–97,5. persentiili) arvioimiseksi z-arvoille. Uudelleenotanta ei säilytä osallistujien identiteettiä, joten jokainen uudelleenotos merkitään automaattisesti, vaikka tallennetussa ajossa olisi käytetty manuaalista merkintää."
+                "se_column": "Keskim. KV (z)"
             },
             "guide_loadings_title": "Faktorilatausten lukeminen",
             "guide_loadings_1": "Jokainen lataus on korrelaatio (-1 – +1) osallistujan ja faktorin (jaetun näkökulman) välillä.",
@@ -633,6 +634,7 @@
                 "cancel_aria": "Peruuta muokkaus",
                 "aria": "Muokkaa faktorin {{n}} narratiivia",
                 "saved": "Faktorin narratiivi tallennettu.",
+                "unsaved": "Kirjoittamaasi faktorin narratiivia ei ole tallennettu. Jos poistut nyt, menetät sen.",
                 "error": "Faktorin narratiivin tallentaminen epäonnistui."
             },
             "explore": {
@@ -642,6 +644,7 @@
                 "map": "Velicerin MAP",
                 "advisory": "Vain ohjaava. Q-menetelmän faktorien säilyttäminen riippuu myös tulkittavuudesta ja vakaudesta (Watts & Stenner 2012).",
                 "preview_range_title": "Esikatselu k:lle",
+                "preview_range_error": "Esikatselua ei voitu laskea. Voit silti suorittaa analyysin.",
                 "preview_range_disabled": "Esikatselu tukee vain PCA + varimax -yhdistelmää. Centroid-poiminta ja arvioon perustuva rotaatio ovat polkuriippuvaisia; aja oikea analyysi tarkastellaksesi.",
                 "select_k": "{{k}} faktoria",
                 "empty_factor": "Tyhjä faktori (ylifaktoroitu)",
@@ -1037,9 +1040,11 @@
                     "duplicate_codes": "Väittämien tunnisteissa on kaksoiskappaleita: {{codes}}",
                     "missing_stmt_translations": "Väittämältä {{index}} puuttuvat käännökset",
                     "invalid_grid_config": "Virheellinen grid_config: on oltava lista",
-                    "invalid_grid_structure": "Virheellinen grid_config-rakenne: {{error}}"
+                    "invalid_grid_structure": "Virheellinen grid_config-rakenne: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Tämä tiedosto ei sisällä tutkimuksen salasanaa: aseta se uudelleen tuonnin jälkeen.",
                     "grid_capacity_mismatch": "Väittämien määrä ({{count}}) ei vastaa ruudukon kapasiteettia ({{capacity}})",
                     "missing_consent_draft": "Suostumuksen otsikko tai kuvaus puuttuu (luonnostila)",
                     "external_branding_logo": "Brändilogo käyttää ulkoista URL-osoitetta: {{url}}",
@@ -1845,12 +1850,12 @@
                 "no_results": "Ei tuloksia"
             },
             "errors": {
-                "load_failed": "Tietojen lataus epäonnistui. Päivitä sivu."
+                "load_failed": "Tietojen lataus epäonnistui. Päivitä sivu.",
+                "member_only_title": "Sinulla on vain lukuoikeus",
+                "member_only": "Vain projektin jäsenet näkevät yksittäiset vastaukset. Pyydä projektin omistajalta Jäsen-rooli."
             },
             "export_emails_success": "Sähköpostit viety onnistuneesti",
             "empty": {
-                "no_participants_title": "Ei vielä osallistujia",
-                "no_participants_desc": "Jaa tutkimuksesi linkki aloittaaksesi vastausten keräämisen.",
                 "contract_title": "Ei vielä lähetyksiä",
                 "contract_body": "Lähetykset ja viennit ilmestyvät tähän. Jaa tutkimuslinkki aloittaaksesi keräämisen.",
                 "contract_cta": "Avaa tutkimuksen yleisnäkymä"

@@ -244,4 +244,32 @@ describe('generateAnalysisXlsx', () => {
         ]);
         expect(narratives.getColumn(2).width).toBe(80);
     });
+
+    it('leaves the scores of an empty factor blank, not zero', async () => {
+        const [first, second] = mockResult.factor_characteristics;
+        const blob = await generateAnalysisXlsx({
+            ...mockResult,
+            statement_scores: mockResult.statement_scores.map((s) => ({
+                ...s,
+                z_scores: [s.z_scores[0], null],
+                factor_arrays: [s.factor_arrays[0], null],
+            })),
+            factor_characteristics: [first, { ...second, n_flagged: 0, se_factor_scores: null }],
+        } as AnalysisResult);
+        const workbook = await loadWorkbook(blob);
+
+        // Code, Statement, F1 z, F2 z, F1 array, F2 array
+        const scores = getWorksheet(workbook, 'Statement Scores').getRow(2);
+        expect([3, 4, 5, 6].map((c) => scores.getCell(c).value)).toEqual([1.2, null, 1, null]);
+        const se = getWorksheet(workbook, 'Factor Characteristics').getRow(8);
+        expect(se.getCell(1).value).toBe('SE of Factor Scores');
+        expect(se.getCell(3).value).toBeNull();
+        const correlations = getWorksheet(workbook, 'Correlation Matrix');
+        expect(['B2', 'C2', 'B3', 'C3'].map((c) => correlations.getCell(c).value)).toEqual([
+            1,
+            null,
+            null,
+            null,
+        ]);
+    });
 });

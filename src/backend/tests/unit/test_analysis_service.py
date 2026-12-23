@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.services.analysis_service import (
+    mean_sort_distribution,
     align_factors_to_reference,
     apply_judgmental_rotations,
     apply_manual_flags,
@@ -55,8 +56,12 @@ def dataset():
 
 @pytest.fixture
 def sample_dump():
+    return _dump(REFERENCE_DATASET)
+
+
+def _dump(dataset):
     """Create a minimal study dump matching build_sort_matrix expectations."""
-    n_statements, n_participants = REFERENCE_DATASET.shape
+    n_statements, n_participants = dataset.shape
     statements = [
         {
             "id": i + 1,
@@ -73,7 +78,7 @@ def sample_dump():
                 "db_id": p + 1,
                 "status": "completed",
                 "is_discarded": False,
-                "scores": [int(REFERENCE_DATASET[s, p]) for s in range(n_statements)],
+                "scores": [int(dataset[s, p]) for s in range(n_statements)],
             }
         )
     return {
@@ -829,9 +834,9 @@ class TestClassifyWithNaN:
         )
         sed = np.array([[0.0, 0.3], [0.3, 0.0]])
         dist, cons = classify_statements(z_scores, sed, n_factors=2)
-        # All statements should be consensus since no valid pair comparisons
-        assert len(dist) == 0
-        assert len(cons) == 4
+        # Nothing was compared, so there is nothing to agree or differ on.
+        assert dist == []
+        assert cons == []
 
 
 class TestClassifyWithNonFiniteSED:
@@ -908,8 +913,8 @@ class TestClassifyWithNonFiniteSED:
         z_scores = np.array([[2.5, -2.5]])
         chars, _, sed = compute_factor_characteristics(loadings, flagged, z_scores)
         # Both factors' SE are non-finite (NaN) because ddof=1 needs >= 2 values.
-        assert not np.isfinite(chars[0]["se_factor_scores"])
-        assert not np.isfinite(chars[1]["se_factor_scores"])
+        assert chars[0]["se_factor_scores"] is None
+        assert chars[1]["se_factor_scores"] is None
         # The cross-factor SED is therefore non-finite too.
         assert not np.isfinite(sed[0, 1])
         dist, cons = classify_statements(z_scores, sed, n_factors=2)
@@ -1011,6 +1016,27 @@ class TestGridConfigDistribution:
         # Factor arrays should be produced
         assert result["factor_arrays"].shape == (9, 2)
 
+    def test_free_mode_arrays_do_not_depend_on_participant_order(self, dataset):
+        """The first participant used only two scores; nobody else did."""
+        dataset[:, 0] = [1, 1, 1, 1, 0, 0, 0, 0, 0]
+
+        def arrays(sorts):
+            result = run_analysis(sorts, n_factors=1, distribution_mode="free")
+            return result["factor_arrays"].tolist()
+
+        assert arrays(dataset) == arrays(dataset[:, ::-1])
+
+    def test_free_mode_says_which_shape_was_used(self, dataset):
+        note = (
+            "Free distribution: factor arrays use the average shape of all "
+            "included sorts."
+        )
+        free = run_analysis(dataset, n_factors=2, distribution_mode="free")
+        forced = run_analysis(dataset, n_factors=2, distribution_mode="forced")
+
+        assert note in free["warnings"]
+        assert note not in forced["warnings"]
+
     def test_free_distribution_mode_ignores_overcapacity_grid(self):
         """Free-mode capacities are not a forced factor-array distribution."""
         dataset = np.array(
@@ -1051,6 +1077,40 @@ class TestGridConfigDistribution:
         # so they may differ in sign from the raw extraction output.
         # Just check the shape is preserved.
         assert result["rotated_loadings"].shape == result["unrotated_loadings"].shape
+
+
+class TestEmptyFactor:
+    """A factor that no sort defines is an absence, not a series of zeros."""
+
+    @pytest.mark.parametrize("defining", [[0, 1], []])
+    def test_statement_is_not_consensus_without_a_comparison(self, dataset, defining):
+        """One factor defined, then none: nothing to compare with either way."""
+        flags = np.zeros((8, 2), dtype=bool)
+        flags[defining, 0] = True
+
+        result = run_analysis(
+            dataset, n_factors=2, flagging="manual", manual_flags_matrix=flags
+        )
+
+        assert result["distinguishing"] == []
+        assert result["consensus"] == []
+
+    def test_a_single_factor_has_no_consensus(self, dataset):
+        result = run_analysis(dataset, n_factors=1)
+
+        assert result["factor_characteristics"][0]["n_flagged"] == 8
+        assert result["consensus"] == []
+
+    def test_the_other_factors_are_still_compared(self, dataset):
+        flags = np.zeros((8, 3), dtype=bool)
+        flags[:4, 0] = True
+        flags[4:, 1] = True
+
+        result = run_analysis(
+            dataset, n_factors=3, flagging="manual", manual_flags_matrix=flags
+        )
+
+        assert len(result["distinguishing"]) + len(result["consensus"]) == 9
 
 
 class TestStandardizeFactorSigns:
@@ -1260,6 +1320,21 @@ class TestApplyJudgmentalRotations:
         np.testing.assert_array_equal(loadings, original)
 
 
+def _flip_extracted_factor(monkeypatch, factor: int, every: int = 1) -> None:
+    """Make extract_pca return ``factor`` reflected, on one call out of ``every``."""
+    calls = 0
+
+    def flipped(cor_mat, n_factors):
+        nonlocal calls
+        calls += 1
+        loadings = extract_pca(cor_mat, n_factors)
+        if calls % every == 0:
+            loadings[:, factor] *= -1
+        return loadings
+
+    monkeypatch.setattr("app.services.analysis_service.extract_pca", flipped)
+
+
 class TestRunAnalysisJudgmental:
     """Tests for run_analysis with rotation='judgmental'."""
 
@@ -1284,6 +1359,49 @@ class TestRunAnalysisJudgmental:
         assert result["manual_rotations"] == [
             {"factor_a": 1, "factor_b": 2, "angle_deg": 0.0}
         ]
+
+    @pytest.mark.parametrize("extraction", ["pca", "centroid"])
+    def test_judgmental_rotation_starts_from_the_displayed_loadings(
+        self, dataset, extraction
+    ):
+        """The angle is chosen while looking at the unrotated solution, so it must
+        turn the factors as shown there, signs included."""
+        rotations = [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}]
+        displayed = run_analysis(
+            dataset, n_factors=2, extraction=extraction, rotation="none"
+        )["rotated_loadings"]
+
+        result = run_analysis(
+            dataset,
+            n_factors=2,
+            extraction=extraction,
+            rotation="judgmental",
+            manual_rotations=rotations,
+        )
+
+        np.testing.assert_allclose(
+            result["rotated_loadings"],
+            standardize_factor_signs(apply_judgmental_rotations(displayed, rotations)),
+            atol=1e-12,
+        )
+
+    @pytest.mark.parametrize("flipped", [0, 1])
+    def test_judgmental_result_does_not_depend_on_eigenvector_sign(
+        self, dataset, monkeypatch, flipped
+    ):
+        """The sign of an eigenvector is arbitrary: it changes with the order of
+        the participants, or with the version of the linear algebra library."""
+        kwargs = {
+            "n_factors": 2,
+            "rotation": "judgmental",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+        }
+        expected = run_analysis(dataset, **kwargs)["rotated_loadings"]
+        _flip_extracted_factor(monkeypatch, flipped)
+
+        np.testing.assert_allclose(
+            run_analysis(dataset, **kwargs)["rotated_loadings"], expected, atol=1e-12
+        )
 
     def test_judgmental_requires_manual_rotations(self, dataset):
         """rotation='judgmental' with empty/None manual_rotations → ValueError."""
@@ -1390,6 +1508,70 @@ class TestAlignFactorsToReference:
 class TestBootstrapStability:
     """Tests for the non-parametric bootstrap of Q-sorts."""
 
+    def test_bootstrap_of_a_rotated_solution_ignores_eigenvector_sign(
+        self, dataset, monkeypatch
+    ):
+        """Every resample must be turned the way the full sample was: rotating a
+        reflected factor by the same angle gives a different solution."""
+        kwargs = {
+            "n_factors": 2,
+            "extraction": "pca",
+            "rotation": "judgmental",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+            "grid_config": None,
+        }
+        expected = compute_bootstrap_stability(dataset, 60, **kwargs)
+        _flip_extracted_factor(monkeypatch, 1, every=2)
+
+        assert compute_bootstrap_stability(dataset, 60, **kwargs) == expected
+
+    def test_bootstrap_turns_each_resample_like_the_full_sample(
+        self, dataset, monkeypatch
+    ):
+        """On a factor with two poles, the strongest loading changes side from one
+        resample to the next and the factor comes back reflected. Turned by the
+        same angle, it would no longer be the factor on screen."""
+        runs = []
+
+        def spy(data, **kwargs):
+            result = run_analysis(data, **kwargs)
+            runs.append((data, result["unrotated_loadings"]))
+            return result
+
+        monkeypatch.setattr("app.services.analysis_service.run_analysis", spy)
+        compute_bootstrap_stability(
+            dataset,
+            60,
+            n_factors=2,
+            extraction="pca",
+            rotation="judgmental",
+            manual_rotations=[{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+            grid_config=None,
+        )
+
+        (_, full), *resamples = runs
+        assert len(resamples) == 60
+        sorts = [tuple(sort) for sort in dataset.T]
+        for data, loadings in resamples:
+            drawn = [sorts.index(tuple(sort)) for sort in data.T]
+            assert np.all(np.sum(loadings * full[drawn], axis=0) >= 0)
+
+    def test_bootstrap_se_is_close_for_none_and_judgmental_zero(self, dataset):
+        kwargs = {
+            "n_factors": 2,
+            "extraction": "pca",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 0.0}],
+            "grid_config": None,
+        }
+        plain = compute_bootstrap_stability(dataset, 60, rotation="none", **kwargs)
+        turned = compute_bootstrap_stability(
+            dataset, 60, rotation="judgmental", **kwargs
+        )
+
+        np.testing.assert_allclose(
+            turned["factor_mean_se"], plain["factor_mean_se"], atol=1e-9
+        )
+
     def test_bootstrap_z_means_keep_reference_polarity(self, dataset):
         """Regression for the sign-flip / permutation bug: bootstrap z-score
         means must share the polarity of the full-sample reference solution on
@@ -1416,7 +1598,8 @@ class TestBootstrapStability:
             rng_seed=7,
         )
         z_mean = {
-            (e["statement_idx"], e["factor"] - 1): e["z_mean"] for e in res["statements"]
+            (e["statement_idx"], e["factor"] - 1): e["z_mean"]
+            for e in res["statements"]
         }
         # For each factor, the statement with the strongest reference loading
         # must keep its sign in the bootstrap mean, and the magnitude must not
@@ -1576,6 +1759,19 @@ def test_compute_parallel_analysis_n_pure_noise_returns_floor_1():
     assert n == 1
 
 
+def test_parallel_analysis_stops_at_the_first_failure(monkeypatch):
+    """Horn's rule: past the first factor that chance could explain, a later one
+    above its threshold is no evidence (common with more people than statements)."""
+    from app.services.analysis_service import compute_parallel_analysis_n
+
+    by_chance, observed = [2.0, 1.5, 1.0, 0.5], [3.0, 2.0, 0.9, 0.8]
+    eigenvalues = iter([np.array(by_chance)] * 3 + [np.array(observed)])
+    monkeypatch.setattr(np.linalg, "eigvalsh", lambda _: next(eigenvalues))
+
+    four_people = REFERENCE_DATASET[:, :4]
+    assert compute_parallel_analysis_n(four_people, n_simulations=3) == 2
+
+
 # --- compute_velicer_map_n ---
 
 
@@ -1669,3 +1865,27 @@ def test_compute_preview_range_consistency_with_run_analysis(sample_dump):
     )
     assert rows[0]["n_distinguishing"] == len(real["distinguishing"])
     assert rows[0]["n_consensus"] == len(real["consensus"])
+
+
+def test_cross_loaders_are_counted():
+    """One person shares two views: significant on both factors, defining neither."""
+    from app.services.analysis_service import compute_preview_range
+
+    rng = np.random.default_rng(1)
+    shape = np.repeat([-2, -1, 0, 1, 2], 6)
+    view_a, view_b = rng.permutation(shape), rng.permutation(shape)
+    both = shape[np.argsort(np.argsort(view_a + view_b, kind="stable"))]
+    dataset = np.column_stack([view_a] * 3 + [view_b] * 3 + [both]).astype(float)
+    loadings = run_analysis(dataset, n_factors=2)["rotated_loadings"]
+    assert np.all(np.abs(loadings[-1]) > 0.5)
+
+    (row,) = compute_preview_range(_dump(dataset), [2], "pca", "varimax", "auto")
+
+    assert row["n_cross_loaders"] == 1
+
+
+def test_mean_sort_distribution() -> None:
+    """Each sort is ordered, then averaged rank by rank (0.5 rounds to even)."""
+    dataset = np.array([[0, 1], [0, 2], [3, 3]], dtype=np.float64)
+
+    assert mean_sort_distribution(dataset).tolist() == [0, 1, 3]

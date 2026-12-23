@@ -117,8 +117,6 @@ describe('useExplorePhase', () => {
         expect(result.current.extraction).toBe('pca');
         expect(result.current.nFactors).toBe(3);
         expect(result.current.rotation).toBe('varimax');
-        expect(result.current.flagging).toBe('auto');
-        expect(result.current.manualFlags).toEqual({});
     });
 
     it('setExtraction and setRotation update form state', () => {
@@ -148,25 +146,6 @@ describe('useExplorePhase', () => {
         expect(result.current.nFactors).toBe(5);
     });
 
-    it('setFlagging to auto clears manualFlags', () => {
-        const { result } = renderHook(() => useExplorePhase('test-study', vi.fn()), {
-            wrapper: AllTheProviders,
-        });
-
-        // Switch to manual first; manualFlags is empty initially.
-        act(() => {
-            result.current.setFlagging('manual');
-        });
-        expect(result.current.flagging).toBe('manual');
-
-        // Switching back to auto clears the flags
-        act(() => {
-            result.current.setFlagging('auto');
-        });
-        expect(result.current.manualFlags).toEqual({});
-        expect(result.current.flagging).toBe('auto');
-    });
-
     it('handleRunAnalysis calls mutate with current form values', () => {
         const mockMutate = vi.fn();
         mockAnalysisMutationHook.mockReturnValue({ mutate: mockMutate, isPending: false });
@@ -193,7 +172,6 @@ describe('useExplorePhase', () => {
                     extraction: 'centroid',
                     rotation: 'none',
                     flagging: 'auto',
-                    manual_flags: undefined,
                 }),
             }),
             expect.any(Object)
@@ -399,7 +377,7 @@ describe('useExplorePhase', () => {
                 wrapper: AllTheProviders,
             });
             expect(result.current.manualRotations).toEqual([]);
-            expect(result.current.isJudgmentalWithoutRotations).toBe(false);
+            expect(result.current.isJudgmentalIncomplete).toBe(false);
         });
 
         it('addManualRotation appends a row with default values', () => {
@@ -477,19 +455,19 @@ describe('useExplorePhase', () => {
             expect(result.current.manualRotations).toEqual([]);
         });
 
-        it('isJudgmentalWithoutRotations is true when rotation is judgmental and list is empty', () => {
+        it('isJudgmentalIncomplete is true when rotation is judgmental and list is empty', () => {
             const { result } = renderHook(() => useExplorePhase('test-study', vi.fn()), {
                 wrapper: AllTheProviders,
             });
             act(() => {
                 result.current.setRotation('judgmental');
             });
-            expect(result.current.isJudgmentalWithoutRotations).toBe(true);
+            expect(result.current.isJudgmentalIncomplete).toBe(true);
 
             act(() => {
                 result.current.addManualRotation();
             });
-            expect(result.current.isJudgmentalWithoutRotations).toBe(false);
+            expect(result.current.isJudgmentalIncomplete).toBe(false);
         });
 
         it('handleRunAnalysis sends manual_rotations only when rotation is judgmental', () => {
@@ -680,7 +658,6 @@ describe('useExplorePhase', () => {
                         n_factors_range: [2],
                         extraction: 'pca',
                         rotation: 'varimax',
-                        flagging: 'auto',
                     }),
                 })
             );
@@ -714,6 +691,26 @@ describe('useExplorePhase', () => {
             });
             // defaults are extraction=pca, rotation=varimax
             expect(result.current.canPreviewRange).toBe(true);
+        });
+
+        it('reports a failed preview until it is retried or the settings change', async () => {
+            mockPreviewRangeMutation.mockReturnValue({
+                mutateAsync: vi.fn().mockRejectedValue(new Error('down')),
+                isPending: false,
+            });
+            const { result } = renderHook(() => useExplorePhase('test-slug', vi.fn()), {
+                wrapper: AllTheProviders,
+            });
+            const fail = () => act(() => result.current.handlePreviewRange([2]));
+
+            await fail();
+            expect(result.current.previewError).toBe(true);
+            act(() => result.current.retryPreview());
+            expect(result.current.previewError).toBe(false);
+
+            await fail();
+            act(() => result.current.setRotation('none'));
+            expect(result.current.previewError).toBe(false);
         });
 
         it('handlePreviewRange is a no-op when canPreviewRange is false', async () => {

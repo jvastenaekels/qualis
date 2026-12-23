@@ -3,6 +3,7 @@
 import pytest
 from datetime import datetime, timezone
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.models import (
     Participant,
@@ -194,6 +195,118 @@ class TestAnalysisRun:
         assert len(data["statement_scores"]) == 4
         assert len(data["factor_characteristics"]) == 2
 
+    async def test_empty_factor_has_no_scores(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        headers = auth_token_factory(test_user)
+        person = await db.scalar(
+            select(Participant.id).where(Participant.study_id == study.id).limit(1)
+        )
+
+        response = await client.post(
+            f"/api/admin/studies/{study.slug}/analysis/run",
+            json={
+                "n_factors": 2,
+                "flagging": "manual",
+                "manual_flags": {str(person): 1},
+            },
+            headers=headers,
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        for statement in data["statement_scores"]:
+            assert None not in (statement["z_scores"][0], statement["factor_arrays"][0])
+            assert statement["z_scores"][1] is None
+            assert statement["factor_arrays"][1] is None
+        defined, empty = data["factor_characteristics"]
+        assert defined["se_factor_scores"] > 0
+        assert empty["se_factor_scores"] is None
+        assert data["warnings"] == [
+            "Factor 2 has no defining sorts: it has no factor array, z-scores or "
+            "standard error."
+        ]
+        assert data["consensus"] == []
+        assert data["correlation_matrix"] == [[1.0, None], [None, None]]
+
+    async def test_no_bootstrap_for_flags_set_by_hand(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        person = await db.scalar(
+            select(Participant.id).where(Participant.study_id == study.id).limit(1)
+        )
+
+        response = await client.post(
+            f"/api/admin/studies/{study.slug}/analysis/run",
+            json={
+                "n_factors": 1,
+                "flagging": "manual",
+                "manual_flags": {str(person): 1},
+                "bootstrap_iterations": 100,
+            },
+            headers=auth_token_factory(test_user),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["bootstrap"] is None
+        assert response.json()["warnings"] == [
+            "No bootstrap for flags set by hand: it flags each resample "
+            "automatically, so it would describe other factors than these."
+        ]
+
+    async def test_warns_when_the_flags_were_chosen_on_other_loadings(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        headers = auth_token_factory(test_user)
+        url = f"/api/admin/studies/{study.slug}/analysis"
+        people = (
+            await db.scalars(
+                select(Participant)
+                .where(Participant.study_id == study.id)
+                .order_by(Participant.id)
+            )
+        ).all()
+        await client.post(f"{url}/run", json={"n_factors": 1}, headers=headers)
+        base = (await client.get(f"{url}/runs", headers=headers)).json()[0]["id"]
+        again = {
+            "n_factors": 1,
+            "flagging": "manual",
+            "manual_flags": {str(people[0].id): 1},
+            "flags_run_id": base,
+        }
+
+        same = await client.post(f"{url}/run", json=again, headers=headers)
+        assert same.json()["warnings"] == []
+
+        people[2].is_discarded = True
+        await db.commit()
+        changed = await client.post(f"{url}/run", json=again, headers=headers)
+        assert changed.json()["warnings"] == [
+            "The flags were chosen on an earlier result whose loadings differ from "
+            "these: check that each participant is still flagged on the right factor."
+        ]
+
     async def test_run_too_many_factors(
         self,
         client: AsyncClient,
@@ -243,6 +356,40 @@ class TestAnalysisRun:
         )
         assert response.status_code == 400
         assert "manual_flags" in response.json()["message"]
+
+    async def test_flag_on_a_discarded_participant(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        people = (
+            await db.scalars(
+                select(Participant)
+                .where(Participant.study_id == study.id)
+                .order_by(Participant.id)
+            )
+        ).all()
+        flags = {str(p.id): 1 for p in people}
+        code = str(people[0].session_token)[:8].upper()
+        people[0].is_discarded = True
+        await db.commit()
+
+        response = await client.post(
+            f"/api/admin/studies/{study.slug}/analysis/run",
+            json={"n_factors": 1, "flagging": "manual", "manual_flags": flags},
+            headers=auth_token_factory(test_user),
+        )
+
+        assert response.status_code == 400
+        assert response.json()["message"] == (
+            f"{code} is flagged but no longer part of the analysis (discarded, or no "
+            "complete sort). Remove that flag, then run again."
+        )
 
     async def test_run_centroid_no_rotation(
         self,
@@ -364,9 +511,7 @@ class TestAnalysisRunJudgmental:
                 "n_factors": 2,
                 "rotation": "judgmental",
                 "flagging": "auto",
-                "manual_rotations": [
-                    {"factor_a": 1, "factor_b": 4, "angle_deg": 30.0}
-                ],
+                "manual_rotations": [{"factor_a": 1, "factor_b": 4, "angle_deg": 30.0}],
             },
             headers=headers,
         )
@@ -417,9 +562,7 @@ class TestAnalysisRunJudgmental:
                 "n_factors": 2,
                 "rotation": "varimax",
                 "flagging": "auto",
-                "manual_rotations": [
-                    {"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}
-                ],
+                "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
             },
             headers=headers,
         )
@@ -478,6 +621,21 @@ class TestAnalysisRunBootstrap:
         ).json()
         assert len(runs) == 1
         assert runs[0]["bootstrap_iterations"] == 200
+
+    async def test_bootstrap_too_long_for_the_platform_is_refused(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+    ):
+        response = await client.post(
+            f"/api/admin/studies/{seed_study.slug}/analysis/run",
+            json={"n_factors": 2, "bootstrap_iterations": 2001},
+            headers=auth_token_factory(test_user),
+        )
+        assert response.status_code == 422
+        assert "2000" in response.text
 
     async def test_bootstrap_omitted_keeps_regular_response(
         self,
@@ -668,10 +826,7 @@ class TestAnalysisRunHistory:
             headers=headers,
         )
         assert patch_response.status_code == 200
-        assert (
-            patch_response.json()["notes"]
-            == "final analysis used in submission"
-        )
+        assert patch_response.json()["notes"] == "final analysis used in submission"
 
     async def test_patch_run_factor_notes_persists_and_validates(
         self,
@@ -1022,9 +1177,7 @@ class TestAnalysisRunHistory:
 
         # Attach a comment so the endpoint has something to potentially leak.
         entry_result = await db.execute(
-            sel(QSortEntry)
-            .where(QSortEntry.participant_id == first_p)
-            .limit(1)
+            sel(QSortEntry).where(QSortEntry.participant_id == first_p).limit(1)
         )
         entry = entry_result.scalar_one()
         entry.card_comment = "in-study rationale"

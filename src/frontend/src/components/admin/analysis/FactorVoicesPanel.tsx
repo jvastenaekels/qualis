@@ -9,6 +9,8 @@ import {
     useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet,
     useListCommentsForParticipantsApiAdminStudiesSlugAnalysisCommentsGet,
 } from '@/api/generated';
+import type { ApiError } from '@/api/client';
+import { usePermission } from '@/hooks/usePermission';
 import {
     buildQuestionsMap,
     resolveAudioQuestionLabel,
@@ -222,7 +224,8 @@ export function FactorVoicesPanel({
     );
 
     const participantIds = flaggedParticipants.map((p) => p.db_id).join(',');
-    const queryEnabled = !!slug && flaggedParticipants.length > 0;
+    const { isViewer } = usePermission();
+    const queryEnabled = !isViewer && !!slug && flaggedParticipants.length > 0;
 
     const audiosQuery = useListAudiosForParticipantsApiAdminStudiesSlugAnalysisAudiosGet(
         slug,
@@ -255,8 +258,16 @@ export function FactorVoicesPanel({
     );
 
     const isLoading = audiosQuery.isLoading || commentsQuery.isLoading;
-    const isError = audiosQuery.isError || commentsQuery.isError;
-    const hasNoMaterial = !isLoading && !isError && participantsWithMaterial.length === 0;
+    // Comments and recordings are individual responses: for project members only.
+    // The orval error type is the validation one; the client throws ApiError.
+    const memberOnly =
+        isViewer ||
+        [audiosQuery.error, commentsQuery.error].some(
+            (e) => (e as unknown as ApiError | null)?.status === 403
+        );
+    const isError = !memberOnly && (audiosQuery.isError || commentsQuery.isError);
+    const hasNoMaterial =
+        !memberOnly && !isLoading && !isError && participantsWithMaterial.length === 0;
 
     return (
         <div className="mt-5 border border-slate-100 rounded-xl bg-slate-50/60 p-4 space-y-3">
@@ -301,6 +312,15 @@ export function FactorVoicesPanel({
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                     {t('admin.analysis.factor_voices.loading', 'Loading recordings…')}
                 </div>
+            )}
+
+            {memberOnly && (
+                <p className="text-xs text-slate-600 py-1">
+                    {t(
+                        'admin.data.errors.member_only',
+                        'Only project members can see individual responses. Ask the project owner for the Member role.'
+                    )}
+                </p>
             )}
 
             {isError && (

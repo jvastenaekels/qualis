@@ -5,8 +5,10 @@ import { toast } from 'sonner';
 import { Pencil, Check, X, NotebookText } from 'lucide-react';
 import {
     useUpdateAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdPatch,
+    getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryKey,
     getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey,
 } from '@/api/generated';
+import type { AnalysisRunRead } from '@/api/model';
 
 export interface FactorNoteEditorHandle {
     /**
@@ -24,12 +26,14 @@ interface FactorNoteEditorProps {
     factorIndex: number;
     /** The narrative currently saved on the server, or `''`. */
     currentNote: string;
+    /** Told whether the editor holds text that is not saved yet. */
+    onUnsavedChange?: (factorIndex: number, isUnsaved: boolean) => void;
 }
 
 const MAX_LENGTH = 4000;
 
 export const FactorNoteEditor = forwardRef<FactorNoteEditorHandle, FactorNoteEditorProps>(
-    function FactorNoteEditor({ slug, runId, factorIndex, currentNote }, ref) {
+    function FactorNoteEditor({ slug, runId, factorIndex, currentNote, onUnsavedChange }, ref) {
         const { t } = useTranslation();
         const queryClient = useQueryClient();
         const factorKey = String(factorIndex + 1);
@@ -37,11 +41,16 @@ export const FactorNoteEditor = forwardRef<FactorNoteEditorHandle, FactorNoteEdi
         const [isEditing, setIsEditing] = useState(false);
         const [draft, setDraft] = useState(currentNote);
 
-        // Reset the draft whenever the source of truth (currentNote) changes —
-        // e.g. when the user navigates between runs.
+        // Follow the saved note, but never replace text that is being typed.
         useEffect(() => {
-            setDraft(currentNote);
-        }, [currentNote]);
+            if (!isEditing) setDraft(currentNote);
+        }, [currentNote, isEditing]);
+
+        const isUnsaved = isEditing && draft !== currentNote;
+        useEffect(() => {
+            onUnsavedChange?.(factorIndex, isUnsaved);
+            return () => onUnsavedChange?.(factorIndex, false);
+        }, [onUnsavedChange, factorIndex, isUnsaved]);
 
         useImperativeHandle(
             ref,
@@ -75,7 +84,15 @@ export const FactorNoteEditor = forwardRef<FactorNoteEditorHandle, FactorNoteEdi
                     data: { factor_notes: { [factorKey]: draft } },
                 },
                 {
-                    onSuccess: () => {
+                    onSuccess: (saved) => {
+                        // The page and the export read the notes from the result itself.
+                        queryClient.setQueryData<AnalysisRunRead>(
+                            getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryKey(
+                                slug,
+                                runId
+                            ),
+                            (run) => run && { ...run, factor_notes: saved.factor_notes }
+                        );
                         queryClient.invalidateQueries({
                             queryKey:
                                 getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey(slug),

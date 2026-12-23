@@ -5,6 +5,8 @@ import AnalysisPage from './AnalysisPage';
 import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 import type { EigenvalueResult } from '@/api/model';
 import { ApiError } from '@/api/client';
+import { useMutation } from '@tanstack/react-query';
+import { useAuthStore } from '@/store/useAuthStore';
 
 // Mock sonner
 vi.mock('sonner', () => ({
@@ -20,7 +22,11 @@ const {
     mockUpdateRunMutation,
     mockDeleteRunMutation,
     mockListAnalysisRuns,
+    mockUseBlocker,
+    mockPreviewRange,
 } = vi.hoisted(() => ({
+    mockPreviewRange: vi.fn(),
+    mockUseBlocker: vi.fn(),
     mockEigenvaluesHook: vi.fn(),
     mockAnalysisMutationHook: vi.fn(),
     mockListRunsHook: vi.fn(),
@@ -41,14 +47,8 @@ vi.mock('@/api/generated', () => ({
     getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey: vi.fn(() => [
         '/api/admin/studies/test-study/analysis/runs',
     ]),
-    // Preview-range mutation lives in useExplorePhase; idle stub is enough
-    // for AnalysisPage integration tests (no test triggers the action).
-    usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost: () => ({
-        mutateAsync: vi.fn().mockResolvedValue({ rows: [] }),
-        isPending: false,
-        isError: false,
-        error: null,
-    }),
+    usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost: () =>
+        useMutation({ mutationFn: mockPreviewRange }),
     // FactorVoicesPanel renders inside the results tab and calls these hooks
     // — return idle/empty queries so the panel renders the empty state
     // without a real network call.
@@ -84,6 +84,7 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useParams: () => ({ studySlug: 'test-study', projectSlug: 'test-project' }),
+        useBlocker: mockUseBlocker,
     };
 });
 
@@ -215,6 +216,8 @@ const mockRun: AnalysisRunRead = {
 
 describe('AnalysisPage', () => {
     beforeEach(() => {
+        mockUseBlocker.mockReturnValue({ state: 'unblocked', proceed: vi.fn(), reset: vi.fn() });
+        mockPreviewRange.mockResolvedValue({ rows: [] });
         vi.clearAllMocks();
         mockAnalysisMutationHook.mockReturnValue({
             mutate: vi.fn(),
@@ -376,7 +379,7 @@ describe('AnalysisPage', () => {
         expect(screen.getByRole('combobox', { name: /^Factors$/i })).toBeInTheDocument();
     });
 
-    it('reveals Rotation/Flagging when "Advanced settings" Accordion is opened (Wave C)', async () => {
+    it('reveals Rotation when "Advanced settings" Accordion is opened (Wave C)', async () => {
         mockEigenvaluesHook.mockReturnValue({
             data: mockEigenvalues,
             isLoading: false,
@@ -391,18 +394,98 @@ describe('AnalysisPage', () => {
 
         // First open the outer "Advanced configuration" accordion (the
         // ExplorerPanel slot wrapper), then the inner "Advanced settings"
-        // accordion that hosts Rotation/Flagging/Bootstrap.
+        // accordion that hosts Rotation/Bootstrap.
         await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
         const advancedTrigger = await screen.findByRole('button', {
             name: /Advanced settings/i,
         });
         await user.click(advancedTrigger);
 
-        // After expanding, Rotation + Flagging dropdowns appear
+        // After expanding, the Rotation dropdown appears
         expect(await screen.findByRole('combobox', { name: /Rotation/i })).toBeInTheDocument();
-        expect(screen.getByRole('combobox', { name: /Flagging/i })).toBeInTheDocument();
         // Bootstrap toggle is also inside the advanced panel
         expect(screen.getByLabelText(/Run bootstrap stability/i)).toBeInTheDocument();
+    });
+
+    it('asks for the preview once when it fails, then again only on demand', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        mockPreviewRange.mockRejectedValue(new Error('down'));
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, { initialEntries: [ANALYSIS_PATH] });
+
+        const retry = await screen.findByRole('button', { name: 'Retry' });
+        expect(screen.getByRole('alert')).toHaveTextContent('The preview could not be computed.');
+        expect(mockPreviewRange).toHaveBeenCalledTimes(1);
+
+        await user.click(retry);
+        expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+        expect(mockPreviewRange).toHaveBeenCalledTimes(2);
+    });
+
+    it('never lets the bootstrap count go over what the server accepts', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, { initialEntries: [ANALYSIS_PATH] });
+        await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
+        await user.click(await screen.findByRole('button', { name: /Advanced settings/i }));
+        await user.click(screen.getByLabelText(/Run bootstrap stability/i));
+        const count = screen.getByRole('spinbutton', { name: 'Iterations (B)' });
+        expect(count).toHaveAttribute('max', '2000');
+
+        await user.clear(count);
+        await user.type(count, '5000');
+        expect(count).toHaveValue(2000);
+    });
+
+    it('takes a negative rotation angle as typed, and does not run without an angle', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        const mutate = vi.fn();
+        mockAnalysisMutationHook.mockReturnValue({ mutate, isPending: false });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?rotation=judgmental`],
+        });
+        await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
+        await user.click(await screen.findByRole('button', { name: 'Add rotation' }));
+        const angle = screen.getByRole('spinbutton', { name: 'by' });
+        const run = screen.getByRole('button', { name: 'Commit and interpret' });
+
+        await user.clear(angle);
+        expect(angle).toHaveValue(null);
+        expect(run).toBeDisabled();
+
+        await user.type(angle, '-45');
+        expect(angle).toHaveValue(-45);
+        await user.click(run);
+        expect(mutate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    manual_rotations: [{ factor_a: 1, factor_b: 2, angle_deg: -45 }],
+                }),
+            }),
+            expect.anything()
+        );
     });
 
     it('factor dropdown is capped at eigenvalues.length - 1', async () => {
@@ -948,6 +1031,101 @@ describe('AnalysisPage', () => {
         expect(screen.getByRole('tab', { name: /factor arrays/i })).toBeInTheDocument();
         // FactorCanvas chips are gone in Overview mode.
         expect(screen.queryByRole('tab', { name: 'F1' })).not.toBeInTheDocument();
+    });
+
+    describe('flagging by hand', () => {
+        beforeEach(() => {
+            mockGetRunHook.mockReturnValue({
+                data: mockRun,
+                isLoading: false,
+                isSuccess: true,
+                isError: false,
+                error: null,
+            });
+        });
+        const openLoadings = () =>
+            renderWithProviders(<AnalysisPage />, {
+                initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42&mode=overview`],
+            });
+
+        it('runs the result again with the flags chosen in the table', async () => {
+            const mutate = vi.fn();
+            mockAnalysisMutationHook.mockReturnValue({ mutate, isPending: false });
+            const user = userEvent.setup();
+            openLoadings();
+            expect(screen.queryByRole('button', { name: /P003/ })).not.toBeInTheDocument();
+
+            await user.click(await screen.findByRole('button', { name: 'Adjust flags' }));
+            const cell = screen.getByRole('button', { name: /P003 .*factor 1/ });
+            expect(cell).toHaveAttribute('aria-pressed', 'false');
+            await user.click(cell);
+            expect(cell).toHaveAttribute('aria-pressed', 'true');
+            await user.click(screen.getByRole('button', { name: 'Run again with these flags' }));
+
+            expect(mutate.mock.calls[0][0].data).toMatchObject({
+                flagging: 'manual',
+                manual_flags: { 1: 1, 2: 1, 3: 1 },
+            });
+        });
+
+        it('is not offered to a viewer, who cannot run an analysis', async () => {
+            useAuthStore.setState({
+                currentProject: { id: 1, slug: 'p', title: 'P', user_role: 'viewer' },
+            });
+            openLoadings();
+            expect(await screen.findByRole('tab', { name: /loadings/i })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Adjust flags' })).not.toBeInTheDocument();
+            useAuthStore.setState({ currentProject: null });
+        });
+    });
+
+    it('opens the overview from its address, so leaving a note for it can be held back', async () => {
+        mockGetRunHook.mockReturnValue({
+            data: mockRun,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+        });
+
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42&mode=overview`],
+        });
+
+        expect(await screen.findByRole('tab', { name: /factor arrays/i })).toBeInTheDocument();
+    });
+
+    it('asks before an unsaved narrative is lost', async () => {
+        mockGetRunHook.mockReturnValue({
+            data: mockRun,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+        });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42`],
+        });
+        const leaves = () =>
+            mockUseBlocker.mock.calls.at(-1)?.[0]({
+                currentLocation: { pathname: ANALYSIS_PATH, search: '?focus=f1' },
+                nextLocation: { pathname: ANALYSIS_PATH, search: '?focus=f2' },
+            });
+        await screen.findByRole('tab', { name: 'F1' });
+        expect(leaves()).toBe(false);
+
+        const reset = vi.fn();
+        mockUseBlocker.mockReturnValue({ state: 'blocked', proceed: vi.fn(), reset });
+        await user.click(screen.getByText(/Add an interpretive narrative/i));
+        await user.type(screen.getByRole('textbox', { hidden: true }), 'x');
+        expect(leaves()).toBe(true);
+
+        expect(screen.getByRole('alertdialog')).toHaveTextContent(
+            'The factor narrative you are writing is not saved.'
+        );
+        await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+        expect(reset).toHaveBeenCalled();
     });
 
     it('clicking Per-factor focus switches back from Overview', async () => {

@@ -1758,7 +1758,7 @@
           "admin-studies"
         ],
         "summary": "Validate Study Import",
-        "description": "Validate an imported study payload without creating the study.\n\nEach section is checked by a dedicated `_check_*` helper that returns\nits own error / warning lists; this orchestrator aggregates them and\nbuilds the summary.",
+        "description": "Validate an imported study payload without creating the study.",
         "operationId": "validate_study_import_api_admin_studies_validate_import_post",
         "security": [
           {
@@ -7149,6 +7149,18 @@
             "title": "Manual Flags",
             "description": "Manual participant-to-factor assignments (participant_db_id \u2192 factor_number, 1-indexed)"
           },
+          "flags_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags Run Id",
+            "description": "The run whose loadings the manual flags were chosen on. The result carries a warning when its own loadings differ."
+          },
           "manual_rotations": {
             "anyOf": [
               {
@@ -7168,7 +7180,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 5000.0,
+                "maximum": 2000.0,
                 "minimum": 100.0
               },
               {
@@ -7287,13 +7299,20 @@
           "correlation_matrix": {
             "items": {
               "items": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "type": "array"
             },
             "type": "array",
             "title": "Correlation Matrix",
-            "description": "Between-factor correlation matrix: n_factors x n_factors"
+            "description": "Between-factor correlation matrix: n_factors x n_factors. None for a factor without defining sorts."
           },
           "manual_rotations": {
             "items": {
@@ -9078,9 +9097,16 @@
             "title": "Composite Reliability"
           },
           "se_factor_scores": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Se Factor Scores",
-            "description": "Standard error of factor scores"
+            "description": "Standard error of factor scores; null when no sort defines the factor"
           }
         },
         "type": "object",
@@ -11299,7 +11325,14 @@
           },
           "factor_arrays": {
             "items": {
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "type": "array",
             "title": "Factor Arrays"
@@ -11433,7 +11466,14 @@
           },
           "factor_arrays": {
             "items": {
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "type": "array",
             "title": "Factor Arrays"

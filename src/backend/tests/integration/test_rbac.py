@@ -137,6 +137,39 @@ class TestStudyRBAC:
         res = await client.delete(f"/api/admin/studies/{study.slug}", headers=headers)
         assert res.status_code == expected_delete
 
+    @pytest.mark.parametrize("role", [ProjectRole.member, ProjectRole.viewer])
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "dump",
+            "analysis/comments?participant_ids=1",
+            "analysis/audios?participant_ids=1",
+        ],
+    )
+    async def test_only_members_read_individual_responses(
+        self,
+        client: AsyncClient,
+        user_factory,
+        project_factory,
+        study_factory,
+        project_member_factory,
+        auth_token_factory,
+        role,
+        path,
+    ):
+        owner = await user_factory()
+        ws = await project_factory(owner=owner)
+        study = await study_factory(project=ws, owner=owner)
+        reader = await user_factory()
+        await project_member_factory(ws, reader, role)
+
+        res = await client.get(
+            f"/api/admin/studies/{study.slug}/{path}",
+            headers=auth_token_factory(reader),
+        )
+
+        assert res.status_code == (200 if role == ProjectRole.member else 403)
+
 
 @pytest.mark.asyncio
 class TestIsolation:

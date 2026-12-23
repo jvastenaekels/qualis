@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Erweiterte Einstellungen",
-                "summary": "Rotation: {{rotation}} · Markierung: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotation: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "aus",
                 "bootstrap_on": "{{n}} Iterationen"
             },
@@ -585,11 +585,14 @@
             "caption_characteristics": "Faktoreigenschaften und Reliabilitätsstatistiken",
             "caption_correlations": "Faktor-zu-Faktor-Korrelationsmatrix",
             "retry": "Erneut versuchen",
-            "flagging_method": "Markierung",
-            "auto": "Automatisch",
-            "manual": "Manuell",
-            "manual_flag_hint": "Klicken Sie auf eine Ladungszelle, um einen Teilnehmer für diesen Faktor zu markieren/zu entmarkieren. Führen Sie die Analyse erneut aus, um die Ergebnisse zu aktualisieren.",
+            "manual_flag_hint": "Klicken Sie auf eine Ladung, um diesen Teilnehmer für den Faktor zu markieren, und erneut, um die Markierung zu entfernen. Das angezeigte Ergebnis bleibt erhalten: Eine erneute Ausführung erstellt ein neues.",
+            "flags": {
+                "adjust": "Markierungen anpassen",
+                "rerun": "Mit diesen Markierungen erneut ausführen",
+                "cell": "{{participant}} definiert Faktor {{factor}} (Ladung {{loading}})"
+            },
             "no_flagged_participants": "Keine Teilnehmer für irgendeinen Faktor markiert. Versuchen Sie, die Anzahl der Faktoren oder die Markierungsmethode anzupassen.",
+            "empty_factor": "Keine Sortierung definiert diesen Faktor. Versuchen Sie es mit weniger Faktoren.",
             "no_statement_scores": "Keine Aussagenwerte verfügbar. Stellen Sie sicher, dass Teilnehmer für mindestens einen Faktor markiert sind.",
             "no_characteristics": "Keine Faktoreigenschaften verfügbar.",
             "export": "Exportieren",
@@ -612,7 +615,6 @@
             "help_extraction": "PCA maximiert die erklärte Varianz. Zentroid ist mathematisch weniger eingeschränkt.",
             "help_n_factors": "Jeder Faktor repräsentiert einen eigenständigen Standpunkt.",
             "help_rotation": "Varimax trennt Faktoren für eine einfachere Struktur.",
-            "help_flagging": "Automatisch: Teilnehmer markieren, die genau auf einen Faktor laden. Manuell: Überschreibung je Teilnehmer.",
             "guide_loadings_title": "Faktorladungen lesen",
             "guide_loadings_1": "Jede Ladung ist eine Korrelation (-1 bis +1) zwischen einem Teilnehmer und einem Faktor (gemeinsamer Standpunkt).",
             "guide_loadings_2": "Hervorgehobene Werte überschreiten die Signifikanzschwelle, die über der Tabelle angezeigt wird.",
@@ -680,6 +682,7 @@
                 "cancel_aria": "Bearbeitung abbrechen",
                 "aria": "Interpretation von Faktor {{n}} bearbeiten",
                 "saved": "Faktorinterpretation gespeichert.",
+                "unsaved": "Die Faktorinterpretation, die Sie gerade schreiben, ist nicht gespeichert. Wenn Sie jetzt fortfahren, geht sie verloren.",
                 "error": "Faktorinterpretation konnte nicht gespeichert werden."
             },
             "rotation": {
@@ -704,8 +707,7 @@
                 "iterations_label": "Iterationen (B)",
                 "helper": "Optional. Führt B-faches Resampling der Q-Sortierungen durch, um Konfidenzintervalle für Faktorwerte zu schätzen.",
                 "running": "Bootstrap läuft…",
-                "se_column": "Mittlerer SE (z)",
-                "tooltip": "Nicht-parametrischer Bootstrap der Q-Sortierungen (Resampling mit Zurücklegen); Analyse wird B-mal wiederholt, um 95 %-Konfidenzintervalle für Z-Werte zu schätzen."
+                "se_column": "Mittlerer SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostik",
@@ -714,6 +716,7 @@
                 "map": "Velicers MAP",
                 "advisory": "Nur beratend. Die Faktorenanzahl in der Q-Methode hängt auch von Interpretierbarkeit und Stabilität ab (Watts & Stenner 2012).",
                 "preview_range_title": "Vorschaubereich",
+                "preview_range_error": "Die Vorschau konnte nicht berechnet werden. Sie können die Analyse trotzdem ausführen.",
                 "preview_range_disabled": "Vorschaubereich unterstützt nur PCA + Varimax. Zentroid-Extraktion und urteilsbasierte Rotation sind pfadabhängig; führen Sie einen echten Lauf durch, um zu prüfen.",
                 "select_k": "{{k}} Faktoren",
                 "empty_factor": "Leerer Faktor (Über-Faktorisierung)",
@@ -1105,9 +1108,11 @@
                     "duplicate_codes": "Doppelte Aussagecodes: {{codes}}",
                     "missing_stmt_translations": "Aussage {{index}} fehlen Übersetzungen",
                     "invalid_grid_config": "Ungültige grid_config: muss eine Liste sein",
-                    "invalid_grid_structure": "Ungültige grid_config-Struktur: {{error}}"
+                    "invalid_grid_structure": "Ungültige grid_config-Struktur: {{error}}",
+                    "invalid_field": "{{field}}: {{reason}}"
                 },
                 "warnings": {
+                    "password_not_imported": "Diese Datei enthält das Passwort der Studie nicht: Legen Sie es nach dem Import erneut fest.",
                     "grid_capacity_mismatch": "Anzahl der Aussagen ({{count}}) stimmt nicht mit der Rasterkapazität ({{capacity}}) überein",
                     "missing_consent_draft": "Einwilligungstitel oder -beschreibung fehlt (Entwurf)",
                     "external_branding_logo": "Branding-Logo verwendet eine externe URL: {{url}}",
@@ -1905,12 +1910,12 @@
                 "no_results": "Keine Datensätze entsprechen Ihrer Suchanfrage"
             },
             "errors": {
-                "load_failed": "Cloud-Synchronisierung unterbrochen. Bitte überprüfen Sie Ihre Verbindung."
+                "load_failed": "Cloud-Synchronisierung unterbrochen. Bitte überprüfen Sie Ihre Verbindung.",
+                "member_only_title": "Sie haben nur Lesezugriff",
+                "member_only": "Nur Projektmitglieder können einzelne Antworten sehen. Bitten Sie den Eigentümer des Projekts um die Rolle Mitglied."
             },
             "export_emails_success": "E-Mails erfolgreich exportiert",
             "empty": {
-                "no_participants_title": "Noch keine Teilnehmer",
-                "no_participants_desc": "Teilen Sie Ihren Studienlink, um mit der Datenerhebung zu beginnen.",
                 "contract_title": "Noch keine Einreichungen",
                 "contract_body": "Einreichungen und Exporte erscheinen hier. Teilen Sie den Studienlink, um mit der Datenerhebung zu beginnen.",
                 "contract_cta": "Studienübersicht öffnen"

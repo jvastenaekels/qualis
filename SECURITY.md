@@ -66,7 +66,7 @@ These are not a guarantee of security but document the design choices reviewers 
 - **Participant IPs.** Hashed with a configurable salt (`IP_HASH_SALT`) before any storage.
 - **GDPR Art. 17 erasure.** Both participant self-service (session-token-bound) and admin-mediated. Bulk anonymisation with cutoff date for retention enforcement. Audit-trail logging.
 - **Audit trail.** `app.audit` logger emits structured entries for security-relevant admin mutations (user CRUD, role change, project-member management, study state transitions, study delete, bulk anonymisation).
-- **Error reporting.** Unhandled exceptions stay in the operator's own logs; browser errors are posted to the backend's `/api/logs`. No third-party telemetry SDK is a dependency (guarded by `tests/security/wave_7/test_no_third_party_telemetry.py`).
+- **Error reporting.** Unhandled exceptions stay in the operator's own logs; browser errors are posted to the backend's `/api/logs`. No third-party telemetry SDK is a dependency (guarded by `tests/security/logs/test_no_third_party_telemetry.py`).
 - **Security headers.** CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy via custom middleware.
 - **Self-hosted by design.** Operators choose their data residency; no third-party SaaS in the request path.
 - **Access-token revocation on password change** (F-03-010, 2026-05-03 audit). JWT tokens carry `iat`; `get_current_user` rejects tokens issued before `user.password_changed_at` advances. The `change_password` self-serve flow bumps `password_changed_at` so all in-flight tokens for that user are immediately invalidated.
@@ -83,7 +83,7 @@ These are not a guarantee of security but document the design choices reviewers 
 - **Security-scans CI gate**. `.github/workflows/security-scans.yml` runs gitleaks, pip-audit, npm-audit, semgrep (OWASP Top Ten), and a custom `request.url`-in-loggers lint on every PR. Third-party GitHub Actions are SHA-pinned. Dependabot ships weekly Python / npm / GHA updates.
 - **Dockerfile + nginx hardening** (F-02-006/007). Backend runs as non-root `app` user; nginx rejects unexpected `Host` headers (default allowlist; operator can extend via `NGINX_HOST_ALLOWLIST` build arg).
 - **Direct dependency floors** (Wave 6 from 2026-05-03 audit). pygments, python-dotenv, requests pinned in `pyproject.toml` to their CVE-fix versions to prevent transitive-constraint drift.
-- **Cross-tenant access regression suite** (F-04-001). 95-case IDOR harness (`src/backend/tests/security/wave_3/test_admin_idor_harness.py`) tests every admin endpoint for cross-project access denial; runs on every PR via `make ci`.
+- **Cross-tenant access regression suite** (F-04-001). 95-case IDOR harness (`src/backend/tests/security/project_isolation/test_admin_idor_harness.py`) tests every admin endpoint for cross-project access denial; runs on every PR via `make ci`.
 
 ## Audit history
 

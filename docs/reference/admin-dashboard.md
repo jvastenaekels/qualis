@@ -170,7 +170,12 @@ Eigenvalues with a Kaiser reference line at `λ = 1`. Source: `GET /api/admin/st
 | Extraction | PCA / Centroid | Centroid follows Brown 1980. |
 | Number of factors | Integer | Default suggested from Kaiser criterion. |
 | Rotation | Varimax / None | Varimax uses Kaiser normalization. |
-| Flagging | Auto / Manual | Auto-flag threshold: significance at `1.96 / sqrt(n_statements)`, plus dominance (highest loading on a single factor). |
+
+### Flagging
+
+A new analysis flags sorts automatically: significance at `1.96 / sqrt(n_statements)`, plus dominance (highest loading on a single factor).
+
+To flag by hand, open a result, go to **Overview → Loadings** and click **Adjust flags**. Click a loading to flag that participant on the factor, and again to remove the flag. **Run again with these flags** creates a new result with the same extraction, number of factors and rotation; the original is kept. There is no bootstrap for flags set by hand: it flags each resample automatically, so it would describe other factors. Viewers cannot do this. The run is refused, with the participant's code, if a flagged participant has since been discarded. If the loadings have changed since the original result, for example because a response came in, the new result carries a warning asking you to check the flags.
 
 ### Explorer panel
 
@@ -184,7 +189,7 @@ Diagnostic block surfaced at the top of the Analysis page. Source: `POST /api/ad
 
 | Tab | Content |
 | --- | ------- |
-| Loadings | Participant × factor loadings, with significance highlighting and flag controls. |
+| Loadings | Participant × factor loadings, with significance highlighting and **Adjust flags**. |
 | Factor Arrays | Composite Q-sort per factor (weighted z-scores of flagged participants). |
 | Statements | Z-scores, factor positions, distinguishing/consensus classifications at p < 0.05, 0.01, 0.001 (Standard Error of Differences). |
 | Characteristics | Eigenvalues, variance explained, composite reliability (Spearman-Brown), factor correlation matrix. |
@@ -201,7 +206,7 @@ Use it to check that two runs produce the same factor structure after a perturba
 
 ### Factor canvas
 
-A focus-mode view for one factor at a time. The factor array sits on the left; a **voices panel** on the right pulls participant material for the highest-loading flagged participants — post-sort comments, audio playback, distinguishing statements at the column extremes — that you can pin onto the canvas to ground each interpretive claim in specific participant voices. Per-factor researcher notes save back to the run.
+A focus-mode view for one factor at a time. The factor array sits on the left; a **voices panel** on the right pulls participant material for the highest-loading flagged participants — post-sort comments, audio playback, distinguishing statements at the column extremes — that you can pin onto the canvas to ground each interpretive claim in specific participant voices. Comments and recordings are individual responses, so only Owners and Members see them; a Viewer sees the results without them. Per-factor researcher notes save back to the run.
 
 Each run is persisted to the audit trail (`AnalysisRun`); past runs are accessible from the history panel and can be reloaded or deleted. Notes on a run are editable; results are immutable.
 

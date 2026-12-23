@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Audit Wave B — API error hygiene & info-leak hardening (B1–B4).
+"""API error hygiene & info-leak hardening (B1–B4).
 
 These endpoints previously echoed ``str(e)`` to clients and/or caught bare
 ``Exception`` (masking server faults as client errors). Each test pins down

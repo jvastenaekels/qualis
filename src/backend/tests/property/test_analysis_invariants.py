@@ -333,7 +333,7 @@ def test_distinguishing_zscores_actually_differ(matrix: np.ndarray) -> None:
     """
     n_factors = _safe_n_factors(matrix)
     # At least 2 factors are needed for distinguishing classification to be
-    # meaningful.  With 1 factor there are no pairs → everything is consensus.
+    # meaningful.  With 1 factor there are no pairs → nothing to classify.
     assume(n_factors >= 2)
 
     try:

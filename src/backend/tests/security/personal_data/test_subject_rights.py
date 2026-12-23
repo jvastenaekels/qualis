@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 7 — GDPR data-subject rights (F-05-007 — Art. 15).
+"""GDPR data-subject rights (F-05-007 — Art. 15).
 
 Disposition
 -----------
@@ -227,7 +227,7 @@ async def test_article_15(
     assert response.status_code == 200, response.text
     assert "text/csv" in response.headers["content-type"]
 
-    rows = list(csv.DictReader(io.StringIO(response.text)))
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
     assert len(rows) == 1, "Per-participant export must return exactly one row"
     row = rows[0]
 

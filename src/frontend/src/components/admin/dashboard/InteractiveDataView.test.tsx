@@ -26,11 +26,14 @@
 
 import { computeAccessibleName } from 'dom-accessibility-api';
 import { renderWithProviders, screen, within } from '@/test-utils/test-utils';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { Routes, Route } from 'react-router-dom';
 import type { ReactElement } from 'react';
+import { ApiError } from '@/api/client';
+import type { ProjectWithRole } from '@/api/model';
 import { formatDateTime } from '@/lib/datetime';
+import { useAuthStore } from '@/store/useAuthStore';
 import type { DumpParticipant, DumpResponse } from './types';
 import InteractiveDataView from './InteractiveDataView';
 
@@ -50,7 +53,7 @@ function expectedSubmittedLabel(iso: string): string {
 const { mockDumpQuery } = vi.hoisted(() => ({ mockDumpQuery: vi.fn() }));
 
 vi.mock('@/api/generated', () => ({
-    useGetStudyDumpApiAdminStudiesSlugDumpGet: () => mockDumpQuery(),
+    useGetStudyDumpApiAdminStudiesSlugDumpGet: (...args: unknown[]) => mockDumpQuery(...args),
     getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey: (slug: string) => ['dump', slug],
 }));
 vi.mock('@/api/mutator', () => ({ customInstance: vi.fn() }));
@@ -498,5 +501,55 @@ describe('InteractiveDataView — discarded rows carry no resting opacity (task 
 
         expect(bodyRow).not.toHaveClass('bg-slate-50');
         expect(bodyRow.className).not.toMatch(/(?:^|\s)opacity-\d/);
+    });
+});
+
+describe('InteractiveDataView — when the data is not all there', () => {
+    afterEach(() => useAuthStore.setState({ currentProject: null }));
+
+    const query = (over: object) =>
+        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: false, error: null, ...over });
+    const memberOnly = /only project members can see individual responses/i;
+
+    it('shows neither a table nor an error while it loads', () => {
+        query({ isLoading: true });
+        renderWithProviders(<InteractiveDataView slug="demo" />);
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+    });
+
+    it('says that loading failed', () => {
+        query({ error: new ApiError(500, 'boom') });
+        renderWithProviders(<InteractiveDataView slug="demo" />);
+
+        expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('tells a viewer who can see the answers, without asking the server', () => {
+        useAuthStore.setState({ currentProject: { user_role: 'viewer' } as ProjectWithRole });
+        query({});
+        renderWithProviders(<InteractiveDataView slug="demo" />);
+
+        expect(screen.getByText(memberOnly)).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(mockDumpQuery).toHaveBeenCalledWith('demo', { query: { enabled: false } });
+    });
+
+    it('says the same when the server refuses', () => {
+        query({ error: new ApiError(403, 'no') });
+        renderWithProviders(<InteractiveDataView slug="demo" />);
+
+        expect(screen.getByText(memberOnly)).toBeInTheDocument();
+    });
+
+    it('invites to share the link when nobody took part yet', () => {
+        query({ data: { ...dumpResponseWithTranslations(['en']), participants: [] } });
+        renderWithProviders(<InteractiveDataView slug="demo" />);
+
+        expect(screen.getByText('No submissions yet')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
     });
 });

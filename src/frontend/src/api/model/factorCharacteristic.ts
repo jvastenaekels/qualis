@@ -18,6 +18,6 @@ export interface FactorCharacteristic {
     /** Average reliability coefficient */
     avg_rel_coef: number;
     composite_reliability: number;
-    /** Standard error of factor scores */
-    se_factor_scores: number;
+    /** Standard error of factor scores; null when no sort defines the factor */
+    se_factor_scores: number | null;
 }

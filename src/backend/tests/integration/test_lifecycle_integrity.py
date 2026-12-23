@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Audit Wave E — lifecycle & cross-entity integrity (E5 security, E1 GDPR).
+"""Lifecycle & cross-entity integrity (E5 security, E1 GDPR).
 
 E2/E3/E4 (all low-severity) are covered by the existing data-lifecycle /
 study tests for no-regression; their fixes are self-evident (per-row audit

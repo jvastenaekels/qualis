@@ -1,6 +1,7 @@
 import { renderWithProviders, screen, fireEvent, waitFor, act } from '@/test-utils/test-utils';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { createRef } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FactorNoteEditor, type FactorNoteEditorHandle } from './FactorNoteEditor';
 
 const { mockMutate, mockUpdateHook } = vi.hoisted(() => ({
@@ -13,6 +14,10 @@ vi.mock('@/api/generated', () => ({
     getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey: vi.fn(() => [
         '/api/admin/studies/demo/analysis/runs',
     ]),
+    getGetAnalysisRunApiAdminStudiesSlugAnalysisRunsRunIdGetQueryKey: (
+        slug: string,
+        id: number
+    ) => [`/api/admin/studies/${slug}/analysis/runs/${id}`],
 }));
 
 describe('FactorNoteEditor', () => {
@@ -106,6 +111,66 @@ describe('FactorNoteEditor', () => {
         rerender(<FactorNoteEditor slug="demo" runId={2} factorIndex={0} currentNote="B" />);
         expect(screen.getByText('B')).toBeInTheDocument();
         expect(screen.queryByText('A')).not.toBeInTheDocument();
+    });
+
+    it('writes a saved note into the result on screen, which the page and the export read', () => {
+        const queryClient = new QueryClient();
+        const runKey = ['/api/admin/studies/demo/analysis/runs/42'];
+        queryClient.setQueryData(runKey, { id: 42, result: 'big', factor_notes: { '1': 'one' } });
+        const saved = { '1': 'one', '2': 'two' };
+        mockMutate.mockImplementation((_vars, options) =>
+            options.onSuccess({ id: 42, factor_notes: saved })
+        );
+        renderWithProviders(
+            <QueryClientProvider client={queryClient}>
+                <FactorNoteEditor slug="demo" runId={42} factorIndex={1} currentNote="" />
+            </QueryClientProvider>
+        );
+
+        fireEvent.click(screen.getByRole('button'));
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'two' } });
+        fireEvent.click(screen.getByLabelText(/Save factor narrative/i));
+
+        expect(queryClient.getQueryData(runKey)).toEqual({
+            id: 42,
+            result: 'big',
+            factor_notes: saved,
+        });
+    });
+
+    it('keeps the text being typed when the saved note changes underneath', () => {
+        const { rerender } = renderWithProviders(
+            <FactorNoteEditor slug="demo" runId={1} factorIndex={0} currentNote="A" />
+        );
+        fireEvent.click(screen.getByLabelText(/Edit factor 1 narrative/i));
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'my text' } });
+
+        rerender(
+            <FactorNoteEditor slug="demo" runId={1} factorIndex={0} currentNote="a colleague's" />
+        );
+
+        expect(screen.getByRole('textbox')).toHaveValue('my text');
+    });
+
+    it('reports unsaved text, until it is cancelled', () => {
+        const onUnsavedChange = vi.fn();
+        renderWithProviders(
+            <FactorNoteEditor
+                slug="demo"
+                runId={1}
+                factorIndex={2}
+                currentNote="A"
+                onUnsavedChange={onUnsavedChange}
+            />
+        );
+        fireEvent.click(screen.getByLabelText(/Edit factor 3 narrative/i));
+        expect(onUnsavedChange).toHaveBeenLastCalledWith(2, false);
+
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'B' } });
+        expect(onUnsavedChange).toHaveBeenLastCalledWith(2, true);
+
+        fireEvent.click(screen.getByLabelText(/Cancel editing/i));
+        expect(onUnsavedChange).toHaveBeenLastCalledWith(2, false);
     });
 });
 

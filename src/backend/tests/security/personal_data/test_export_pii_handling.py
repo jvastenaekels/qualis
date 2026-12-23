@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 6 — Bulk export PII handling for anonymised participants
+"""Bulk export PII handling for anonymised participants
 (F-05-006).
 
 Pre-fix gap
@@ -277,7 +277,7 @@ class TestBulkExportsIncludeAnonymisedRows:
         )
         assert response.status_code == 200, response.text
 
-        rows = list(csv.DictReader(io.StringIO(response.text)))
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         # Both participants present.
         assert len(rows) == 2
 
@@ -330,8 +330,8 @@ class TestBulkExportsIncludeAnonymisedRows:
         # Header line + N_Users in the header should report 2 (both
         # active + anonymised).
         header_line = dat_content.splitlines()[0]
-        # Header format: "{slug:8}{n_users:3}{n_items:3}".
-        n_users_field = header_line[8:11].strip()
+        # Header format: "  0{n_users:3}{n_items:3} {title}".
+        n_users_field = header_line[3:6].strip()
         assert n_users_field == "2", (
             f"Expected 2 users (active + anonymised) in PQM header, got {header_line!r}"
         )
@@ -441,6 +441,6 @@ class TestPerParticipantExportsExcludeAnonymised:
         )
         assert response.status_code == 200, response.text
         # Header + 1 data row.
-        rows = list(csv.DictReader(io.StringIO(response.text)))
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         assert len(rows) == 1
         assert rows[0]["Participant_UID"] == str(active.session_token)

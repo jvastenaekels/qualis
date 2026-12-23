@@ -164,7 +164,7 @@ export async function generateAnalysisXlsx(
     // 6. Factor Characteristics — per-row formats
     const chars = result.factor_characteristics;
     const charHeader: (string | number)[] = ['Metric', ...chars.map((c) => `F${c.factor}`)];
-    const charMetrics: { label: string; values: number[]; fmt: string }[] = [
+    const charMetrics: { label: string; values: (number | null)[]; fmt: string }[] = [
         { label: 'Eigenvalue', values: chars.map((c) => c.eigenvalue), fmt: '0.000' },
         {
             label: 'Variance Explained (%)',
@@ -189,10 +189,7 @@ export async function generateAnalysisXlsx(
             fmt: '0.000',
         },
     ];
-    const charData: (string | number)[][] = [
-        charHeader,
-        ...charMetrics.map((m) => [m.label, ...m.values]),
-    ];
+    const charData: SheetCell[][] = [charHeader, ...charMetrics.map((m) => [m.label, ...m.values])];
     const wsChars = makeSheet('Factor Characteristics', charData);
     freezeHeaderRow(wsChars);
     for (let i = 0; i < charMetrics.length; i++) {
@@ -205,9 +202,10 @@ export async function generateAnalysisXlsx(
         '',
         ...Array.from({ length: nf }, (_, f) => `F${f + 1}`),
     ];
-    const corrRows: (string | number)[][] = result.correlation_matrix.map((row, i) => [
+    // Older results hold 0 for a factor without scores.
+    const corrRows: SheetCell[][] = result.correlation_matrix.map((row, i) => [
         `F${i + 1}`,
-        ...row.map((v) => v ?? 0),
+        ...row.map((v, j) => (chars[i]?.n_flagged === 0 || chars[j]?.n_flagged === 0 ? null : v)),
     ]);
     const wsCorr = makeSheet('Correlation Matrix', [corrHeader, ...corrRows]);
     freezeHeaderRow(wsCorr);

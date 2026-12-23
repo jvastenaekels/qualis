@@ -194,15 +194,21 @@ cd src/backend && uv run pytest tests/
 
 ```
 src/backend/tests/
-├── conftest.py             # Global fixtures (DB session, async client)
-├── test_admin_projects.py  # API Endpoint tests
-├── test_error_handling.py  # Error-handling tests
-├── unit/                   # Unit tests (bulk of the suite)
-├── integration/            # Integration tests
-├── security/               # Security tests
-├── property/               # Property-based tests
-└── ...
+├── conftest.py                # Global fixtures (DB session, async client)
+├── unit/                      # One function or class, no HTTP call
+├── integration/               # Endpoints and services against the test database
+├── property/                  # Property-based tests
+└── security/                  # What must never happen, filed by what is protected
+    ├── accounts/              # Sign-in, passwords, email change, account enumeration
+    ├── project_isolation/     # One project never reaches another's objects
+    ├── participant_sessions/  # Drafts, resume codes, audio uploads, double submits
+    ├── personal_data/         # Withdrawal, anonymisation, exports, subject rights
+    ├── logs/                  # No secret or personal data in logs or error answers
+    └── deployment/            # Dependencies, pinned actions, served files
 ```
+
+Name a folder and a file after the behaviour it checks, never after the audit or the
+batch of work that produced it.
 
 **Key Concept: `conftest.py`**
 The `conftest.py` file handles:

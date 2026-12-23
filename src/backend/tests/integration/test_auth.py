@@ -72,7 +72,7 @@ class TestRegistration:
         response now mirrors the new-user shape (201 + generic body) and
         the duplicate is signalled out-of-band via a "you already have
         an account" email — tested in
-        ``backend/tests/security/wave_5/test_register_enumeration.py``.
+        ``backend/tests/security/accounts/test_register_enumeration.py``.
         """
         response = await client.post(
             "/api/register",
