@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useStudyDesigner } from './useStudyDesigner';
-import type { StudyRead } from '@/api/model';
+import { areStudiesEqual, useStudyDesigner } from './useStudyDesigner';
+import type { StudyRead, StudyUpdate } from '@/api/model';
 
 const MOCK_STUDY: StudyRead = {
     id: 1,
@@ -232,5 +232,28 @@ describe('useStudyDesigner - a language that is removed', () => {
             label: { en: 'Age', fr: 'Âge', fi: 'Age' },
             options: [{ value: 'y', label: { fi: 'Young' } }],
         });
+    });
+});
+
+describe('areStudiesEqual and the order of the questions', () => {
+    const age = { type: 'number', label: { en: 'Age' } };
+    const city = { type: 'text', label: { en: 'City' } };
+    const presort = (fields: object) =>
+        ({ presort_config: { enabled: true, fields } }) as unknown as StudyUpdate;
+    const postsort = (questions: object) =>
+        ({ postsort_config: { questions } }) as unknown as StudyUpdate;
+
+    it.each([
+        ['first', presort],
+        ['last', postsort],
+    ])('sees questions moved in the %s questionnaire', (_name, withQuestions) => {
+        const study = withQuestions({ age, city });
+        expect(areStudiesEqual(study, withQuestions({ city, age }))).toBe(false);
+        expect(areStudiesEqual(study, withQuestions({ age, city }))).toBe(true);
+    });
+
+    it('ignores the order of the settings inside a question', () => {
+        const settings = { label: { en: 'Age' }, type: 'number' };
+        expect(areStudiesEqual(presort({ age }), presort({ age: settings }))).toBe(true);
     });
 });

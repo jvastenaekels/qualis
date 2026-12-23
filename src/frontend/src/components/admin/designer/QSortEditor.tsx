@@ -693,6 +693,15 @@ const QSortEditor = ({ readOnly, structureLocked }: QSortEditorProps) => {
     };
 
     const handleSaveStatement = () => {
+        if (editingCode !== editingId && statements.some((s) => s.code === editingCode)) {
+            toast.error(
+                t(
+                    'admin.design.qsort.set.code_taken',
+                    'This code is already used by another statement.'
+                )
+            );
+            return;
+        }
         updateDraft((d) => {
             // Locate the edited statement by its stable code, not a positional
             // index: a drag-reorder or an earlier-row delete while editing would

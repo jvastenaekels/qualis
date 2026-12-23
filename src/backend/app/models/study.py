@@ -120,7 +120,10 @@ class Study(Base):
         back_populates="study", cascade="all, delete-orphan", lazy="selectin"
     )
     statements: Mapped[list["Statement"]] = relationship(
-        back_populates="study", cascade="all, delete-orphan", lazy="selectin"
+        back_populates="study",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="Statement.display_order",
     )
     participants: Mapped[list["Participant"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         back_populates="study",

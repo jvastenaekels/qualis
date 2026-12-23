@@ -1450,6 +1450,7 @@
                     "reset_codes": "Réinitialiser les codes",
                     "confirm_reset_codes": "Êtes-vous sûr de vouloir re-sequencer tous les codes d'énoncés (S1, S2, S3...) ?",
                     "codes_reset": "Codes des énoncés réinitialisés",
+                    "code_taken": "Ce code est déjà utilisé par un autre énoncé.",
                     "save_item": "Enregistrer {{code}}",
                     "cancel_edit": "Annuler la modification de {{code}}",
                     "reorder_item": "Réorganiser {{code}}"

@@ -21,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import flag_modified
 
 from ..exceptions import ConflictError, NotFoundError, ValidationError
 from ..models import (
@@ -238,6 +239,9 @@ class StudyService:
 
                     value = await get_password_hash_async(value)
                 setattr(study, field, value)
+                if field in ("presort_config", "postsort_config"):
+                    # Two dicts are equal whatever their order: say that it moved.
+                    flag_modified(study, field)
 
             # Grid config
             if study_update.grid_config is not None:
@@ -266,7 +270,9 @@ class StudyService:
                 "is already used."
             )
 
-        return await StudyService._get_study_or_raise(db, study.slug)
+        slug = study.slug
+        db.expire(study, ["statements"])  # Read them again, in their new order.
+        return await StudyService._get_study_or_raise(db, slug)
 
     @staticmethod
     async def _refuse_repeats(

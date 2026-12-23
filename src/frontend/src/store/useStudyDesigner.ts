@@ -240,6 +240,12 @@ function normalizeStudyData(draft: StudyUpdate) {
     }
 }
 
+/** The questions are asked in the order of their keys, which the comparison below sorts. */
+const questionOrder = (study: StudyUpdate) => [
+    Object.keys(presortFields(study)),
+    Object.keys(postsortConfig(study)?.questions ?? {}),
+];
+
 /**
  * Compares two study objects by ignoring internal state fields.
  */
@@ -248,8 +254,8 @@ export function areStudiesEqual(a: StudyUpdate | null, b: StudyUpdate | null): b
     if (!a || !b) return false;
 
     // With stripInternalFields sorting keys, JSON.stringify becomes deterministic
-    const processedA = stripInternalFields(a);
-    const processedB = stripInternalFields(b);
+    const processedA = [stripInternalFields(a), questionOrder(a)];
+    const processedB = [stripInternalFields(b), questionOrder(b)];
 
     const jsonA = JSON.stringify(processedA);
     const jsonB = JSON.stringify(processedB);
