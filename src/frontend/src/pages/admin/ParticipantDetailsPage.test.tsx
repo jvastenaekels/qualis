@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, screen, waitFor } from '@/test-utils/test-utils';
 import ParticipantDetailsPage from './ParticipantDetailsPage';
 
-const { mockNavigate, mockInvalidate, mockDiscard } = vi.hoisted(() => ({
+const { mockNavigate, mockInvalidate, mockDiscard, mockRefetch } = vi.hoisted(() => ({
+    mockRefetch: vi.fn(),
     mockNavigate: vi.fn(),
     mockInvalidate: vi.fn(),
     mockDiscard: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('@/api/generated', () => ({
     }),
     useGetParticipantApiAdminStudiesParticipantsParticipantIdGet: () => ({
         data: { id: 55, code: 'ABCD1234', qsort_entries: [], audio_recordings: [] },
+        refetch: mockRefetch,
     }),
     useDiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscardPatch: () => ({
         mutateAsync: mockDiscard,
@@ -45,12 +47,15 @@ vi.mock('@/api/generated', () => ({
 describe('ParticipantDetailsPage', () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it('refreshes every view of the study after a discard', async () => {
+    // The server allows ten dumps a minute: a quick series of discards must not ask
+    // for one each time. The other views refresh when they are opened.
+    it('marks the other views stale after a discard, and reloads only this person', async () => {
         renderWithProviders(<ParticipantDetailsPage />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
 
-        await waitFor(() => expect(mockInvalidate).toHaveBeenCalledWith(expect.anything(), 'demo'));
+        await waitFor(() => expect(mockRefetch).toHaveBeenCalledOnce());
+        expect(mockInvalidate).toHaveBeenCalledWith(expect.anything(), 'demo', 'none');
         expect(mockDiscard).toHaveBeenCalled();
     });
 

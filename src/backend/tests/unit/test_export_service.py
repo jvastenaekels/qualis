@@ -325,6 +325,15 @@ class TestExportHardening:
         with pytest.raises(ValidationError, match="-6 to 13"):
             self._dat([[-7, 7]], study)
 
+    def test_dat_refuses_more_sorts_than_its_three_characters_hold(self):
+        """A fourth digit would shift the line, and 1000 sorts read back as 100."""
+        study = MockStudy([MockStatement(id=0, code="s0")])
+        study.grid_config = [{"score": 0, "capacity": 1}]
+
+        assert self._dat([[0]] * 999, study)[0].startswith("  0999  1")
+        with pytest.raises(ValidationError, match="999 sorts"):
+            self._dat([[0]] * 1000, study)
+
     @pytest.mark.parametrize("sorts", [[[0, 0, 0, 1], [0, 0, 1, 1]], []])
     def test_dat_of_a_free_study_counts_each_statement_once(self, sorts):
         """A free grid offers more places than there are statements."""

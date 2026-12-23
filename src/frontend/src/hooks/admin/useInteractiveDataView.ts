@@ -35,7 +35,7 @@ import {
     useGetStudyDumpApiAdminStudiesSlugDumpGet,
     getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions,
 } from '@/api/generated';
-import type { ApiError } from '@/api/client';
+import { ApiError } from '@/api/client';
 import { customInstance } from '@/api/mutator';
 import { usePermission } from '@/hooks/usePermission';
 import { parseUA } from '@/utils/uaParser';
@@ -282,8 +282,12 @@ export function useInteractiveDataView({
             try {
                 await exportFn();
                 toast.success(t('admin.export.success', 'Export successful'));
-            } catch (_e) {
-                toast.error(t('admin.export.error', 'Export failed. Try again.'));
+            } catch (error) {
+                toast.error(
+                    error instanceof ApiError && error.status === 400
+                        ? error.message
+                        : t('admin.export.error', 'Export failed. Try again.')
+                );
             } finally {
                 setIsExportLoading(false);
             }

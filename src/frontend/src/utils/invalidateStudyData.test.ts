@@ -11,14 +11,14 @@ describe('invalidateStudyData', () => {
             '/api/admin/studies/demo/stats',
             '/api/admin/studies/demo/data-inventory',
             '/api/admin/studies/demo/analysis/eigenvalues',
+            // Its participant count locks the designer; the lists show the same count.
+            '/api/admin/studies/demo',
+            '/api/admin/studies',
+            '/api/admin/studies/across-projects',
             // A participant's page is keyed without its study.
             '/api/admin/studies/participants/7',
         ];
-        const untouched = [
-            // The designer reads this one: refetching it would drop unsaved edits.
-            '/api/admin/studies/demo',
-            '/api/admin/studies/demo-2/dump',
-        ];
+        const untouched = ['/api/admin/studies/demo-2', '/api/admin/studies/demo-2/dump'];
         for (const key of [...stale, ...untouched]) client.setQueryData([key], {});
 
         await invalidateStudyData(client, 'demo');

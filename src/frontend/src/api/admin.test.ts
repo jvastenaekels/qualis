@@ -73,4 +73,20 @@ describe('AdminService', () => {
             'Failed to export participant JSON'
         );
     });
+
+    it('exportPQMethod passes on why the server refused', async () => {
+        const reason = 'The PQMethod format only holds scores from -6 to 13.';
+        fetchMock.mockResolvedValue(
+            createMockResponse({
+                ok: false,
+                status: 400,
+                json: async () => ({ code: 'validation_error', message: reason }),
+            })
+        );
+
+        await expect(AdminService.exportPQMethod('slug')).rejects.toMatchObject({
+            status: 400,
+            message: reason,
+        });
+    });
 });

@@ -659,9 +659,13 @@ class ExportService:
         score (3 each), then how many statements each score from -6 to 13 takes
         (3 each). Then one line per sort: a name (10) and two characters per score.
         R's import.pqmethod and Ken-Q read the same layout.
-
-        shortcut: 999 sorts at most, the width of the field; PQMethod stops earlier.
         """
+        if len(participants) > 999:
+            raise ValidationError(
+                "The PQMethod format holds 999 sorts at most, and this study has "
+                f"{len(participants)}. Use the CSV or the R-Kit instead."
+            )
+
         rows: list[list[int]] = []
         for p in participants:
             scores_map = {

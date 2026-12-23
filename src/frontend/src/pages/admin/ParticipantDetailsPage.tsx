@@ -39,6 +39,7 @@ export default function ParticipantDetailsPage() {
         data: participant,
         isLoading: isParticipantLoading,
         error,
+        refetch,
     } = useGetParticipantApiAdminStudiesParticipantsParticipantIdGet(Number(participantId), {
         query: {
             enabled: !!participantId && !Number.isNaN(Number(participantId)),
@@ -185,7 +186,9 @@ export default function ParticipantDetailsPage() {
                 participantId: participant.id,
                 data: { is_discarded: isDiscarded, discard_reason: reason ?? null },
             });
-            await invalidateStudyData(queryClient, effectiveSlug);
+            // Reload this person only: the study's dump is large, and rate-limited.
+            invalidateStudyData(queryClient, effectiveSlug, 'none');
+            refetch();
             toast.success(
                 isDiscarded
                     ? t('admin.data.toast.discarded', 'Participant discarded')

@@ -47,6 +47,8 @@ vi.mock('@/api/mutator', () => ({ customInstance: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 
+import { toast } from 'sonner';
+import { ApiError } from '@/api/client';
 import { downloadBlob } from '@/utils/downloadBlob';
 import { useInteractiveDataView } from './useInteractiveDataView';
 
@@ -243,5 +245,21 @@ describe('useInteractiveDataView — exports made in the browser', () => {
         for (const [blob] of files) {
             expect(await blob.text()).not.toContain('erased@example.org');
         }
+    });
+});
+
+describe('useInteractiveDataView — a refused export', () => {
+    it.each([
+        [new ApiError(400, 'This grid is too wide.'), 'This grid is too wide.'],
+        [new ApiError(500, 'boom'), 'Export failed. Try again.'],
+    ])('says why when trying again cannot help', async (error, message) => {
+        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+
+        await act(() => result.current.actions.runExport(() => Promise.reject(error)));
+
+        expect(toast.error).toHaveBeenLastCalledWith(message);
     });
 });
