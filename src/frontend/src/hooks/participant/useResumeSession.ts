@@ -130,16 +130,35 @@ async function applyResumeSuccess(
     navigate: NavigateFunction,
     i18n: I18nType
 ): Promise<void> {
+    const local = useSessionStore.getState();
+    const localResponses = useResponseStore.getState();
+    // Every save counts up, so this device is behind only when the server's number is higher.
+    const keepLocal =
+        local.token === data.session_token && local.draftRevision >= (data.draft_revision ?? 0);
+    const step = keepLocal
+        ? Math.max(local.currentStep, data.last_step_reached)
+        : data.last_step_reached;
+
     // Reset all stores — including configStore — so the slug guard in
     // useStudyConfig does not wipe our hydrated session when StudyLayout mounts.
     resetAllStores();
 
+    // Before the language loads: the reset also emptied this device's copy.
+    const validatedDraft = keepLocal
+        ? localResponses
+        : validateDraftResponses(data.draft_responses);
+    if (validatedDraft !== null) {
+        useResponseStore.setState(validatedDraft);
+    }
+
     const session = useSessionStore.getState();
     session.setToken(data.session_token);
-    useSessionStore.setState({ draftRevision: data.draft_revision ?? 0 });
+    useSessionStore.setState({
+        draftRevision: keepLocal ? local.draftRevision : (data.draft_revision ?? 0),
+    });
     session.setStudySlug(slug);
     session.setConsent(true);
-    session.setStep(data.last_step_reached);
+    session.setStep(step);
     session.setLanguage(data.language);
     if (data.language) {
         await i18n.changeLanguage(data.language);
@@ -148,17 +167,12 @@ async function applyResumeSuccess(
         session.setResumeCode(data.resume_code);
     }
 
-    const validatedDraft = validateDraftResponses(data.draft_responses);
-    if (validatedDraft !== null) {
-        useResponseStore.setState(validatedDraft);
-    }
-
     safeBrowserSessionStorage.setItem('qualis-resumed-via-link', '1');
 
-    const route = STEP_ROUTES[data.last_step_reached] || 'welcome';
+    const route = STEP_ROUTES[step] || 'welcome';
     navigate(`/study/${slug}/${route}`, { replace: true });
 
-    if (STEP_ROUTES[data.last_step_reached]) {
+    if (STEP_ROUTES[step]) {
         toast.success(i18n.t('resume.restored', 'Welcome back! Your progress has been restored.'));
     }
 }
