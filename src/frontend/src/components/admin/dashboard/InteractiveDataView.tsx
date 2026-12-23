@@ -163,7 +163,6 @@ export default function InteractiveDataView({
     const {
         status: { isLoading, error },
         data,
-        rawData,
         table,
         columns,
         pagination,
@@ -203,6 +202,7 @@ export default function InteractiveDataView({
             handleViewParticipant,
             runExport,
             exportNewsletterList,
+            exportJson,
             downloadBlob,
             isExportLoading,
         },
@@ -732,17 +732,7 @@ export default function InteractiveDataView({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     disabled={isExportLoading}
-                                    onClick={() =>
-                                        runExport(async () => {
-                                            const blob = new Blob(
-                                                [JSON.stringify(rawData, null, 2)],
-                                                {
-                                                    type: 'application/json',
-                                                }
-                                            );
-                                            downloadBlob(blob, `${slug}_dump.json`);
-                                        })
-                                    }
+                                    onClick={exportJson}
                                     className="font-medium cursor-pointer gap-2"
                                 >
                                     <FileCode className="h-4 w-4" />

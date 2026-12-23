@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
     useGetStudyApiAdminStudiesSlugGet,
     useGetParticipantApiAdminStudiesParticipantsParticipantIdGet,
     useDiscardParticipantApiAdminStudiesParticipantsParticipantIdDiscardPatch,
-    useListStudyParticipantsApiAdminStudiesSlugParticipantsGet,
+    useGetStudyDumpApiAdminStudiesSlugDumpGet,
 } from '@/api/generated';
 import { StudyPageHeader } from '@/components/admin/layout/StudyPageHeader';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { useMemo } from 'react';
 import { useAdminContext } from '@/hooks/useAdminContext';
+import { invalidateStudyData } from '@/utils/invalidateStudyData';
 
 export default function ParticipantDetailsPage() {
     const { project: currentWorkspace } = useAdminContext();
@@ -25,6 +27,7 @@ export default function ParticipantDetailsPage() {
     }>();
     const effectiveSlug = studySlug || '';
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { t } = useTranslation();
 
     // Fetch Study Info
@@ -36,7 +39,6 @@ export default function ParticipantDetailsPage() {
         data: participant,
         isLoading: isParticipantLoading,
         error,
-        refetch,
     } = useGetParticipantApiAdminStudiesParticipantsParticipantIdGet(Number(participantId), {
         query: {
             enabled: !!participantId && !Number.isNaN(Number(participantId)),
@@ -44,27 +46,18 @@ export default function ParticipantDetailsPage() {
         },
     });
 
-    // Fetch participant list for prev/next navigation
-    const { data: participantListData } =
-        useListStudyParticipantsApiAdminStudiesSlugParticipantsGet(effectiveSlug, undefined, {
-            query: { enabled: !!effectiveSlug },
-        });
-    const participantList = participantListData?.items;
-
-    const { currentIndex, prevId, nextId } = useMemo(() => {
-        if (!participantList || !participantId) {
-            return { currentIndex: -1, prevId: null, nextId: null };
-        }
-        const idx = participantList.findIndex((p) => p.id === Number(participantId));
-        return {
-            currentIndex: idx,
-            prevId: idx > 0 ? (participantList[idx - 1]?.id ?? null) : null,
-            nextId:
-                idx >= 0 && idx < participantList.length - 1
-                    ? (participantList[idx + 1]?.id ?? null)
-                    : null,
-        };
-    }, [participantList, participantId]);
+    // Prev/next walk through every participant, newest first. The dump holds them all
+    // (the list endpoint is paginated) and is already cached when coming from the Data page.
+    const { data: dump } = useGetStudyDumpApiAdminStudiesSlugDumpGet(effectiveSlug, {
+        query: { enabled: !!effectiveSlug },
+    });
+    const participantIds = useMemo(
+        () => dump?.participants.map((p) => p.db_id).reverse() ?? [],
+        [dump]
+    );
+    const currentIndex = participantIds.indexOf(Number(participantId));
+    const prevId = participantIds[currentIndex - 1] ?? null;
+    const nextId = currentIndex >= 0 ? (participantIds[currentIndex + 1] ?? null) : null;
 
     const baseUrl = currentWorkspace?.slug
         ? `/app/${currentWorkspace.slug}/studies/${effectiveSlug}`
@@ -192,7 +185,7 @@ export default function ParticipantDetailsPage() {
                 participantId: participant.id,
                 data: { is_discarded: isDiscarded, discard_reason: reason ?? null },
             });
-            await refetch();
+            await invalidateStudyData(queryClient, effectiveSlug);
             toast.success(
                 isDiscarded
                     ? t('admin.data.toast.discarded', 'Participant discarded')
@@ -260,7 +253,7 @@ export default function ParticipantDetailsPage() {
                         icon={User}
                     />
 
-                    {participantList && participantList.length > 1 && (
+                    {participantIds.length > 1 && (
                         <div className="flex items-center gap-2 shrink-0">
                             <Button
                                 variant="outline"
@@ -273,7 +266,7 @@ export default function ParticipantDetailsPage() {
                             </Button>
                             <span className="text-sm text-slate-500 tabular-nums min-w-[3ch] text-center">
                                 {currentIndex >= 0 ? currentIndex + 1 : '–'} /{' '}
-                                {participantList.length}
+                                {participantIds.length}
                             </span>
                             <Button
                                 variant="outline"

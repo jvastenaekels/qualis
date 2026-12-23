@@ -33,7 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
     useGetStudyDumpApiAdminStudiesSlugDumpGet,
-    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey,
+    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions,
 } from '@/api/generated';
 import { customInstance } from '@/api/mutator';
 import { parseUA } from '@/utils/uaParser';
@@ -59,6 +59,7 @@ import {
     PAGE_SIZE,
 } from '@/components/admin/dashboard/InteractiveDataView.columns';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { invalidateStudyData } from '@/utils/invalidateStudyData';
 
 export interface UseInteractiveDataViewParams {
     slug: string;
@@ -68,7 +69,6 @@ export interface UseInteractiveDataViewParams {
 export interface UseInteractiveDataViewResult {
     status: { isLoading: boolean; error: unknown; hasData: boolean };
     data: DumpResponse;
-    rawData: unknown;
     table: ReturnType<typeof useReactTable<DumpParticipant>>;
     columns: ReturnType<typeof buildColumns>;
     pagination: { pageIndex: number; pageSize: number };
@@ -108,7 +108,8 @@ export interface UseInteractiveDataViewResult {
         handleClearAllParticipants: () => Promise<void>;
         handleViewParticipant: (participant: DumpParticipant) => void;
         runExport: (exportFn: () => Promise<void>) => Promise<void>;
-        exportNewsletterList: () => void;
+        exportNewsletterList: () => Promise<void>;
+        exportJson: () => Promise<void>;
         downloadBlob: (blob: Blob, filename: string) => void;
         isExportLoading: boolean;
     };
@@ -213,9 +214,7 @@ export function useInteractiveDataView({
                 method: 'DELETE',
             });
             toast.success(t('admin.data.actions.clear_all_success', 'All data cleared'));
-            queryClient.invalidateQueries({
-                queryKey: getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey(slug),
-            });
+            await invalidateStudyData(queryClient, slug);
         } catch (error) {
             toast.error(
                 t(
@@ -323,17 +322,37 @@ export function useInteractiveDataView({
         [t]
     );
 
+    // A file leaves the application: never build one from the page's cached copy, which
+    // may still hold someone erased since.
+    const fetchFreshDump = useCallback(
+        async () =>
+            (await queryClient.fetchQuery({
+                ...getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions(slug),
+                staleTime: 0,
+            })) as unknown as DumpResponse,
+        [queryClient, slug]
+    );
+
+    const exportJson = useCallback(
+        () =>
+            runExport(async () => {
+                const dump = JSON.stringify(await fetchFreshDump(), null, 2);
+                downloadBlob(new Blob([dump], { type: 'application/json' }), `${slug}_dump.json`);
+            }),
+        [fetchFreshDump, slug, runExport]
+    );
+
     const exportNewsletterList = useCallback(() => {
-        runExport(async () => {
+        return runExport(async () => {
             const escapeCsv = (v: string) => `"${v.replace(/"/g, '""')}"`;
-            const rows = liveParticipants.filter(
+            const rows = (await fetchFreshDump()).participants.filter(
                 (p) => p.postsort.newsletter_consent && p.postsort.email
             );
             const csv = ['email', ...rows.map((p) => escapeCsv(p.postsort.email ?? ''))].join('\n');
             const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
             downloadBlob(blob, `${slug}_newsletter_emails.csv`);
         });
-    }, [liveParticipants, slug, runExport]);
+    }, [fetchFreshDump, slug, runExport]);
 
     const showLanguageColumn = data.study.translations.length > 1;
 
@@ -385,7 +404,6 @@ export function useInteractiveDataView({
     return {
         status: { isLoading, error, hasData: Boolean(rawData) },
         data,
-        rawData,
         table,
         columns,
         pagination,
@@ -426,6 +444,7 @@ export function useInteractiveDataView({
             handleViewParticipant,
             runExport,
             exportNewsletterList,
+            exportJson,
             downloadBlob,
             isExportLoading,
         },

@@ -20,7 +20,8 @@ import { AllTheProviders } from '@/test-utils/test-utils';
 import type { ParticipantRead } from '@/api/model';
 import type { DumpParticipant, DumpResponse } from '@/components/admin/dashboard/types';
 
-const { mockUseParams, mockNavigate, mockDumpQuery } = vi.hoisted(() => ({
+const { mockUseParams, mockNavigate, mockDumpQuery, mockFetchDump } = vi.hoisted(() => ({
+    mockFetchDump: vi.fn(),
     mockUseParams: vi.fn(),
     mockNavigate: vi.fn(),
     mockDumpQuery: vi.fn(),
@@ -37,12 +38,17 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/api/generated', () => ({
     useGetStudyDumpApiAdminStudiesSlugDumpGet: () => mockDumpQuery(),
-    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryKey: (slug: string) => ['dump', slug],
+    getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions: (slug: string) => ({
+        queryKey: ['dump', slug],
+        queryFn: mockFetchDump,
+    }),
 }));
 
 vi.mock('@/api/mutator', () => ({ customInstance: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 
+import { downloadBlob } from '@/utils/downloadBlob';
 import { useInteractiveDataView } from './useInteractiveDataView';
 
 function makeParticipant(over: Partial<DumpParticipant> = {}): DumpParticipant {
@@ -221,5 +227,37 @@ describe('useInteractiveDataView — initialParticipants fallback', () => {
         );
         expect(result.current.metrics.liveCount).toBe(1);
         expect(result.current.status.hasData).toBe(false);
+    });
+});
+
+describe('useInteractiveDataView — exports made in the browser', () => {
+    it('exports what the server holds now, not what the page loaded', async () => {
+        const consenting = makeParticipant({
+            postsort: { newsletter_consent: true, email: 'erased@example.org' },
+        });
+        const erased = makeParticipant({ postsort: {} });
+        mockDumpQuery.mockReturnValue({
+            data: dumpResponse([consenting]),
+            isLoading: false,
+            error: null,
+        });
+        mockFetchDump.mockImplementation(async () => dumpResponse([erased]));
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+
+        for (const action of ['exportJson', 'exportNewsletterList'] as const) {
+            await act(() => result.current.actions[action]());
+        }
+
+        expect(mockFetchDump).toHaveBeenCalledTimes(2);
+        const files = vi.mocked(downloadBlob).mock.calls;
+        expect(files.map(([, name]) => name)).toEqual([
+            'demo_dump.json',
+            'demo_newsletter_emails.csv',
+        ]);
+        for (const [blob] of files) {
+            expect(await blob.text()).not.toContain('erased@example.org');
+        }
     });
 });
