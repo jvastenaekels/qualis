@@ -20,7 +20,7 @@ import {
 import { toast } from 'sonner';
 
 import { evaluateVisibilityCondition } from '@/utils/visibilityEvaluator';
-import { buildQuestionnaireSchema } from '@/utils/buildQuestionnaireSchema';
+import { buildQuestionnaireSchema, withCheckboxDefaults } from '@/utils/buildQuestionnaireSchema';
 import { getLocalizedText } from '@/utils/localization';
 import { usePlatformConfigStore } from '@/store/usePlatformConfigStore';
 import { isPilotSession } from '@/utils/pilotMode';
@@ -208,7 +208,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
             const schema = buildQuestionnaireSchema(questions ?? {}, data, t);
             return zodResolver(schema)(data, context, options);
         },
-        defaultValues: postsort.questions_answers,
+        defaultValues: withCheckboxDefaults(questions ?? {}, postsort.questions_answers),
     });
 
     const currentValues = watch();

@@ -45,6 +45,30 @@ export interface QuestionnaireField {
  */
 export type TranslateFn = TFunction;
 
+/**
+ * Ticked options of a checkbox question, whatever react-hook-form or an older
+ * stored answer holds: `false` / `true` / a lone string instead of an array.
+ */
+export function checkboxValue(value: unknown): string[] {
+    if (Array.isArray(value)) return value;
+    return typeof value === 'string' && value !== '' ? [value] : [];
+}
+
+/**
+ * Form defaults where every checkbox question holds an array. Without one,
+ * react-hook-form returns a boolean or a string for zero or one ticked box.
+ */
+export function withCheckboxDefaults(
+    fields: Record<string, QuestionnaireField>,
+    values: Record<string, unknown>
+): Record<string, unknown> {
+    const defaults = { ...values };
+    for (const [id, field] of Object.entries(fields)) {
+        if (field.type === 'checkbox') defaults[id] = checkboxValue(values[id]);
+    }
+    return defaults;
+}
+
 const TEXTUAL_TYPES = new Set(['text', 'textarea', 'email', 'text_audio']);
 
 function applyStringBounds(
@@ -76,7 +100,7 @@ function buildRequiredFieldSchema(field: QuestionnaireField, t: TranslateFn): z.
     }
 
     if (field.type === 'checkbox') {
-        return z.array(z.string()).min(1, t('presort.error_required'));
+        return z.preprocess(checkboxValue, z.array(z.string()).min(1, t('presort.error_required')));
     }
 
     if (field.type === 'number') {
@@ -104,7 +128,7 @@ function buildRequiredFieldSchema(field: QuestionnaireField, t: TranslateFn): z.
 
 function buildOptionalFieldSchema(field: QuestionnaireField, t: TranslateFn): z.ZodTypeAny {
     if (field.type === 'checkbox') {
-        return z.array(z.string()).optional().nullable();
+        return z.preprocess(checkboxValue, z.array(z.string()));
     }
 
     if (field.type === 'number') {

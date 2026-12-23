@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
     buildQuestionnaireSchema,
+    checkboxValue,
     type QuestionnaireField,
     type TranslateFn,
+    withCheckboxDefaults,
 } from './buildQuestionnaireSchema';
 
 // Identity translator — return the key so error messages are stable for assertions.
@@ -13,6 +15,45 @@ const t = ((key: string) => key) as unknown as TranslateFn;
 
 const Q = (overrides: Partial<QuestionnaireField> & { type: QuestionnaireField['type'] }) =>
     overrides as QuestionnaireField;
+
+describe('checkbox values', () => {
+    // react-hook-form hands back `false`, `true` or a lone string when the
+    // field's default value is not an array.
+    it.each([false, true, null, undefined, ''])('reads %j as nothing ticked', (value) => {
+        expect(checkboxValue(value)).toEqual([]);
+    });
+
+    it('reads a lone string as one ticked option', () => {
+        expect(checkboxValue('a')).toEqual(['a']);
+        expect(checkboxValue(['a', 'b'])).toEqual(['a', 'b']);
+    });
+
+    it('gives every checkbox field an array default and leaves the others alone', () => {
+        const fields = {
+            topics: Q({ type: 'checkbox' }),
+            untouched: Q({ type: 'checkbox' }),
+            job: Q({ type: 'text' }),
+        };
+        expect(withCheckboxDefaults(fields, { topics: false, job: '' })).toEqual({
+            topics: [],
+            untouched: [],
+            job: '',
+        });
+    });
+
+    it('lets an optional question hold nothing and a required one hold a lone string', () => {
+        const optional = buildQuestionnaireSchema({ q: Q({ type: 'checkbox' }) }, {}, t);
+        expect(optional.safeParse({ q: false })).toEqual({ success: true, data: { q: [] } });
+
+        const required = buildQuestionnaireSchema(
+            { q: Q({ type: 'checkbox', required: true }) },
+            {},
+            t
+        );
+        expect(required.safeParse({ q: false }).success).toBe(false);
+        expect(required.safeParse({ q: 'a' })).toEqual({ success: true, data: { q: ['a'] } });
+    });
+});
 
 describe('buildQuestionnaireSchema', () => {
     describe('hidden fields (visibility_condition false)', () => {

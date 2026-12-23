@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 import { isPresortEnabled } from '../utils/studyConfig';
 
 import { evaluateVisibilityCondition } from '../utils/visibilityEvaluator';
-import { buildQuestionnaireSchema } from '../utils/buildQuestionnaireSchema';
+import { buildQuestionnaireSchema, withCheckboxDefaults } from '../utils/buildQuestionnaireSchema';
 import { getLocalizedText } from '@/utils/localization';
 
 interface PreSortPageProps {
@@ -63,7 +63,10 @@ const PreSortPage: React.FC<PreSortPageProps> = ({ highlightKey }) => {
             const schema = buildQuestionnaireSchema(fields, data, t);
             return zodResolver(schema)(data, context, options);
         },
-        defaultValues: presortResponse,
+        defaultValues: withCheckboxDefaults(
+            presortFields as Record<string, PreSortField>,
+            presortResponse
+        ),
     });
 
     const currentValues = watch();
