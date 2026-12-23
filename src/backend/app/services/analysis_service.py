@@ -633,8 +633,8 @@ def compute_factor_scores(
         dataset: Sort matrix (n_statements x n_participants)
         loadings: (Rotated) loadings matrix (n_participants x n_factors)
         flagged: Flagging matrix (n_participants x n_factors)
-        distribution: Forced distribution from grid_config. If None, inferred
-            from the first participant's data (fallback).
+        distribution: Forced distribution from grid_config. If None, the average
+            shape of all the sorts.
 
     Returns:
         Tuple of (z_scores, factor_arrays) where:
@@ -651,9 +651,8 @@ def compute_factor_scores(
     z_scores = np.full((n_statements, n_factors), np.nan)
     factor_arrays = np.full((n_statements, n_factors), 0, dtype=np.int64)
 
-    # Use provided distribution or fall back to first participant's data
     if distribution is None:
-        distribution = np.sort(dataset[:, 0]).astype(np.int64)
+        distribution = mean_sort_distribution(dataset)
 
     for f in range(n_factors):
         # Flagged loadings for this factor
@@ -1059,8 +1058,7 @@ def _factor_array_distribution(
     Forced and flexible grids have a design distribution whose total capacity
     should equal the Q-set size. Free grids only define allowed score columns
     and soft capacity hints, so overcapacity grids must not be interpreted as
-    the factor-array shape; falling back to the observed sort distribution
-    avoids biasing arrays toward the lowest grid scores.
+    the factor-array shape: None asks for the average shape of the sorts.
     """
     if distribution_mode == "free":
         return None
@@ -1107,7 +1105,7 @@ def run_analysis(
             distinct), 'angle_deg' (-180 to 180). Rotations are applied
             in list order (Brown 1980; Watts & Stenner 2012).
         grid_config: Study grid configuration for the forced distribution.
-            If None, distribution is inferred from the first participant.
+            If None, the average shape of the sorts is used.
         distribution_mode: Study distribution mode. In "free" mode, grid
             capacities are not treated as a forced distribution.
         unrotated_reference: Unrotated loadings of the full sample, one row per
@@ -1200,6 +1198,12 @@ def run_analysis(
         flags = flag_sorts(rotated, n_statements)
 
     # Step 6: Z-scores and factor arrays
+    if distribution_mode == "free":
+        # R's qmethod asks the analyst for this shape; Qualis derives it and says so.
+        warnings.append(
+            "Free distribution: factor arrays use the average shape of all "
+            "included sorts."
+        )
     distribution = _factor_array_distribution(dataset, grid_config, distribution_mode)
     z_scores, factor_arrays = compute_factor_scores(
         dataset, rotated, flags, distribution=distribution

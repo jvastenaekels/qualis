@@ -1012,6 +1012,27 @@ class TestGridConfigDistribution:
         # Factor arrays should be produced
         assert result["factor_arrays"].shape == (9, 2)
 
+    def test_free_mode_arrays_do_not_depend_on_participant_order(self, dataset):
+        """The first participant used only two scores; nobody else did."""
+        dataset[:, 0] = [1, 1, 1, 1, 0, 0, 0, 0, 0]
+
+        def arrays(sorts):
+            result = run_analysis(sorts, n_factors=1, distribution_mode="free")
+            return result["factor_arrays"].tolist()
+
+        assert arrays(dataset) == arrays(dataset[:, ::-1])
+
+    def test_free_mode_says_which_shape_was_used(self, dataset):
+        note = (
+            "Free distribution: factor arrays use the average shape of all "
+            "included sorts."
+        )
+        free = run_analysis(dataset, n_factors=2, distribution_mode="free")
+        forced = run_analysis(dataset, n_factors=2, distribution_mode="forced")
+
+        assert note in free["warnings"]
+        assert note not in forced["warnings"]
+
     def test_free_distribution_mode_ignores_overcapacity_grid(self):
         """Free-mode capacities are not a forced factor-array distribution."""
         dataset = np.array(

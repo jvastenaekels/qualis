@@ -93,7 +93,7 @@ The **Q-grid** is a forced quasi-normal distribution where participants place st
 
 The grid above is a *forced* distribution — every column must hold its declared capacity at submission. This is the Brown-school default and the one most published Q studies use, because the trade-offs participants commit to are what makes Q-sorts directly comparable across people.
 
-A *free* distribution drops the per-column constraint. Participants must still place every statement, but columns can absorb overflow. The slot counts are an upper hint rather than a rule. Researchers in the reflexive tradition sometimes prefer this on the grounds that the forced shape imposes a structure on subjectivity rather than measuring it (Watts & Stenner 2012, ch. 4; Brown et al. 2015).
+A *free* distribution drops the per-column constraint. Participants must still place every statement, but columns can absorb overflow. The slot counts are an upper hint rather than a rule. Researchers in the reflexive tradition sometimes prefer this on the grounds that the forced shape imposes a structure on subjectivity rather than measuring it (Watts & Stenner 2012, ch. 4; Brown et al. 2015). Sorts then differ in shape, so a factor array has no shape of its own: Qualis gives every array the average shape of all included sorts, and says so in the analysis warnings. The z-scores do not depend on this choice.
 
 Qualis also offers a *flexible* mode that keeps the total enforced but treats per-column capacities as soft hints with a designer warning — a compromise between forced and free.
 
