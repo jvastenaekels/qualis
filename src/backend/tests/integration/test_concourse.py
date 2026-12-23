@@ -2,10 +2,11 @@
 
 import asyncio
 from datetime import datetime, timezone
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,7 +16,9 @@ from app.models import (
     ConcourseItem,
     ConcourseItemStatus,
     ConcourseItemVersion,
+    Participant,
     Project,
+    QSortEntry,
     Statement,
     StatementTranslation,
     Study,
@@ -657,6 +660,64 @@ class TestImportToStudy:
         result = await _reload_study(db, study.id)
         assert len(result.statements) == 1
         assert result.statements[0].code == "R1"
+
+    @pytest.mark.parametrize("replace_existing", [True, False])
+    async def test_import_is_refused_once_someone_took_part(
+        self,
+        db: AsyncSession,
+        test_project: Project,
+        test_user: User,
+        concourse: Concourse,
+        replace_existing: bool,
+    ):
+        """Replacing erases the collected sorts; adding makes them incomplete."""
+        item = await ConcourseService.create_item(
+            db,
+            concourse.id,
+            ConcourseItemCreate(
+                code="NEW",
+                translations=[
+                    ConcourseItemTranslationCreate(language_code="en", text="New"),
+                ],
+            ),
+            test_user.id,
+        )
+        study = Study(
+            slug="back-to-draft",
+            project_id=test_project.id,
+            state=StudyState.draft,
+            grid_config=[{"score": 0, "capacity": 1}],
+            presort_config={},
+            postsort_config={},
+        )
+        statement = Statement(code="OLD", display_order=0)
+        study.statements.append(statement)
+        db.add(study)
+        await db.flush()
+        participant = Participant(
+            study_id=study.id, session_token=uuid4(), language_used="en"
+        )
+        participant.qsort_entries.append(
+            QSortEntry(statement_id=statement.id, grid_score=0)
+        )
+        db.add(participant)
+        await db.commit()
+
+        with pytest.raises(ValidationError, match="participants have already started"):
+            await ConcourseService.import_to_study(
+                db,
+                study,
+                ConcourseImportToStudy(
+                    concourse_id=concourse.id,
+                    item_ids=[item.id],
+                    replace_existing=replace_existing,
+                ),
+            )
+
+        codes = (await db.execute(select(Statement.code))).scalars().all()
+        assert codes == ["OLD"]
+        entries = (await db.execute(select(func.count(QSortEntry.id)))).scalar_one()
+        assert entries == 1
 
     async def test_import_duplicate_code_raises(
         self,

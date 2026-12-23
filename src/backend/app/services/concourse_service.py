@@ -34,6 +34,7 @@ from ..schemas.concourses import (
     ConcourseTagCreate,
     ConcourseUpdate,
 )
+from .study_service import StudyService
 
 logger = logging.getLogger(__name__)
 
@@ -592,6 +593,13 @@ class ConcourseService:
         """
         if study.state != StudyState.draft:
             raise ValidationError("Cannot import into a non-draft study.")
+        # A study can go back to draft with sorts already collected: replacing would
+        # erase them, adding would leave them incomplete.
+        if await StudyService._has_real_participants(db, study.id):
+            raise ValidationError(
+                "Cannot modify statement structure because participants "
+                "have already started the study."
+            )
 
         # Load concourse and validate ownership
         concourse = await db.get(Concourse, data.concourse_id)
