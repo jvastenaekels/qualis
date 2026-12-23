@@ -100,7 +100,7 @@ class TestExports:
             status=ParticipantStatus.completed,
             language_used="en",
             presort_answers={"age": 30, "gender": "Non-binary"},
-            postsort_answers={"comment": "Great study"},
+            postsort_answers={"questions_answers": {"comment": "Great study"}},
             consented_at=datetime.now(timezone.utc),
             submitted_at=datetime.now(timezone.utc),
         )

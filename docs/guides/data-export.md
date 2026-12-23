@@ -18,6 +18,18 @@ For the corresponding API endpoints (with rate limits and authorisation), see [`
 
 Discarded participants are excluded from CSV / PQMethod / R-Kit / Package by default. To inspect them, use the JSON dump. (Test runs never reach the database, so they cannot appear in any export.)
 
+### Final questionnaire in the CSV
+
+Each question of the final questionnaire has a `Post_<label>` column. A checkbox question with several ticked options lists them separated by `; `, and a blank cell means no answer. Card comments sit next to each statement's score.
+
+The last columns of the file, in this order, are:
+
+- `Post_<label>_Audio_URL`, `_Audio_Duration_Sec` and `_Audio_FileSize_KB` for each question that accepts a recording (links are valid for 24 hours);
+- `Missing_Statement` and `General_Comment`;
+- `Interview_Consent` and `Newsletter_Consent` (`True`, `False`, or blank if the participant never touched the box).
+
+The contact e-mail address is **not** in the CSV, so that the file can be shared for analysis. It is in the JSON dump, and in the newsletter e-mail list you can download from the Data page. If you add an e-mail question of your own to a questionnaire, its answers are in the CSV like any other answer.
+
 ## Export the whole study
 
 In the dashboard:
