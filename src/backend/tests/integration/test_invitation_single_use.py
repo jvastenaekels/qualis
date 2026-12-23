@@ -163,3 +163,34 @@ class TestInvitationSingleUse:
         )
         assert r.status_code == 400
         assert r.json()["message"] == "invitation_expired"
+
+    async def test_invited_with_capitals_can_log_in(
+        self, client: AsyncClient, user_factory, project_factory, auth_token_factory
+    ):
+        owner = await user_factory()
+        project = await project_factory(owner=owner)
+        r = await client.post(
+            f"/api/admin/projects/{project.slug}/invitations",
+            json={"email": "Ana@Example.org", "role": "member"},
+            headers=auth_token_factory(owner),
+        )
+        assert r.status_code == 200, r.text
+        r = await client.post(
+            "/api/register",
+            json={
+                "email": "Ana@Example.org",
+                "password": "securepass123",
+                "invitation_token": r.json()["token"],
+            },
+        )
+        assert r.status_code == 201, r.text
+
+        r = await client.post(
+            "/api/token",
+            data={"username": "ana@example.org", "password": "securepass123"},
+        )
+        assert r.status_code == 200, r.text
+        r = await client.get(
+            "/api/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}
+        )
+        assert r.status_code == 200, r.text

@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException, Path, Query, status, Header
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -31,11 +31,21 @@ async def user_by_email(db: AsyncSession, email: str) -> User | None:
     """The user behind an e-mail address, or None.
 
     The one lookup every auth path uses — login, register, the token
-    consume endpoints, the bearer-token dependency below. Exact match on
-    the stored address; case folding or a soft-delete filter would go here
-    and nowhere else.
+    consume endpoints, the bearer-token dependency below. Case and
+    surrounding spaces do not count: an invitation written ``Ana@X.org``
+    must open to ``ana@x.org``. Older accounts may differ only by case: the
+    exact address wins, then the oldest account.
+
+    shortcut: no index on lower(email), this scans the users table; add one
+    past some tens of thousands of accounts.
     """
-    result = await db.execute(select(User).where(User.email == email))
+    typed = email.strip()
+    result = await db.execute(
+        select(User)
+        .where(func.lower(User.email) == func.lower(typed))
+        .order_by((User.email == typed).desc(), User.id)
+        .limit(1)
+    )
     return result.scalar_one_or_none()
 
 

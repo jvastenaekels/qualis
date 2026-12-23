@@ -6,7 +6,6 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Header
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -338,24 +337,6 @@ async def register_user(
         return _build_anti_enum_register_response(
             user_in.email, requires_email_verification=needs_verification_step
         )
-
-    # An account created in another case after the invitation would slip past
-    # the exact-match lookup above; fold case here (not in user_by_email, whose
-    # scalar_one_or_none would raise on legacy case-duplicates) and take the
-    # same duplicate arm. LIMIT 1: legacy rows may match several times.
-    if invitation_payload:
-        folded = await db.execute(
-            select(User)
-            .where(func.lower(User.email) == user_in.email.lower())
-            .order_by(User.id)
-            .limit(1)
-        )
-        folded_user = folded.scalars().first()
-        if folded_user is not None:
-            _notify_already_registered(folded_user, background_tasks)
-            return _build_anti_enum_register_response(
-                user_in.email, requires_email_verification=needs_verification_step
-            )
 
     try:
         # 4. Create User
@@ -829,6 +810,11 @@ async def email_change_confirm(
         # pending_email with a new value and the prior confirm token
         # mismatches here.
         raise HTTPException(status_code=400, detail="token_already_consumed")
+
+    # The unique constraint below tells Ana@x.org from ana@x.org; the lookup does not.
+    holder = await user_by_email(db, new_email)
+    if holder is not None and holder.id != user.id:
+        raise HTTPException(status_code=409, detail="email_already_registered")
 
     try:
         user.email = new_email
