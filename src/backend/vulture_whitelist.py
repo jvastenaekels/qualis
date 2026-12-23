@@ -211,6 +211,7 @@ validate_strings
 validate_trans_strings
 validate_text
 validate_code
+validate_languages
 validate_not_blank
 validate_comment
 validate_reason
