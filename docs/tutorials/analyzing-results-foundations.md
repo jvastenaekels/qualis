@@ -31,16 +31,15 @@ If you see a warning about insufficient data, return to your study link and comp
 
 ## Step 2: Run the analysis with defaults
 
-The configuration card exposes four parameters:
+The configuration card exposes three parameters:
 
 - **Extraction method** — leave on **PCA**.
 - **Number of factors** — leave on the suggested value (Qualis suggests one based on the Kaiser criterion, eigenvalue > 1).
 - **Rotation** — leave on **Varimax**.
-- **Flagging** — leave on **Auto**.
 
-Click **Commit and interpret**. Processing takes a few seconds. Four result tabs appear: **Loadings**, **Factor Arrays**, **Statements**, **Summary**.
+Click **Commit and interpret**. Processing takes a few seconds, then the result opens on one factor at a time. Click **Overview** to see all factors together, in four tabs: **Loadings**, **Factor Arrays**, **Statements**, **Summary**.
 
-> The defaults you just used are the standard Q-methodology baseline (Brown 1980; Watts & Stenner 2012). When you are ready to vary them, see [`../explanation/q-methodology.md`](../explanation/q-methodology.md) for the trade-offs between PCA / centroid extraction, varimax / no rotation, and auto / manual flagging.
+> The defaults you just used are the standard Q-methodology baseline (Brown 1980; Watts & Stenner 2012). When you are ready to vary them, see [`../explanation/q-methodology.md`](../explanation/q-methodology.md) for the trade-offs between PCA / centroid extraction, varimax / no rotation, and automatic flags / flags set by hand.
 
 ---
 
@@ -56,7 +55,7 @@ What to look for in a healthy result:
 
 If everything looks noisy and nothing is flagged, you probably do not have enough participants yet. This is expected on a tutorial-sized dataset.
 
-To override the auto-flagging, switch the **Flagging** control to **Manual** and click cells to flag them by hand.
+To override the auto-flagging, click **Adjust flags** above the table, then click a loading to flag that participant on the factor (click it again to remove the flag). A participant can define one factor at most. **Run again with these flags** computes a new result with the same settings; the one you started from stays in the history, so you can compare the two.
 
 ---
 

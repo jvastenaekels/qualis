@@ -476,7 +476,7 @@
             },
             "advanced": {
                 "title": "Lisäasetukset",
-                "summary": "Rotaatio: {{rotation}} · Merkintä: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotaatio: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "pois",
                 "bootstrap_on": "{{n}} iteraatiota"
             },
@@ -512,10 +512,13 @@
             "caption_characteristics": "Faktorien ominaisuudet ja luotettavuustilastot",
             "caption_correlations": "Faktorien välinen korrelaatiomatriisi",
             "retry": "Yritä uudelleen",
-            "flagging_method": "Merkintä",
-            "auto": "Automaattinen",
-            "manual": "Manuaalinen",
-            "manual_flag_hint": "Napsauta lataussolua merkitäksesi/poistaaksesi osallistujan merkinnän kyseiselle faktorille. Suorita analyysi uudelleen päivittääksesi tulokset.",
+            "manual_flag_hint": "Napsauta latausta merkitäksesi osallistujan kyseiselle faktorille ja uudelleen poistaaksesi merkinnän. Näkyvissä oleva tulos säilyy: uudelleen suorittaminen luo uuden.",
+            "flags": {
+                "adjust": "Muokkaa merkintöjä",
+                "rerun": "Suorita uudelleen näillä merkinnöillä",
+                "cell": "{{participant}} määrittää faktorin {{factor}} (lataus {{loading}})",
+                "loadings_changed": "Lataukset eivät ole enää samat, joiden perusteella teit merkinnät. Tarkista, että jokainen osallistuja on yhä merkitty oikealle faktorille."
+            },
             "no_flagged_participants": "Yhtään osallistujaa ei ole merkitty millekään faktorille. Kokeile muuttaa faktorien lukumäärää tai merkintämenetelmää.",
             "empty_factor": "Mikään lajittelu ei määritä tätä faktoria. Kokeile pienempää faktorien määrää.",
             "no_statement_scores": "Väittämäpisteitä ei saatavilla. Varmista, että osallistujia on merkitty vähintään yhdelle faktorille.",
@@ -540,7 +543,6 @@
             "help_extraction": "PCA maksimoi selitetyn varianssin. Sentroidi on matemaattisesti vähemmän rajoitettu.",
             "help_n_factors": "Jokainen faktori edustaa erillistä näkökulmaa.",
             "help_rotation": "Varimax erottaa faktorit yksinkertaisempaa rakennetta varten.",
-            "help_flagging": "Automaattinen: merkitsee yhdellä faktorilla kuormittavat osallistujat. Manuaalinen: säätö osallistujakohtaisesti.",
             "rotation": {
                 "judgmental": {
                     "label": "Harkintaan perustuva (manuaalinen)",

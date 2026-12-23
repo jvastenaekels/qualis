@@ -87,7 +87,7 @@ def test_statement_payload_uses_the_study_language_and_maps_nan_to_none() -> Non
         "code": "S07",
         "text": "Texte français",
         "z_scores": [0.5, None],
-        "factor_arrays": [2, 0],
+        "factor_arrays": [2, None],
     }
 
 

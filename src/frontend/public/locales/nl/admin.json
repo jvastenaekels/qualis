@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Geavanceerde instellingen",
-                "summary": "Rotatie: {{rotation}} · Markering: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotatie: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "uit",
                 "bootstrap_on": "{{n}} iteraties"
             },
@@ -585,10 +585,13 @@
             "caption_characteristics": "Factorkenmerken en betrouwbaarheidsstatistieken",
             "caption_correlations": "Factor-naar-factor correlatematrix",
             "retry": "Opnieuw proberen",
-            "flagging_method": "Markering",
-            "auto": "Automatisch",
-            "manual": "Handmatig",
-            "manual_flag_hint": "Klik op een ladingscel om een deelnemer voor die factor te markeren of de markering te verwijderen. Voer de analyse opnieuw uit om resultaten bij te werken.",
+            "manual_flag_hint": "Klik op een lading om die deelnemer voor de factor te markeren, en nogmaals om de markering te verwijderen. Het resultaat op het scherm blijft bewaard: opnieuw uitvoeren maakt een nieuw resultaat.",
+            "flags": {
+                "adjust": "Markeringen aanpassen",
+                "rerun": "Opnieuw uitvoeren met deze markeringen",
+                "cell": "{{participant}} definieert factor {{factor}} (lading {{loading}})",
+                "loadings_changed": "De ladingen zijn niet meer die waarop u hebt gemarkeerd. Controleer of elke deelnemer nog bij de juiste factor is gemarkeerd."
+            },
             "no_flagged_participants": "Geen deelnemers gemarkeerd voor een factor. Pas het aantal factoren of de markeringsmethode aan.",
             "empty_factor": "Geen enkele sortering definieert deze factor. Probeer het met minder factoren.",
             "no_statement_scores": "Geen stellingscores beschikbaar. Zorg dat deelnemers gemarkeerd zijn voor minimaal één factor.",
@@ -613,7 +616,6 @@
             "help_extraction": "PCA maximaliseert de verklaarde variantie. Centroïde is minder wiskundig gebonden.",
             "help_n_factors": "Elke factor vertegenwoordigt een afzonderlijk standpunt.",
             "help_rotation": "Varimax scheidt factoren voor een eenvoudigere structuur.",
-            "help_flagging": "Automatisch: deelnemers markeren die op precies één factor laden. Handmatig: per deelnemer overschrijven.",
             "guide_loadings_title": "Factorladingen lezen",
             "guide_loadings_1": "Elke lading is een correlatie (-1 tot +1) tussen een deelnemer en een factor (gedeeld standpunt).",
             "guide_loadings_2": "Gemarkeerde waarden overschrijden de significantiedrempel boven de tabel.",

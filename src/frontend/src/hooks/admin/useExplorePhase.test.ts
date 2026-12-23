@@ -117,8 +117,6 @@ describe('useExplorePhase', () => {
         expect(result.current.extraction).toBe('pca');
         expect(result.current.nFactors).toBe(3);
         expect(result.current.rotation).toBe('varimax');
-        expect(result.current.flagging).toBe('auto');
-        expect(result.current.manualFlags).toEqual({});
     });
 
     it('setExtraction and setRotation update form state', () => {
@@ -148,25 +146,6 @@ describe('useExplorePhase', () => {
         expect(result.current.nFactors).toBe(5);
     });
 
-    it('setFlagging to auto clears manualFlags', () => {
-        const { result } = renderHook(() => useExplorePhase('test-study', vi.fn()), {
-            wrapper: AllTheProviders,
-        });
-
-        // Switch to manual first; manualFlags is empty initially.
-        act(() => {
-            result.current.setFlagging('manual');
-        });
-        expect(result.current.flagging).toBe('manual');
-
-        // Switching back to auto clears the flags
-        act(() => {
-            result.current.setFlagging('auto');
-        });
-        expect(result.current.manualFlags).toEqual({});
-        expect(result.current.flagging).toBe('auto');
-    });
-
     it('handleRunAnalysis calls mutate with current form values', () => {
         const mockMutate = vi.fn();
         mockAnalysisMutationHook.mockReturnValue({ mutate: mockMutate, isPending: false });
@@ -193,7 +172,6 @@ describe('useExplorePhase', () => {
                     extraction: 'centroid',
                     rotation: 'none',
                     flagging: 'auto',
-                    manual_flags: undefined,
                 }),
             }),
             expect.any(Object)
@@ -680,7 +658,6 @@ describe('useExplorePhase', () => {
                         n_factors_range: [2],
                         extraction: 'pca',
                         rotation: 'varimax',
-                        flagging: 'auto',
                     }),
                 })
             );

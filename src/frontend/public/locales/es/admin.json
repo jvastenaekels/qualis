@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Configuración avanzada",
-                "summary": "Rotación: {{rotation}} · Marcado: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotación: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "desactivado",
                 "bootstrap_on": "{{n}} iteraciones"
             },
@@ -585,10 +585,13 @@
             "caption_characteristics": "Características de los factores y estadísticas de fiabilidad",
             "caption_correlations": "Matriz de correlaciones entre factores",
             "retry": "Reintentar",
-            "flagging_method": "Marcado",
-            "auto": "Automático",
-            "manual": "Manual",
-            "manual_flag_hint": "Haga clic en una celda de carga para marcar/desmarcar un participante para ese factor. Vuelva a ejecutar el análisis para actualizar los resultados.",
+            "manual_flag_hint": "Haga clic en una carga para marcar a ese participante en el factor, y de nuevo para quitar el marcado. El resultado en pantalla se conserva: volver a ejecutar crea uno nuevo.",
+            "flags": {
+                "adjust": "Ajustar los marcados",
+                "rerun": "Volver a ejecutar con estos marcados",
+                "cell": "{{participant}} define el factor {{factor}} (carga {{loading}})",
+                "loadings_changed": "Las cargas ya no son las que usó para marcar. Compruebe que cada participante sigue marcado en el factor correcto."
+            },
             "no_flagged_participants": "No hay participantes marcados para ningún factor. Intente ajustar el número de factores o el método de marcado.",
             "empty_factor": "Ninguna clasificación define este factor. Pruebe con menos factores.",
             "no_statement_scores": "No hay puntuaciones de enunciados disponibles. Asegúrese de que los participantes estén marcados para al menos un factor.",
@@ -613,7 +616,6 @@
             "help_extraction": "El ACP maximiza la varianza explicada. El centroide tiene menos restricciones matemáticas.",
             "help_n_factors": "Cada factor representa un punto de vista distinto.",
             "help_rotation": "Varimax separa los factores para una estructura más simple.",
-            "help_flagging": "Automático: marca los participantes que cargan en exactamente un factor. Manual: anulación por participante.",
             "guide_loadings_title": "Lectura de cargas factoriales",
             "guide_loadings_1": "Cada carga es una correlación (de -1 a +1) entre un participante y un factor (punto de vista compartido).",
             "guide_loadings_2": "Los valores resaltados superan el umbral de significación mostrado sobre la tabla.",

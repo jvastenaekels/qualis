@@ -5,6 +5,7 @@ import AnalysisPage from './AnalysisPage';
 import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 import type { EigenvalueResult } from '@/api/model';
 import { ApiError } from '@/api/client';
+import { useAuthStore } from '@/store/useAuthStore';
 
 // Mock sonner
 vi.mock('sonner', () => ({
@@ -380,7 +381,7 @@ describe('AnalysisPage', () => {
         expect(screen.getByRole('combobox', { name: /^Factors$/i })).toBeInTheDocument();
     });
 
-    it('reveals Rotation/Flagging when "Advanced settings" Accordion is opened (Wave C)', async () => {
+    it('reveals Rotation when "Advanced settings" Accordion is opened (Wave C)', async () => {
         mockEigenvaluesHook.mockReturnValue({
             data: mockEigenvalues,
             isLoading: false,
@@ -395,16 +396,15 @@ describe('AnalysisPage', () => {
 
         // First open the outer "Advanced configuration" accordion (the
         // ExplorerPanel slot wrapper), then the inner "Advanced settings"
-        // accordion that hosts Rotation/Flagging/Bootstrap.
+        // accordion that hosts Rotation/Bootstrap.
         await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
         const advancedTrigger = await screen.findByRole('button', {
             name: /Advanced settings/i,
         });
         await user.click(advancedTrigger);
 
-        // After expanding, Rotation + Flagging dropdowns appear
+        // After expanding, the Rotation dropdown appears
         expect(await screen.findByRole('combobox', { name: /Rotation/i })).toBeInTheDocument();
-        expect(screen.getByRole('combobox', { name: /Flagging/i })).toBeInTheDocument();
         // Bootstrap toggle is also inside the advanced panel
         expect(screen.getByLabelText(/Run bootstrap stability/i)).toBeInTheDocument();
     });
@@ -989,6 +989,52 @@ describe('AnalysisPage', () => {
         expect(screen.getByRole('tab', { name: /factor arrays/i })).toBeInTheDocument();
         // FactorCanvas chips are gone in Overview mode.
         expect(screen.queryByRole('tab', { name: 'F1' })).not.toBeInTheDocument();
+    });
+
+    describe('flagging by hand', () => {
+        beforeEach(() => {
+            mockGetRunHook.mockReturnValue({
+                data: mockRun,
+                isLoading: false,
+                isSuccess: true,
+                isError: false,
+                error: null,
+            });
+        });
+        const openLoadings = () =>
+            renderWithProviders(<AnalysisPage />, {
+                initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42&mode=overview`],
+            });
+
+        it('runs the result again with the flags chosen in the table', async () => {
+            const mutate = vi.fn();
+            mockAnalysisMutationHook.mockReturnValue({ mutate, isPending: false });
+            const user = userEvent.setup();
+            openLoadings();
+            expect(screen.queryByRole('button', { name: /P003/ })).not.toBeInTheDocument();
+
+            await user.click(await screen.findByRole('button', { name: 'Adjust flags' }));
+            const cell = screen.getByRole('button', { name: /P003 .*factor 1/ });
+            expect(cell).toHaveAttribute('aria-pressed', 'false');
+            await user.click(cell);
+            expect(cell).toHaveAttribute('aria-pressed', 'true');
+            await user.click(screen.getByRole('button', { name: 'Run again with these flags' }));
+
+            expect(mutate.mock.calls[0][0].data).toMatchObject({
+                flagging: 'manual',
+                manual_flags: { 1: 1, 2: 1, 3: 1 },
+            });
+        });
+
+        it('is not offered to a viewer, who cannot run an analysis', async () => {
+            useAuthStore.setState({
+                currentProject: { id: 1, slug: 'p', title: 'P', user_role: 'viewer' },
+            });
+            openLoadings();
+            expect(await screen.findByRole('tab', { name: /loadings/i })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Adjust flags' })).not.toBeInTheDocument();
+            useAuthStore.setState({ currentProject: null });
+        });
     });
 
     it('opens the overview from its address, so leaving a note for it can be held back', async () => {

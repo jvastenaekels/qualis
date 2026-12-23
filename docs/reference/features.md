@@ -34,7 +34,7 @@ A reusable pool of candidate statements that lives at the project level, not the
 - **Built-in factor analysis** for initial exploration without exporting to external software.
 - **PCA or Centroid extraction** (Brown 1980) with Varimax or judgmental (manual) rotation and Kaiser normalization.
 - **Scree plot** with Kaiser criterion reference line for factor selection.
-- **Auto-flagging** using significance and dominance thresholds, or manual flagging for full researcher control.
+- **Auto-flagging** using significance and dominance thresholds, or flags set by hand on an existing result, which is kept for comparison.
 - **Distinguishing and consensus statements** classified via Standard Error of Differences at multiple significance levels (p < 0.05, 0.01, 0.001).
 - **Factor arrays, z-scores, composite reliability** (Spearman-Brown), and factor correlation matrix.
 

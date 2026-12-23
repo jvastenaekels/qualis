@@ -549,7 +549,7 @@
       },
       "advanced": {
         "title": "Ustawienia zaawansowane",
-        "summary": "Rotacja: {{rotation}} · Oznaczanie: {{flagging}} · Bootstrap: {{bootstrap}}",
+        "summary": "Rotacja: {{rotation}} · Bootstrap: {{bootstrap}}",
         "bootstrap_off": "wyłączony",
         "bootstrap_on": "{{n}} iteracji"
       },
@@ -585,10 +585,13 @@
       "caption_characteristics": "Charakterystyki czynników i statystyki rzetelności",
       "caption_correlations": "Macierz korelacji między czynnikami",
       "retry": "Spróbuj ponownie",
-      "flagging_method": "Oznaczanie",
-      "auto": "Auto",
-      "manual": "Ręczny",
-      "manual_flag_hint": "Kliknij komórkę ładunku, aby oznaczyć/odznaczyć uczestnika dla danego czynnika. Uruchom ponownie analizę, aby zaktualizować wyniki.",
+      "manual_flag_hint": "Kliknij ładunek, aby oznaczyć uczestnika przy tym czynniku, i ponownie, aby usunąć oznaczenie. Wynik na ekranie zostaje zachowany: ponowne uruchomienie tworzy nowy.",
+      "flags": {
+          "adjust": "Zmień oznaczenia",
+          "rerun": "Uruchom ponownie z tymi oznaczeniami",
+          "cell": "{{participant}} definiuje czynnik {{factor}} (ładunek {{loading}})",
+          "loadings_changed": "Ładunki nie są już tymi, na podstawie których dokonano oznaczeń. Sprawdź, czy każdy uczestnik jest nadal oznaczony przy właściwym czynniku."
+      },
       "no_flagged_participants": "Żaden uczestnik nie jest oznaczony dla żadnego czynnika. Spróbuj dostosować liczbę czynników lub metodę oznaczania.",
       "empty_factor": "Żadne sortowanie nie definiuje tego czynnika. Spróbuj z mniejszą liczbą czynników.",
       "no_statement_scores": "Brak dostępnych wyników stwierdzeń. Upewnij się, że uczestnicy są oznaczeni dla co najmniej jednego czynnika.",
@@ -613,7 +616,6 @@
       "help_extraction": "PCA maksymalizuje wyjaśnianą wariancję. Centroid jest mniej ograniczony matematycznie.",
       "help_n_factors": "Każdy czynnik reprezentuje odrębny punkt widzenia.",
       "help_rotation": "Varimax rozdziela czynniki dla prostszej struktury.",
-      "help_flagging": "Auto: oznaczaj uczestników ładujących się na dokładnie jeden czynnik. Ręczny: nadpisuj ręcznie dla każdego uczestnika.",
       "guide_loadings_title": "Odczytywanie ładunków czynnikowych",
       "guide_loadings_1": "Każdy ładunek to korelacja (od −1 do +1) między uczestnikiem a czynnikiem (wspólnym punktem widzenia).",
       "guide_loadings_2": "Wyróżnione wartości przekraczają próg istotności pokazany powyżej tabeli.",

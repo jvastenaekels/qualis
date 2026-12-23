@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Erweiterte Einstellungen",
-                "summary": "Rotation: {{rotation}} · Markierung: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotation: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "aus",
                 "bootstrap_on": "{{n}} Iterationen"
             },
@@ -585,10 +585,13 @@
             "caption_characteristics": "Faktoreigenschaften und Reliabilitätsstatistiken",
             "caption_correlations": "Faktor-zu-Faktor-Korrelationsmatrix",
             "retry": "Erneut versuchen",
-            "flagging_method": "Markierung",
-            "auto": "Automatisch",
-            "manual": "Manuell",
-            "manual_flag_hint": "Klicken Sie auf eine Ladungszelle, um einen Teilnehmer für diesen Faktor zu markieren/zu entmarkieren. Führen Sie die Analyse erneut aus, um die Ergebnisse zu aktualisieren.",
+            "manual_flag_hint": "Klicken Sie auf eine Ladung, um diesen Teilnehmer für den Faktor zu markieren, und erneut, um die Markierung zu entfernen. Das angezeigte Ergebnis bleibt erhalten: Eine erneute Ausführung erstellt ein neues.",
+            "flags": {
+                "adjust": "Markierungen anpassen",
+                "rerun": "Mit diesen Markierungen erneut ausführen",
+                "cell": "{{participant}} definiert Faktor {{factor}} (Ladung {{loading}})",
+                "loadings_changed": "Die Ladungen sind nicht mehr die, auf denen Ihre Markierungen beruhen. Prüfen Sie, ob jeder Teilnehmer noch beim richtigen Faktor markiert ist."
+            },
             "no_flagged_participants": "Keine Teilnehmer für irgendeinen Faktor markiert. Versuchen Sie, die Anzahl der Faktoren oder die Markierungsmethode anzupassen.",
             "empty_factor": "Keine Sortierung definiert diesen Faktor. Versuchen Sie es mit weniger Faktoren.",
             "no_statement_scores": "Keine Aussagenwerte verfügbar. Stellen Sie sicher, dass Teilnehmer für mindestens einen Faktor markiert sind.",
@@ -613,7 +616,6 @@
             "help_extraction": "PCA maximiert die erklärte Varianz. Zentroid ist mathematisch weniger eingeschränkt.",
             "help_n_factors": "Jeder Faktor repräsentiert einen eigenständigen Standpunkt.",
             "help_rotation": "Varimax trennt Faktoren für eine einfachere Struktur.",
-            "help_flagging": "Automatisch: Teilnehmer markieren, die genau auf einen Faktor laden. Manuell: Überschreibung je Teilnehmer.",
             "guide_loadings_title": "Faktorladungen lesen",
             "guide_loadings_1": "Jede Ladung ist eine Korrelation (-1 bis +1) zwischen einem Teilnehmer und einem Faktor (gemeinsamer Standpunkt).",
             "guide_loadings_2": "Hervorgehobene Werte überschreiten die Signifikanzschwelle, die über der Tabelle angezeigt wird.",

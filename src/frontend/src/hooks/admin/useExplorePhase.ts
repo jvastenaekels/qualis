@@ -13,21 +13,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { ApiError } from '@/api/client';
-import { useQueryClient } from '@tanstack/react-query';
 import {
     useGetEigenvaluesApiAdminStudiesSlugAnalysisEigenvaluesGet,
-    useRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPost,
-    listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet,
-    getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey,
     usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost,
 } from '@/api/generated';
 import type { ManualRotation } from '@/api/model';
 import type { PreviewRangeRow } from '@/api/model/previewRangeRow';
 import type { PreviewRangeRequestExtraction } from '@/api/model/previewRangeRequestExtraction';
 import type { PreviewRangeRequestRotation } from '@/api/model/previewRangeRequestRotation';
+import { useRunAnalysis } from './useRunAnalysis';
 
 type RotationInput = { [K in keyof ManualRotation]: ManualRotation[K] | null };
 
@@ -72,9 +67,6 @@ export interface ExplorePhaseApi {
     setNFactors: (value: number) => void;
     rotation: string;
     setRotation: (value: string) => void;
-    flagging: 'auto' | 'manual';
-    setFlagging: (value: 'auto' | 'manual') => void;
-    manualFlags: Record<number, number[]>;
 
     /**
      * Sequence of judgmental rotations to apply when `rotation === 'judgmental'`.
@@ -139,29 +131,15 @@ export interface ExplorePhaseApi {
 // ────────────────────────────────────────────────────────────────
 
 export function useExplorePhase(slug: string, onCommit: (runId: number) => void): ExplorePhaseApi {
-    const { t } = useTranslation();
-    const queryClient = useQueryClient();
     const [searchParamsSnapshot] = useSearchParams();
 
     // ── Form state (persisted in URL) ─────────────────────────────
     const [extraction, setExtraction] = useState(searchParamsSnapshot.get('extraction') || 'pca');
     const [nFactors, setNFactors] = useState(Number(searchParamsSnapshot.get('nFactors')) || 3);
     const [rotation, setRotationRaw] = useState(searchParamsSnapshot.get('rotation') || 'varimax');
-    const [flagging, setFlaggingRaw] = useState<'auto' | 'manual'>(
-        (searchParamsSnapshot.get('flagging') as 'auto' | 'manual') || 'auto'
-    );
-    const [manualFlags, setManualFlags] = useState<Record<number, number[]>>({});
     const [manualRotations, setManualRotations] = useState<ManualRotationDraft[]>([]);
     const [bootstrapEnabled, setBootstrapEnabled] = useState<boolean>(false);
     const [bootstrapIterations, setBootstrapIterations] = useState<number>(1000);
-
-    // Wrap setFlagging so that switching to auto always clears manualFlags
-    const setFlagging = useCallback((value: 'auto' | 'manual') => {
-        setFlaggingRaw(value);
-        if (value === 'auto') {
-            setManualFlags({});
-        }
-    }, []);
 
     // Wrap setRotation: leaving 'judgmental' clears the manual rotation list
     // (the backend rejects mixed configs anyway; this keeps the UI consistent
@@ -228,11 +206,7 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
     }, [maxFactors, nFactors]);
 
     // ── Analysis mutation ─────────────────────────────────────────
-    const analysisMutation = useRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPost({
-        mutation: { retry: false },
-    });
-
-    const isRunning = analysisMutation.isPending;
+    const { runAnalysis, isRunning } = useRunAnalysis(slug, onCommit);
 
     // ── Preview-range mutation (PCA-only) ─────────────────────────
     // The backend `/preview-range` endpoint rejects centroid extraction and
@@ -248,7 +222,7 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
     // Monotonic token: every preview-range call captures the current value
     // and only commits its result if the token still matches. The reset effect
     // bumps the token so any in-flight resolution is silenced when the user
-    // flips extraction / rotation / flagging mid-flight (otherwise the stale
+    // flips extraction / rotation mid-flight (otherwise the stale
     // rows would land under the new config).
     const previewTokenRef = useRef(0);
 
@@ -262,7 +236,6 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
                     n_factors_range: range,
                     extraction: extraction as PreviewRangeRequestExtraction,
                     rotation: rotation as PreviewRangeRequestRotation,
-                    flagging,
                 },
             });
             if (token === previewTokenRef.current) {
@@ -270,7 +243,7 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
             }
             // else: a newer call (or a config flip) has invalidated this resolution.
         },
-        [slug, extraction, rotation, flagging, canPreviewRange, previewMutation]
+        [slug, extraction, rotation, canPreviewRange, previewMutation]
     );
 
     // Reset stale rows whenever a setting that would change the preview flips.
@@ -280,102 +253,35 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
     useEffect(() => {
         previewTokenRef.current += 1;
         setPreviewRows(undefined);
-    }, [extraction, rotation, flagging]);
+    }, [extraction, rotation]);
 
     // ── Handlers ──────────────────────────────────────────────────
     const handleRunAnalysis = useCallback(() => {
-        const manualFlagsPayload: Record<string, number> | undefined =
-            flagging === 'manual'
-                ? Object.fromEntries(
-                      Object.entries(manualFlags).flatMap(([dbId, factors]) =>
-                          factors.map((f) => [dbId, f])
-                      )
-                  )
-                : undefined;
-
-        analysisMutation.mutate(
-            {
-                slug,
-                data: {
-                    extraction,
-                    n_factors: nFactors,
-                    rotation,
-                    flagging,
-                    manual_flags: manualFlagsPayload,
-                    manual_rotations:
-                        rotation === 'judgmental'
-                            ? manualRotations
-                                  .filter(isCompleteRotation)
-                                  .map(({ factor_a, factor_b, angle_deg }) => ({
-                                      factor_a,
-                                      factor_b,
-                                      angle_deg,
-                                  }))
-                            : null,
-                    bootstrap_iterations: bootstrapEnabled ? bootstrapIterations : null,
-                },
-            },
-            {
-                onSuccess: async (data) => {
-                    toast.success(
-                        t('admin.analysis.success', 'Analysis complete. {{n}} factors extracted.', {
-                            n: data.n_factors,
-                        })
-                    );
-                    // Fetch the fresh runs list, then seed the query cache with it
-                    // directly (setQueryData) rather than merely invalidating and
-                    // relying on a separate background refetch. AnalysisPage's own
-                    // `runsQuery` reads this exact cache entry to decide which run
-                    // is "current" for the interpret-phase banner and the history
-                    // panel's CURRENT tag; a plain invalidate races an unrelated
-                    // refetch against the navigation below, so InterpretShell could
-                    // render the just-committed run before that refetch lands and
-                    // wrongly flag it as historical — the very contradiction this
-                    // banner exists to avoid. Writing the data we already fetched
-                    // straight into the cache makes it available the instant we
-                    // navigate, with no second round-trip.
-                    const runsQueryKey =
-                        getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey(slug);
-                    try {
-                        const runs = await listAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet(slug);
-                        queryClient.setQueryData(runsQueryKey, runs);
-                        const fresh = runs.length > 0 ? (runs[0] ?? null) : null;
-                        if (fresh) onCommit(fresh.id);
-                    } catch {
-                        // The seeding fetch failed (it is a raw call, with none
-                        // of the query client's retry budget). Nothing has
-                        // written the new run into the cache, so fall back to
-                        // invalidating: without it the list stays "fresh" for
-                        // staleTime (5 min, no refetch-on-focus) and the
-                        // history panel below the success toast keeps showing
-                        // the pre-commit list — reading, to the analyst, as
-                        // "it did not save", with a duplicate run as the
-                        // natural next move.
-                        queryClient.invalidateQueries({ queryKey: runsQueryKey });
-                    }
-                },
-                onError: (error) => {
-                    const message = error instanceof Error ? error.message : String(error);
-                    toast.error(
-                        t('admin.analysis.error', 'Analysis failed: {{message}}', { message })
-                    );
-                },
-            }
-        );
+        runAnalysis({
+            extraction,
+            n_factors: nFactors,
+            rotation,
+            flagging: 'auto',
+            manual_rotations:
+                rotation === 'judgmental'
+                    ? manualRotations
+                          .filter(isCompleteRotation)
+                          .map(({ factor_a, factor_b, angle_deg }) => ({
+                              factor_a,
+                              factor_b,
+                              angle_deg,
+                          }))
+                    : null,
+            bootstrap_iterations: bootstrapEnabled ? bootstrapIterations : null,
+        });
     }, [
-        slug,
         extraction,
         nFactors,
         rotation,
-        flagging,
-        manualFlags,
         manualRotations,
         bootstrapEnabled,
         bootstrapIterations,
-        analysisMutation,
-        t,
-        queryClient,
-        onCommit,
+        runAnalysis,
     ]);
 
     const handleRefetchEigenvalues = useCallback(() => {
@@ -402,9 +308,6 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
         setNFactors,
         rotation,
         setRotation,
-        flagging,
-        setFlagging,
-        manualFlags,
         manualRotations,
         addManualRotation,
         updateManualRotation,

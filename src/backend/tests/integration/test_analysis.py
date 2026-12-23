@@ -285,6 +285,40 @@ class TestAnalysisRun:
         assert response.status_code == 400
         assert "manual_flags" in response.json()["message"]
 
+    async def test_flag_on_a_discarded_participant(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        people = (
+            await db.scalars(
+                select(Participant)
+                .where(Participant.study_id == study.id)
+                .order_by(Participant.id)
+            )
+        ).all()
+        flags = {str(p.id): 1 for p in people}
+        code = str(people[0].session_token)[:8].upper()
+        people[0].is_discarded = True
+        await db.commit()
+
+        response = await client.post(
+            f"/api/admin/studies/{study.slug}/analysis/run",
+            json={"n_factors": 1, "flagging": "manual", "manual_flags": flags},
+            headers=auth_token_factory(test_user),
+        )
+
+        assert response.status_code == 400
+        assert response.json()["message"] == (
+            f"{code} is flagged but no longer part of the analysis (discarded, or no "
+            "complete sort). Remove that flag, then run again."
+        )
+
     async def test_run_centroid_no_rotation(
         self,
         client: AsyncClient,

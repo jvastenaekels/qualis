@@ -567,7 +567,7 @@
             },
             "advanced": {
                 "title": "Advanced settings",
-                "summary": "Rotation: {{rotation}} · Flagging: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotation: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "off",
                 "bootstrap_on": "{{n}} iterations"
             },
@@ -603,10 +603,13 @@
             "caption_characteristics": "Factor characteristics and reliability statistics",
             "caption_correlations": "Factor-to-factor correlation matrix",
             "retry": "Retry",
-            "flagging_method": "Flagging",
-            "auto": "Auto",
-            "manual": "Manual",
-            "manual_flag_hint": "Click a loading cell to flag/unflag a participant for that factor. Re-run analysis to update results.",
+            "manual_flag_hint": "Click a loading to flag that participant on the factor, and again to remove the flag. The result on screen is kept: running again creates a new one.",
+            "flags": {
+                "adjust": "Adjust flags",
+                "rerun": "Run again with these flags",
+                "cell": "{{participant}} defines factor {{factor}} (loading {{loading}})",
+                "loadings_changed": "The loadings are no longer the ones you flagged on. Check that each participant is still flagged on the right factor."
+            },
             "no_flagged_participants": "No participants flagged for any factor. Try adjusting the number of factors or flagging method.",
             "empty_factor": "No sort defines this factor. Try fewer factors.",
             "no_statement_scores": "No statement scores available. Ensure participants are flagged for at least one factor.",
@@ -631,7 +634,6 @@
             "help_extraction": "PCA maximises explained variance. Centroid is less mathematically constrained.",
             "help_n_factors": "Each factor represents a distinct viewpoint.",
             "help_rotation": "Varimax separates factors for simpler structure.",
-            "help_flagging": "Auto: flag participants loading on exactly one factor. Manual: override per participant.",
             "guide_loadings_title": "Reading factor loadings",
             "guide_loadings_1": "Each loading is a correlation (-1 to +1) between a participant and a factor (shared viewpoint).",
             "guide_loadings_2": "Highlighted values exceed the significance threshold shown above the table.",

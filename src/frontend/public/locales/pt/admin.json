@@ -549,7 +549,7 @@
             },
             "advanced": {
                 "title": "Definições avançadas",
-                "summary": "Rotação: {{rotation}} · Assinalação: {{flagging}} · Bootstrap: {{bootstrap}}",
+                "summary": "Rotação: {{rotation}} · Bootstrap: {{bootstrap}}",
                 "bootstrap_off": "desativado",
                 "bootstrap_on": "{{n}} iterações"
             },
@@ -585,10 +585,13 @@
             "caption_characteristics": "Características fatoriais e estatísticas de fiabilidade",
             "caption_correlations": "Matriz de correlações entre fatores",
             "retry": "Tentar novamente",
-            "flagging_method": "Assinalação",
-            "auto": "Auto",
-            "manual": "Manual",
-            "manual_flag_hint": "Clique numa célula de saturação para assinalar/desassinalar um participante nesse fator. Execute novamente a análise para atualizar os resultados.",
+            "manual_flag_hint": "Clique numa saturação para assinalar esse participante no fator, e novamente para retirar a assinalação. O resultado no ecrã é conservado: executar de novo cria outro.",
+            "flags": {
+                "adjust": "Ajustar as assinalações",
+                "rerun": "Executar de novo com estas assinalações",
+                "cell": "{{participant}} define o fator {{factor}} (saturação {{loading}})",
+                "loadings_changed": "As saturações já não são aquelas em que se baseou para assinalar. Verifique se cada participante continua assinalado no fator certo."
+            },
             "no_flagged_participants": "Nenhum participante assinalado em qualquer fator. Tente ajustar o número de fatores ou o método de assinalação.",
             "empty_factor": "Nenhuma classificação define este fator. Tente com menos fatores.",
             "no_statement_scores": "Nenhuma pontuação de afirmação disponível. Certifique-se de que os participantes estão assinalados em pelo menos um fator.",
@@ -613,7 +616,6 @@
             "help_extraction": "A ACP maximiza a variância explicada. O centróide é menos constrangido matematicamente.",
             "help_n_factors": "Cada fator representa um ponto de vista distinto.",
             "help_rotation": "O Varimax separa os fatores para uma estrutura mais simples.",
-            "help_flagging": "Auto: assinala participantes com saturação em exatamente um fator. Manual: substituição por participante.",
             "guide_loadings_title": "Leitura das saturações fatoriais",
             "guide_loadings_1": "Cada saturação é uma correlação (−1 a +1) entre um participante e um fator (ponto de vista partilhado).",
             "guide_loadings_2": "Os valores destacados excedem o limiar de significância indicado acima da tabela.",

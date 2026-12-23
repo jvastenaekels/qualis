@@ -458,7 +458,7 @@
             },
             "advanced": {
                 "title": "Paramètres avancés",
-                "summary": "Rotation : {{rotation}} · Marquage : {{flagging}} · Bootstrap : {{bootstrap}}",
+                "summary": "Rotation : {{rotation}} · Bootstrap : {{bootstrap}}",
                 "bootstrap_off": "désactivé",
                 "bootstrap_on": "{{n}} itérations"
             },
@@ -494,10 +494,13 @@
             "caption_characteristics": "Caractéristiques factorielles et statistiques de fiabilité",
             "caption_correlations": "Matrice de corrélation entre facteurs",
             "retry": "Réessayer",
-            "flagging_method": "Marquage",
-            "auto": "Automatique",
-            "manual": "Manuel",
-            "manual_flag_hint": "Cliquez sur une cellule de saturation pour marquer/démarquer un participant pour ce facteur. Relancez l'analyse pour mettre à jour les résultats.",
+            "manual_flag_hint": "Cliquez sur une saturation pour marquer ce participant sur le facteur, et à nouveau pour retirer le marquage. Le résultat affiché est conservé : relancer en crée un nouveau.",
+            "flags": {
+                "adjust": "Ajuster les marquages",
+                "rerun": "Relancer avec ces marquages",
+                "cell": "{{participant}} définit le facteur {{factor}} (saturation {{loading}})",
+                "loadings_changed": "Les saturations ne sont plus celles sur lesquelles vous avez marqué. Vérifiez que chaque participant est toujours marqué sur le bon facteur."
+            },
             "no_flagged_participants": "Aucun participant marqué pour un facteur. Essayez d'ajuster le nombre de facteurs ou la méthode de marquage.",
             "empty_factor": "Aucun tri ne définit ce facteur. Essayez avec moins de facteurs.",
             "no_statement_scores": "Aucun score d'énoncé disponible. Assurez-vous que des participants sont marqués pour au moins un facteur.",
@@ -522,7 +525,6 @@
             "help_extraction": "L'ACP maximise la variance expliquée. Le centroïde est moins contraint mathématiquement.",
             "help_n_factors": "Chaque facteur représente un point de vue distinct.",
             "help_rotation": "Varimax sépare les facteurs pour une structure plus simple.",
-            "help_flagging": "Auto : marque les participants saturant sur un seul facteur. Manuel : ajustement participant par participant.",
             "guide_loadings_title": "Lire les saturations factorielles",
             "guide_loadings_1": "Chaque saturation est une corrélation (-1 à +1) entre un participant et un facteur (point de vue partagé).",
             "guide_loadings_2": "Les valeurs surlignées dépassent le seuil de significativité indiqué au-dessus du tableau.",

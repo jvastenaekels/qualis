@@ -23,9 +23,10 @@ from typing import TypedDict
 
 import numpy as np
 from numpy.typing import NDArray
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AnalysisRun, Study
+from app.models import AnalysisRun, Participant, Study
 from app.schemas import (
     AnalysisRequest,
     AnalysisResult,
@@ -117,6 +118,30 @@ def build_manual_flags(
         )
     except ValueError as exc:
         raise AnalysisInputError(str(exc)) from exc
+
+
+async def _refuse_flags_on_absent_participants(
+    db: AsyncSession, study_id: int, body: AnalysisRequest, included: set[int]
+) -> None:
+    """Name the flagged participants who left since the flags were chosen."""
+    if body.flagging != "manual" or set(body.manual_flags or {}) <= included:
+        return
+    rows = await db.execute(
+        select(Participant.id, Participant.session_token)
+        .where(Participant.study_id == study_id)
+        .order_by(Participant.id)
+    )
+    codes = [
+        str(token)[:8].upper()
+        for db_id, token in rows
+        if db_id in (body.manual_flags or {}) and db_id not in included
+    ]
+    if codes:
+        raise AnalysisInputError(
+            f"{', '.join(codes)} {'is' if len(codes) == 1 else 'are'} flagged but no "
+            "longer part of the analysis (discarded, or no complete sort). Remove "
+            f"{'that flag' if len(codes) == 1 else 'those flags'}, then run again."
+        )
 
 
 def statement_text(stmt: StatementDumpRecord, lang: str) -> str:
@@ -299,10 +324,10 @@ async def run_and_persist(
     n_statements, n_participants = data["matrix"].shape
     validate_request(body, n_statements=n_statements, n_participants=n_participants)
 
+    included = [p["db_id"] for p in data["participants"]]
+    await _refuse_flags_on_absent_participants(db, study.id, body, set(included))
     manual_flags = build_manual_flags(
-        body,
-        n_participants=n_participants,
-        participant_db_ids=[p["db_id"] for p in data["participants"]],
+        body, n_participants=n_participants, participant_db_ids=included
     )
     manual_rotations = _manual_rotations_payload(body)
     study_dump = data["dump"].get("study", {})

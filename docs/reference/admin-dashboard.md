@@ -170,7 +170,12 @@ Eigenvalues with a Kaiser reference line at `λ = 1`. Source: `GET /api/admin/st
 | Extraction | PCA / Centroid | Centroid follows Brown 1980. |
 | Number of factors | Integer | Default suggested from Kaiser criterion. |
 | Rotation | Varimax / None | Varimax uses Kaiser normalization. |
-| Flagging | Auto / Manual | Auto-flag threshold: significance at `1.96 / sqrt(n_statements)`, plus dominance (highest loading on a single factor). |
+
+### Flagging
+
+A new analysis flags sorts automatically: significance at `1.96 / sqrt(n_statements)`, plus dominance (highest loading on a single factor).
+
+To flag by hand, open a result, go to **Overview → Loadings** and click **Adjust flags**. Click a loading to flag that participant on the factor, and again to remove the flag. **Run again with these flags** creates a new result with the same extraction, number of factors, rotation and bootstrap; the original is kept. Viewers cannot do this. The run is refused, with the participant's code, if a flagged participant has since been discarded. If the loadings have changed since the original result, for example because a response came in, a message asks you to check the flags.
 
 ### Explorer panel
 
@@ -184,7 +189,7 @@ Diagnostic block surfaced at the top of the Analysis page. Source: `POST /api/ad
 
 | Tab | Content |
 | --- | ------- |
-| Loadings | Participant × factor loadings, with significance highlighting and flag controls. |
+| Loadings | Participant × factor loadings, with significance highlighting and **Adjust flags**. |
 | Factor Arrays | Composite Q-sort per factor (weighted z-scores of flagged participants). |
 | Statements | Z-scores, factor positions, distinguishing/consensus classifications at p < 0.05, 0.01, 0.001 (Standard Error of Differences). |
 | Characteristics | Eigenvalues, variance explained, composite reliability (Spearman-Brown), factor correlation matrix. |

@@ -4,26 +4,24 @@ import { cn } from '@/lib/utils';
 import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { AnalysisResult } from '@/api/model';
+import type { ManualFlags } from '@/hooks/admin/useManualFlags';
 import { compareParticipantLoadings } from './FactorLoadingsTable.helpers';
 
 interface FactorLoadingsTableProps {
     result: AnalysisResult;
-    flaggingMode: 'auto' | 'manual';
-    manualFlags: Record<number, number[]>;
+    /** True while flags are being chosen: the cells become buttons. */
+    isEditing: boolean;
+    manualFlags: ManualFlags;
     onToggleFlag: (participantDbId: number, factorNumber: number) => void;
 }
 
 type SortKey = 'label' | 'flagged' | number;
 
-// ---------------------------------------------------------------------------
-// LoadingCell — colocated sub-component for a single loading <td>
-// ---------------------------------------------------------------------------
-
 interface LoadingCellProps {
     loading: number;
     factorNum: number;
     isFlagged: boolean;
-    isManual: boolean;
+    isEditing: boolean;
     participantLabel: string;
     onToggleFlag: (factorNum: number) => void;
 }
@@ -32,48 +30,46 @@ function LoadingCell({
     loading,
     factorNum,
     isFlagged,
-    isManual,
+    isEditing,
     participantLabel,
     onToggleFlag,
 }: LoadingCellProps) {
+    const { t } = useTranslation();
+    const text = `${loading > 0 ? '+' : ''}${loading.toFixed(4)}`;
     return (
         <td
             className={cn(
-                'text-right py-1.5 px-3 font-mono text-xs tabular-nums',
+                'text-right font-mono text-xs tabular-nums',
+                !isEditing && 'py-1.5 px-3',
                 isFlagged && 'font-bold bg-indigo-50 text-indigo-700',
                 !isFlagged && loading > 0 && 'text-blue-600',
-                !isFlagged && loading < 0 && 'text-red-500',
-                isManual &&
-                    'cursor-pointer hover:bg-indigo-100/50 transition-colors border border-dashed border-slate-200'
+                !isFlagged && loading < 0 && 'text-red-500'
             )}
-            onClick={isManual ? () => onToggleFlag(factorNum) : undefined}
-            onKeyDown={
-                isManual
-                    ? (e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onToggleFlag(factorNum);
-                          }
-                      }
-                    : undefined
-            }
-            tabIndex={isManual ? 0 : undefined}
-            role={isManual ? 'button' : undefined}
-            aria-label={
-                isManual
-                    ? `${isFlagged ? 'Unflag' : 'Flag'} ${participantLabel} for Factor ${factorNum}`
-                    : undefined
-            }
         >
-            {loading > 0 ? '+' : ''}
-            {loading.toFixed(4)}
+            {isEditing ? (
+                <button
+                    type="button"
+                    className="w-full text-right py-1.5 px-3 border border-dashed border-slate-300 hover:bg-indigo-100/50 transition-colors"
+                    aria-pressed={isFlagged}
+                    aria-label={t(
+                        'admin.analysis.flags.cell',
+                        '{{participant}} defines factor {{factor}} (loading {{loading}})',
+                        { participant: participantLabel, factor: factorNum, loading: text }
+                    )}
+                    onClick={() => onToggleFlag(factorNum)}
+                >
+                    {text}
+                </button>
+            ) : (
+                text
+            )}
         </td>
     );
 }
 
 export function FactorLoadingsTable({
     result,
-    flaggingMode,
+    isEditing,
     manualFlags,
     onToggleFlag,
 }: FactorLoadingsTableProps) {
@@ -154,16 +150,16 @@ export function FactorLoadingsTable({
                     </TooltipProvider>
                 </div>
 
-                {flaggingMode === 'manual' && (
+                {isEditing && (
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-2">
                         {t(
                             'admin.analysis.manual_flag_hint',
-                            'Click a loading cell to flag/unflag a participant for that factor. Re-run analysis to update results.'
+                            'Click a loading to flag that participant on the factor, and again to remove the flag. The result on screen is kept: running again creates a new one.'
                         )}
                     </p>
                 )}
 
-                {!hasFlaggedParticipants && (
+                {!hasFlaggedParticipants && !isEditing && (
                     <div className="flex items-center justify-center p-8 text-muted-foreground text-sm">
                         {t(
                             'admin.analysis.no_flagged_participants',
@@ -209,10 +205,9 @@ export function FactorLoadingsTable({
                     </thead>
                     <tbody>
                         {sorted.map((p) => {
-                            const flaggedSet =
-                                flaggingMode === 'manual'
-                                    ? new Set(manualFlags[p.db_id] ?? [])
-                                    : new Set(p.flagged_factors ?? []);
+                            const flaggedSet = new Set(
+                                (isEditing ? manualFlags[p.db_id] : p.flagged_factors) ?? []
+                            );
                             return (
                                 <tr
                                     key={p.db_id}
@@ -227,7 +222,7 @@ export function FactorLoadingsTable({
                                             loading={loading}
                                             factorNum={f + 1}
                                             isFlagged={flaggedSet.has(f + 1)}
-                                            isManual={flaggingMode === 'manual'}
+                                            isEditing={isEditing}
                                             participantLabel={p.label}
                                             onToggleFlag={(fn) => onToggleFlag(p.db_id, fn)}
                                         />

@@ -42,7 +42,7 @@ The panel automatically previews up to 8 factors (capped at *n* − 1 valid part
 Once you have a candidate solution, ask whether a small change in the analysis would produce the same factors. Three perturbations worth checking:
 
 1. **Different rotation** — re-run with rotation off, then with Varimax, and Compare them. Strong factors survive both.
-2. **Different flagging** — re-run with manual flagging that excludes one or two borderline cases. Stable factors are robust to flagging choices.
+2. **Different flagging** — on the Loadings tab, use **Adjust flags** to exclude one or two borderline cases, then run again. Stable factors are robust to flagging choices.
 3. **Different N** — if you have collected more responses since your initial run, re-run on the larger N.
 
 The Compare panel aligns two analysis runs via Tucker φ congruence (computed in the browser; see `src/frontend/src/utils/tuckerPhi.ts`). The panel itself flags an **ambiguous match** (amber) only when |φ| < 0.85. As a stricter manual reading convention:

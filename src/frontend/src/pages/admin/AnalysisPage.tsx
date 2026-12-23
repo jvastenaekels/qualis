@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -59,6 +59,8 @@ import { AnalysisHistoryPanel } from '@/components/admin/analysis/AnalysisHistor
 import { FactorVoicesPanel } from '@/components/admin/analysis/FactorVoicesPanel';
 import { FactorCanvas } from '@/components/admin/analysis/FactorCanvas';
 import { useUnsavedNotes } from '@/hooks/admin/useUnsavedNotes';
+import { useManualFlags, type ManualFlagsApi } from '@/hooks/admin/useManualFlags';
+import { usePermission } from '@/hooks/usePermission';
 import { typedNumber, useExplorePhase, type ExplorePhaseApi } from '@/hooks/admin/useExplorePhase';
 import { useInterpretPhase, type InterpretPhaseApi } from '@/hooks/admin/useInterpretPhase';
 import { useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet } from '@/api/generated';
@@ -93,7 +95,6 @@ export default function AnalysisPage() {
                     p.delete('extraction');
                     p.delete('nFactors');
                     p.delete('rotation');
-                    p.delete('flagging');
                     return p;
                 },
                 { replace: true }
@@ -172,6 +173,7 @@ export default function AnalysisPage() {
 
     const explore = useExplorePhase(slug, navigateToInterpret);
     const interpret = useInterpretPhase(slug, runId, focus, compareTo);
+    const flagging = useManualFlags(slug, interpret.run, navigateToInterpret);
 
     // Run history for the compare-pin picker. The same query hook backs
     // AnalysisHistoryPanel; React Query dedupes concurrent fetches so this
@@ -237,6 +239,7 @@ export default function AnalysisPage() {
                 slug={slug}
                 runId={runId}
                 interpret={interpret}
+                flagging={flagging}
                 t={t}
                 onSelectHistoricalRun={navigateToHistoricalRun}
                 onBackToExplore={navigateToExplore}
@@ -412,15 +415,12 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
 
                         {/* Wave C — inner Advanced settings Accordion. Defaults
                             open when the user previously chose non-default
-                            values (judgmental rotation, manual flagging, or
-                            bootstrap), otherwise closed so most studies start
-                            clean. */}
+                            values (judgmental rotation or bootstrap), otherwise
+                            closed so most studies start clean. */}
                         <Accordion
                             type="multiple"
                             defaultValue={
-                                explore.rotation !== 'varimax' ||
-                                explore.flagging !== 'auto' ||
-                                explore.bootstrapEnabled
+                                explore.rotation !== 'varimax' || explore.bootstrapEnabled
                                     ? ['advanced']
                                     : []
                             }
@@ -450,7 +450,7 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                         <span className="text-xs font-medium text-slate-500 mt-0.5">
                                             {t(
                                                 'admin.analysis.advanced.summary',
-                                                'Rotation: {{rotation}} · Flagging: {{flagging}} · Bootstrap: {{bootstrap}}',
+                                                'Rotation: {{rotation}} · Bootstrap: {{bootstrap}}',
                                                 {
                                                     rotation:
                                                         explore.rotation === 'varimax'
@@ -461,10 +461,6 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                                     'admin.analysis.rotation.judgmental.short',
                                                                     'Judgmental'
                                                                 ),
-                                                    flagging:
-                                                        explore.flagging === 'auto'
-                                                            ? t('admin.analysis.auto', 'Auto')
-                                                            : t('admin.analysis.manual', 'Manual'),
                                                     bootstrap: explore.bootstrapEnabled
                                                         ? t(
                                                               'admin.analysis.advanced.bootstrap_on',
@@ -520,43 +516,6 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                     {t(
                                                         'admin.analysis.help_rotation',
                                                         'Varimax separates factors for simpler structure.'
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label
-                                                    htmlFor="flagging-select"
-                                                    className="text-2xs font-black text-slate-500"
-                                                >
-                                                    {t(
-                                                        'admin.analysis.flagging_method',
-                                                        'Flagging'
-                                                    )}
-                                                </Label>
-                                                <Select
-                                                    value={explore.flagging}
-                                                    onValueChange={(v) => {
-                                                        explore.setFlagging(v as 'auto' | 'manual');
-                                                    }}
-                                                    disabled={explore.isRunning}
-                                                >
-                                                    <SelectTrigger id="flagging-select">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="auto">
-                                                            {t('admin.analysis.auto', 'Auto')}
-                                                        </SelectItem>
-                                                        <SelectItem value="manual">
-                                                            {t('admin.analysis.manual', 'Manual')}
-                                                        </SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                <p className="text-xs text-muted-foreground leading-snug">
-                                                    {t(
-                                                        'admin.analysis.help_flagging',
-                                                        'Auto: flag participants loading on exactly one factor. Manual: override per participant.'
                                                     )}
                                                 </p>
                                             </div>
@@ -817,6 +776,7 @@ interface InterpretShellProps {
     slug: string;
     runId: number;
     interpret: InterpretPhaseApi;
+    flagging: ManualFlagsApi;
     t: TFunction;
     onSelectHistoricalRun: (runId: number) => void;
     onBackToExplore: () => void;
@@ -828,11 +788,43 @@ interface InterpretShellProps {
     onUnpin: () => void;
 }
 
+function FlagActions({ flagging, t }: { flagging: ManualFlagsApi; t: TFunction }) {
+    if (!flagging.isEditingFlags) {
+        return (
+            <Button variant="outline" size="sm" onClick={flagging.startEditingFlags}>
+                {t('admin.analysis.flags.adjust', 'Adjust flags')}
+            </Button>
+        );
+    }
+    return (
+        <div className="flex flex-wrap gap-2">
+            <Button
+                size="sm"
+                onClick={flagging.rerunWithFlags}
+                disabled={!flagging.canRerun || flagging.isRerunning}
+            >
+                {flagging.isRerunning
+                    ? t('admin.analysis.running', 'Running...')
+                    : t('admin.analysis.flags.rerun', 'Run again with these flags')}
+            </Button>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={flagging.cancelEditingFlags}
+                disabled={flagging.isRerunning}
+            >
+                {t('common.cancel', 'Cancel')}
+            </Button>
+        </div>
+    );
+}
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: JSX shell with multiple loading/error/success gates (run fetch, runs-list fetch, historical-run banner) plus focus/overview mode toggle, export menu, and compare-pin picker; all logic lives in useInterpretPhase/useExplorePhase
 function InterpretShell({
     slug,
     runId,
     interpret,
+    flagging,
     t,
     onSelectHistoricalRun,
     onBackToExplore,
@@ -872,45 +864,10 @@ function InterpretShell({
     const mode = searchParams.get('mode') === 'overview' ? 'overview' : 'focus';
     const setMode = (next: 'focus' | 'overview') => setParam('mode', next, 'focus');
     const { blocker, onUnsavedChange } = useUnsavedNotes();
+    const { isViewer } = usePermission();
 
     const run = interpret.run;
     const analysisResult = run ? (run.result as unknown as AnalysisResult) : null;
-
-    // ── Manual flag overrides (Phase 2: local state) ─────────────────
-    // The interpret hook is pure read; manual flagging is being re-thought
-    // in PR 4 with the canvas. For now, we keep a light local-state copy
-    // seeded from the run's auto-flagged participants whenever the run
-    // loads, so the
-    // FactorLoadingsTable still has somewhere to write toggles. The
-    // flagging mode is read off the persisted run.
-    const flaggingMode: 'auto' | 'manual' = run?.flagging_mode === 'manual' ? 'manual' : 'auto';
-    const [manualFlags, setManualFlags] = useState<Record<number, number[]>>({});
-    const seededRunIdRef = useRef<number | null>(null);
-    useEffect(() => {
-        if (!analysisResult || flaggingMode !== 'manual') {
-            setManualFlags({});
-            seededRunIdRef.current = null;
-            return;
-        }
-        if (seededRunIdRef.current === runId) return;
-        const flags: Record<number, number[]> = {};
-        for (const p of analysisResult.participants) {
-            if (p.flagged_factors && p.flagged_factors.length > 0) {
-                flags[p.db_id] = [...p.flagged_factors];
-            }
-        }
-        setManualFlags(flags);
-        seededRunIdRef.current = runId;
-    }, [analysisResult, flaggingMode, runId]);
-
-    const handleToggleFlag = useCallback((participantDbId: number, factorNumber: number) => {
-        setManualFlags((prev) => {
-            const current = prev[participantDbId] ?? [];
-            const has = current.includes(factorNumber);
-            const next = has ? [] : [factorNumber];
-            return { ...prev, [participantDbId]: next };
-        });
-    }, []);
 
     // ── Export ───────────────────────────────────────────────────────
     const [isExporting, setIsExporting] = useState(false);
@@ -1299,11 +1256,12 @@ function InterpretShell({
                                         </li>
                                     </ul>
                                 </GuidanceCard>
+                                {!isViewer && <FlagActions flagging={flagging} t={t} />}
                                 <FactorLoadingsTable
                                     result={analysisResult}
-                                    flaggingMode={flaggingMode}
-                                    manualFlags={manualFlags}
-                                    onToggleFlag={handleToggleFlag}
+                                    isEditing={flagging.isEditingFlags}
+                                    manualFlags={flagging.manualFlags}
+                                    onToggleFlag={flagging.toggleFlag}
                                 />
                             </TabsContent>
 
