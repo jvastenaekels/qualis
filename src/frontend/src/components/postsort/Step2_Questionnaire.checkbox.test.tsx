@@ -45,4 +45,15 @@ describe('Step2_Questionnaire checkbox questions', () => {
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     });
+
+    it('opens for a stored session that holds no questionnaire answers', () => {
+        useResponseStore.setState({
+            postsort: { card_comments: {} } as unknown as ReturnType<
+                typeof useResponseStore.getState
+            >['postsort'],
+        });
+        renderWith(['a', 'b'], true);
+
+        expect(screen.getByLabelText('a')).not.toBeChecked();
+    });
 });

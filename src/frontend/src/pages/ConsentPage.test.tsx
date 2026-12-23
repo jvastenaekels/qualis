@@ -156,6 +156,22 @@ describe('ConsentPage', () => {
         });
     });
 
+    it('sends one request on a double click', async () => {
+        // The second one would find the place of a one-place link already taken.
+        recordConsent.mockReturnValue(new Promise(() => {}));
+        renderWithProviders(<ConsentPage />);
+        fireEvent.click(screen.getByRole('checkbox'));
+        const button = screen.getByRole('button', { name: /Start Study/i });
+        await waitFor(() => expect(button).toBeEnabled());
+
+        fireEvent.click(button);
+        await waitFor(() => expect(recordConsent).toHaveBeenCalled());
+        fireEvent.click(button);
+
+        await waitFor(() => expect(button).toBeDisabled());
+        expect(recordConsent).toHaveBeenCalledTimes(1);
+    });
+
     it('records no consent in a tab that only the flag marks as a test', async () => {
         sessionStorage.setItem('qualis-pilot-mode', 'true');
         renderWithProviders(

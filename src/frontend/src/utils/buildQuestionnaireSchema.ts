@@ -60,11 +60,11 @@ export function checkboxValue(value: unknown): string[] {
  */
 export function withCheckboxDefaults(
     fields: Record<string, QuestionnaireField>,
-    values: Record<string, unknown>
+    values: Record<string, unknown> | undefined
 ): Record<string, unknown> {
-    const defaults = { ...values };
+    const defaults: Record<string, unknown> = { ...values };
     for (const [id, field] of Object.entries(fields)) {
-        if (field.type === 'checkbox') defaults[id] = checkboxValue(values[id]);
+        if (field.type === 'checkbox') defaults[id] = checkboxValue(defaults[id]);
     }
     return defaults;
 }
