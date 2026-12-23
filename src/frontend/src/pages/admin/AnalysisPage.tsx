@@ -51,12 +51,14 @@ import { GuidanceCard } from '@/components/admin/GuidanceCard';
 import { EmptyStateContract } from '@/components/admin/EmptyStateContract';
 import { ExplorerPanel } from '@/components/admin/analysis/ExplorerPanel';
 import { FactorLoadingsTable } from '@/components/admin/analysis/FactorLoadingsTable';
+import { UnsavedChangesDialog } from '@/components/admin/designer/UnsavedChangesDialog';
 import { FactorArraysView } from '@/components/admin/analysis/FactorArraysView';
 import { StatementsTable } from '@/components/admin/analysis/StatementsTable';
 import { FactorCharacteristicsTable } from '@/components/admin/analysis/FactorCharacteristicsTable';
 import { AnalysisHistoryPanel } from '@/components/admin/analysis/AnalysisHistoryPanel';
 import { FactorVoicesPanel } from '@/components/admin/analysis/FactorVoicesPanel';
 import { FactorCanvas } from '@/components/admin/analysis/FactorCanvas';
+import { useUnsavedNotes } from '@/hooks/admin/useUnsavedNotes';
 import { typedNumber, useExplorePhase, type ExplorePhaseApi } from '@/hooks/admin/useExplorePhase';
 import { useInterpretPhase, type InterpretPhaseApi } from '@/hooks/admin/useInterpretPhase';
 import { useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet } from '@/api/generated';
@@ -844,15 +846,16 @@ function InterpretShell({
     const { formatDateTime } = useDateFormat();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = searchParams.get('tab') ?? 'loadings';
-    const setActiveTab = useCallback(
-        (next: string) => {
+    // The default value stays out of the address.
+    const setParam = useCallback(
+        (name: string, value: string, defaultValue: string) => {
             setSearchParams(
                 (prev) => {
                     const params = new URLSearchParams(prev);
-                    if (next === 'loadings') {
-                        params.delete('tab');
+                    if (value === defaultValue) {
+                        params.delete(name);
                     } else {
-                        params.set('tab', next);
+                        params.set(name, value);
                     }
                     return params;
                 },
@@ -861,11 +864,14 @@ function InterpretShell({
         },
         [setSearchParams]
     );
+    const setActiveTab = (next: string) => setParam('tab', next, 'loadings');
 
     // ── Mode toggle: Focus (FactorCanvas) is the default; Overview keeps
     // the legacy four-tab layout as a one-click escape hatch for
     // cross-factor views (loadings/arrays/statements/summary).
-    const [mode, setMode] = useState<'focus' | 'overview'>('focus');
+    const mode = searchParams.get('mode') === 'overview' ? 'overview' : 'focus';
+    const setMode = (next: 'focus' | 'overview') => setParam('mode', next, 'focus');
+    const { blocker, onUnsavedChange } = useUnsavedNotes();
 
     const run = interpret.run;
     const analysisResult = run ? (run.result as unknown as AnalysisResult) : null;
@@ -1075,6 +1081,14 @@ function InterpretShell({
                 {t('admin.analysis.history.run_label', 'Run #{{id}}', { id: runId })}
             </div>
 
+            <UnsavedChangesDialog
+                blocker={blocker}
+                description={t(
+                    'admin.analysis.factor_note.unsaved',
+                    'The factor narrative you are writing is not saved. If you leave now, it will be lost.'
+                )}
+            />
+
             {/* Export controls — interpret phase exposes the same XLSX / CSV
                 export dropdown the original page placed alongside the Run
                 button. The "Back to current" affordance lives on the run banner
@@ -1235,6 +1249,7 @@ function InterpretShell({
                     compareTo={compareTo}
                     onPin={onPin}
                     onUnpin={onUnpin}
+                    onUnsavedChange={onUnsavedChange}
                 />
             ) : (
                 <Card className="border-none shadow-sm bg-white rounded-2xl relative">
@@ -1325,6 +1340,7 @@ function InterpretShell({
                                     onToggleFactorNarratives={() =>
                                         setShowFactorNarratives(!showFactorNarratives)
                                     }
+                                    onUnsavedChange={onUnsavedChange}
                                 />
                             </TabsContent>
 

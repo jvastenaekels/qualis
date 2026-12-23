@@ -174,6 +174,21 @@ describe('FactorCanvas', () => {
         expect(chips[0]).toHaveAttribute('aria-selected', 'true');
     });
 
+    it('never carries the text typed for one factor over to another', () => {
+        const props = { slug: 's', onFocusChange: vi.fn(), ...compareDefaults() };
+        const { rerender } = renderWithProviders(
+            <FactorCanvas interpret={buildInterpret()} {...props} />
+        );
+        fireEvent.click(screen.getByText(/Add an interpretive narrative/i));
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'about factor 1' } });
+
+        rerender(<FactorCanvas interpret={buildInterpret({ activeFactor: 2 })} {...props} />);
+
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText(/Add an interpretive narrative/i));
+        expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
     // A result saved before scores could be null holds zeros for an empty factor.
     it.each([null, 0])('says that no sort defines the factor (score %s)', (score) => {
         const interpret = buildInterpret({ activeFactor: 2, flaggedParticipants: [] });

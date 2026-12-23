@@ -681,6 +681,7 @@
                 "cancel_aria": "Annulla modifica",
                 "aria": "Modifica la narrativa del fattore {{n}}",
                 "saved": "Narrativa del fattore salvata.",
+                "unsaved": "La narrativa del fattore che sta scrivendo non è salvata. Se esce ora, andrà persa.",
                 "error": "Salvataggio della narrativa del fattore non riuscito."
             },
             "rotation": {

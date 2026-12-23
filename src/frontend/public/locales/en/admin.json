@@ -700,6 +700,7 @@
                 "cancel_aria": "Cancel editing",
                 "aria": "Edit factor {{n}} narrative",
                 "saved": "Factor narrative saved.",
+                "unsaved": "The factor narrative you are writing is not saved. If you leave now, it will be lost.",
                 "error": "Failed to save the factor narrative."
             },
             "rotation": {

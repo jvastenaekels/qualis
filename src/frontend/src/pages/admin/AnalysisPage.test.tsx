@@ -20,7 +20,9 @@ const {
     mockUpdateRunMutation,
     mockDeleteRunMutation,
     mockListAnalysisRuns,
+    mockUseBlocker,
 } = vi.hoisted(() => ({
+    mockUseBlocker: vi.fn(),
     mockEigenvaluesHook: vi.fn(),
     mockAnalysisMutationHook: vi.fn(),
     mockListRunsHook: vi.fn(),
@@ -84,6 +86,7 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useParams: () => ({ studySlug: 'test-study', projectSlug: 'test-project' }),
+        useBlocker: mockUseBlocker,
     };
 });
 
@@ -215,6 +218,7 @@ const mockRun: AnalysisRunRead = {
 
 describe('AnalysisPage', () => {
     beforeEach(() => {
+        mockUseBlocker.mockReturnValue({ state: 'unblocked', proceed: vi.fn(), reset: vi.fn() });
         vi.clearAllMocks();
         mockAnalysisMutationHook.mockReturnValue({
             mutate: vi.fn(),
@@ -985,6 +989,55 @@ describe('AnalysisPage', () => {
         expect(screen.getByRole('tab', { name: /factor arrays/i })).toBeInTheDocument();
         // FactorCanvas chips are gone in Overview mode.
         expect(screen.queryByRole('tab', { name: 'F1' })).not.toBeInTheDocument();
+    });
+
+    it('opens the overview from its address, so leaving a note for it can be held back', async () => {
+        mockGetRunHook.mockReturnValue({
+            data: mockRun,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+        });
+
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42&mode=overview`],
+        });
+
+        expect(await screen.findByRole('tab', { name: /factor arrays/i })).toBeInTheDocument();
+    });
+
+    it('asks before an unsaved narrative is lost', async () => {
+        mockGetRunHook.mockReturnValue({
+            data: mockRun,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+        });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?phase=interpret&runId=42`],
+        });
+        const leaves = () =>
+            mockUseBlocker.mock.calls.at(-1)?.[0]({
+                currentLocation: { pathname: ANALYSIS_PATH, search: '?focus=f1' },
+                nextLocation: { pathname: ANALYSIS_PATH, search: '?focus=f2' },
+            });
+        await screen.findByRole('tab', { name: 'F1' });
+        expect(leaves()).toBe(false);
+
+        const reset = vi.fn();
+        mockUseBlocker.mockReturnValue({ state: 'blocked', proceed: vi.fn(), reset });
+        await user.click(screen.getByText(/Add an interpretive narrative/i));
+        await user.type(screen.getByRole('textbox', { hidden: true }), 'x');
+        expect(leaves()).toBe(true);
+
+        expect(screen.getByRole('alertdialog')).toHaveTextContent(
+            'The factor narrative you are writing is not saved.'
+        );
+        await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+        expect(reset).toHaveBeenCalled();
     });
 
     it('clicking Per-factor focus switches back from Overview', async () => {

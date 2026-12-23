@@ -29,6 +29,8 @@ interface Props {
     compareTo: number | null;
     onPin: (runId: number) => void;
     onUnpin: () => void;
+    /** Told when a factor note holds unsaved text (see useUnsavedNotes). */
+    onUnsavedChange?: (factorIndex: number, isUnsaved: boolean) => void;
 }
 
 /**
@@ -61,6 +63,7 @@ export function FactorCanvas({
     compareTo,
     onPin,
     onUnpin,
+    onUnsavedChange,
 }: Props) {
     const { t } = useTranslation();
     const editorRef = useRef<FactorNoteEditorHandle>(null);
@@ -231,11 +234,13 @@ export function FactorCanvas({
                 </CardHeader>
                 <CardContent>
                     <FactorNoteEditor
+                        key={`${run.id}-${factorKey}`}
                         ref={editorRef}
                         slug={slug}
                         runId={run.id}
                         factorIndex={interpret.activeFactor - 1}
                         currentNote={currentNote}
+                        onUnsavedChange={onUnsavedChange}
                     />
                 </CardContent>
             </Card>

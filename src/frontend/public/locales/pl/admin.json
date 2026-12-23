@@ -681,6 +681,7 @@
         "cancel_aria": "Anuluj edycję",
         "aria": "Edytuj interpretację czynnika {{n}}",
         "saved": "Interpretacja czynnika zapisana.",
+        "unsaved": "Pisana interpretacja czynnika nie jest zapisana. Jeśli teraz wyjdziesz, zostanie utracona.",
         "error": "Nie udało się zapisać interpretacji czynnika."
       },
       "rotation": {

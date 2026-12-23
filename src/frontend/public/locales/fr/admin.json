@@ -590,6 +590,7 @@
                 "cancel_aria": "Annuler la modification",
                 "aria": "Modifier la narration du facteur {{n}}",
                 "saved": "Narration du facteur enregistrée.",
+                "unsaved": "La narration du facteur en cours d'écriture n'est pas enregistrée. Si vous quittez maintenant, elle sera perdue.",
                 "error": "Impossible d'enregistrer la narration du facteur."
             },
             "rotation": {

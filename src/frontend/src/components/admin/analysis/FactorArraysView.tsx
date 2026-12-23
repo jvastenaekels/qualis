@@ -29,6 +29,8 @@ interface FactorArraysViewProps {
     showFactorNarratives?: boolean;
     /** Callback invoked when the analyst flips the narratives toggle. */
     onToggleFactorNarratives?: () => void;
+    /** Told when a factor note holds unsaved text (see useUnsavedNotes). */
+    onUnsavedChange?: (factorIndex: number, isUnsaved: boolean) => void;
 }
 
 export function FactorArraysView({
@@ -37,6 +39,7 @@ export function FactorArraysView({
     slug,
     showFactorNarratives = true,
     onToggleFactorNarratives,
+    onUnsavedChange,
 }: FactorArraysViewProps) {
     const { t } = useTranslation();
 
@@ -140,10 +143,12 @@ export function FactorArraysView({
                          *  narratives stay in the database when hidden. */}
                         {showFactorNarratives && currentRun && slug && (
                             <FactorNoteEditor
+                                key={currentRun.id}
                                 slug={slug}
                                 runId={currentRun.id}
                                 factorIndex={f}
                                 currentNote={noteForFactor}
+                                onUnsavedChange={onUnsavedChange}
                             />
                         )}
                         {isEmpty ? (

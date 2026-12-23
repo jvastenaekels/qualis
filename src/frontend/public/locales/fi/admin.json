@@ -634,6 +634,7 @@
                 "cancel_aria": "Peruuta muokkaus",
                 "aria": "Muokkaa faktorin {{n}} narratiivia",
                 "saved": "Faktorin narratiivi tallennettu.",
+                "unsaved": "Kirjoittamaasi faktorin narratiivia ei ole tallennettu. Jos poistut nyt, menetät sen.",
                 "error": "Faktorin narratiivin tallentaminen epäonnistui."
             },
             "explore": {

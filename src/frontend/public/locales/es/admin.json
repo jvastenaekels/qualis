@@ -681,6 +681,7 @@
                 "cancel_aria": "Cancelar edición",
                 "aria": "Editar narrativa del factor {{n}}",
                 "saved": "Narrativa del factor guardada.",
+                "unsaved": "La narrativa del factor que está escribiendo no está guardada. Si sale ahora, se perderá.",
                 "error": "Error al guardar la narrativa del factor."
             },
             "rotation": {

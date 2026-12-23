@@ -681,6 +681,7 @@
                 "cancel_aria": "Cancelar edição",
                 "aria": "Editar interpretação do fator {{n}}",
                 "saved": "Interpretação do fator guardada.",
+                "unsaved": "A interpretação do fator que está a escrever não está guardada. Se sair agora, será perdida.",
                 "error": "Falha ao guardar a interpretação do fator."
             },
             "rotation": {

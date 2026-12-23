@@ -681,6 +681,7 @@
                 "cancel_aria": "Bearbeitung abbrechen",
                 "aria": "Interpretation von Faktor {{n}} bearbeiten",
                 "saved": "Faktorinterpretation gespeichert.",
+                "unsaved": "Die Faktorinterpretation, die Sie gerade schreiben, ist nicht gespeichert. Wenn Sie jetzt fortfahren, geht sie verloren.",
                 "error": "Faktorinterpretation konnte nicht gespeichert werden."
             },
             "rotation": {

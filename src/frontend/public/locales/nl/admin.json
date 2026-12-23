@@ -681,6 +681,7 @@
                 "cancel_aria": "Bewerken annuleren",
                 "aria": "Narratief van factor {{n}} bewerken",
                 "saved": "Factornarratief opgeslagen.",
+                "unsaved": "Het factornarratief dat u schrijft, is niet opgeslagen. Als u nu weggaat, gaat het verloren.",
                 "error": "Factornarratief opslaan mislukt."
             },
             "rotation": {
