@@ -49,7 +49,7 @@ export default function ParticipantDetailsPage() {
     // Prev/next walk through every participant, newest first. The dump holds them all
     // (the list endpoint is paginated) and is already cached when coming from the Data page.
     const { data: dump } = useGetStudyDumpApiAdminStudiesSlugDumpGet(effectiveSlug, {
-        query: { enabled: !!effectiveSlug },
+        query: { enabled: !!participant },
     });
     const participantIds = useMemo(
         () => dump?.participants.map((p) => p.db_id).reverse() ?? [],

@@ -1938,12 +1938,12 @@
                 "no_results": "No records match your query"
             },
             "errors": {
-                "load_failed": "Cloud sync interrupted. Please check your connection."
+                "load_failed": "Cloud sync interrupted. Please check your connection.",
+                "member_only_title": "You have read-only access",
+                "member_only": "Only project members can see individual responses. Ask the project owner for the Member role."
             },
             "export_emails_success": "Emails exported successfully",
             "empty": {
-                "no_participants_title": "No participants yet",
-                "no_participants_desc": "Share your study link to start collecting responses.",
                 "contract_title": "No submissions yet",
                 "contract_body": "Submissions and exports will appear here. Share the study link to start collecting.",
                 "contract_cta": "Open study overview"

@@ -1847,12 +1847,12 @@
                 "no_results": "Ei tuloksia"
             },
             "errors": {
-                "load_failed": "Tietojen lataus epäonnistui. Päivitä sivu."
+                "load_failed": "Tietojen lataus epäonnistui. Päivitä sivu.",
+                "member_only_title": "Sinulla on vain lukuoikeus",
+                "member_only": "Vain projektin jäsenet näkevät yksittäiset vastaukset. Pyydä projektin omistajalta Jäsen-rooli."
             },
             "export_emails_success": "Sähköpostit viety onnistuneesti",
             "empty": {
-                "no_participants_title": "Ei vielä osallistujia",
-                "no_participants_desc": "Jaa tutkimuksesi linkki aloittaaksesi vastausten keräämisen.",
                 "contract_title": "Ei vielä lähetyksiä",
                 "contract_body": "Lähetykset ja viennit ilmestyvät tähän. Jaa tutkimuslinkki aloittaaksesi keräämisen.",
                 "contract_cta": "Avaa tutkimuksen yleisnäkymä"

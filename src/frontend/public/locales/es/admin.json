@@ -1907,12 +1907,12 @@
                 "no_results": "Ningún registro coincide con su consulta"
             },
             "errors": {
-                "load_failed": "Sincronización con la nube interrumpida. Por favor, verifique su conexión."
+                "load_failed": "Sincronización con la nube interrumpida. Por favor, verifique su conexión.",
+                "member_only_title": "Tiene acceso de solo lectura",
+                "member_only": "Solo los miembros del proyecto pueden ver las respuestas individuales. Pida el rol Miembro al propietario del proyecto."
             },
             "export_emails_success": "Correos electrónicos exportados correctamente",
             "empty": {
-                "no_participants_title": "Aún no hay participantes",
-                "no_participants_desc": "Comparta el enlace de su estudio para empezar a recopilar respuestas.",
                 "contract_title": "Aún no hay envíos",
                 "contract_body": "Los envíos y las exportaciones aparecerán aquí. Comparta el enlace del estudio para comenzar a recopilar.",
                 "contract_cta": "Abrir resumen del estudio"

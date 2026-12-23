@@ -1907,12 +1907,12 @@
         "no_results": "Żaden rekord nie pasuje do zapytania"
       },
       "errors": {
-        "load_failed": "Synchronizacja z chmurą przerwana. Proszę sprawdzić połączenie."
+        "load_failed": "Synchronizacja z chmurą przerwana. Proszę sprawdzić połączenie.",
+        "member_only_title": "Masz dostęp tylko do odczytu",
+        "member_only": "Tylko członkowie projektu widzą indywidualne odpowiedzi. Poproś właściciela projektu o rolę Członek."
       },
       "export_emails_success": "E-maile wyeksportowane pomyślnie",
       "empty": {
-        "no_participants_title": "Brak uczestników",
-        "no_participants_desc": "Udostępnij link do badania, aby zacząć zbierać odpowiedzi.",
         "contract_title": "Brak zgłoszeń",
         "contract_body": "Zgłoszenia i eksporty pojawią się tutaj. Udostępnij link do badania, aby zacząć zbierać dane.",
         "contract_cta": "Otwórz widok ogólny badania"

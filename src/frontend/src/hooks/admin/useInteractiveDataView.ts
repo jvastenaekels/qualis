@@ -35,10 +35,11 @@ import {
     useGetStudyDumpApiAdminStudiesSlugDumpGet,
     getGetStudyDumpApiAdminStudiesSlugDumpGetQueryOptions,
 } from '@/api/generated';
+import type { ApiError } from '@/api/client';
 import { customInstance } from '@/api/mutator';
+import { usePermission } from '@/hooks/usePermission';
 import { parseUA } from '@/utils/uaParser';
 import { getStepLabels } from '@/utils/studySteps';
-import type { ParticipantRead } from '@/api/model';
 import type { DumpParticipant, DumpResponse } from '@/components/admin/dashboard/types';
 import {
     matchesQualityFilter,
@@ -63,12 +64,13 @@ import { invalidateStudyData } from '@/utils/invalidateStudyData';
 
 export interface UseInteractiveDataViewParams {
     slug: string;
-    initialParticipants?: ParticipantRead[];
 }
 
 export interface UseInteractiveDataViewResult {
-    status: { isLoading: boolean; error: unknown; hasData: boolean };
-    data: DumpResponse;
+    /** `memberOnly`: this person may not read individual answers. */
+    status: { isLoading: boolean; error: unknown; memberOnly: boolean };
+    /** Undefined until the whole study is there: never a part of it. */
+    data: DumpResponse | undefined;
     table: ReturnType<typeof useReactTable<DumpParticipant>>;
     columns: ReturnType<typeof buildColumns>;
     pagination: { pageIndex: number; pageSize: number };
@@ -117,7 +119,6 @@ export interface UseInteractiveDataViewResult {
 
 export function useInteractiveDataView({
     slug,
-    initialParticipants,
 }: UseInteractiveDataViewParams): UseInteractiveDataViewResult {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
@@ -126,7 +127,15 @@ export function useInteractiveDataView({
 
     const language = i18n.language;
 
-    const { data: rawData, isLoading, error } = useGetStudyDumpApiAdminStudiesSlugDumpGet(slug);
+    const { isViewer } = usePermission();
+    const {
+        data: rawData,
+        isLoading,
+        error,
+    } = useGetStudyDumpApiAdminStudiesSlugDumpGet(slug, { query: { enabled: !isViewer } });
+    const data = rawData as unknown as DumpResponse | undefined;
+    // The orval error type is the validation one; the client throws ApiError.
+    const memberOnly = isViewer || (error as unknown as ApiError | null)?.status === 403;
 
     const [sorting, setSorting] = useState<SortingState>([{ id: 'submitted_at', desc: true }]);
     const [globalFilter, setGlobalFilter] = useState('');
@@ -156,55 +165,15 @@ export function useInteractiveDataView({
         setGlobalFilter('');
     }, []);
 
-    const effectiveParticipants = useMemo(() => {
-        const dumpData = rawData as unknown as DumpResponse | null;
-        if (dumpData?.participants) return dumpData.participants;
-        if (initialParticipants) {
-            return initialParticipants.map((p) => ({
-                id: String(p.id).substring(0, 8),
-                db_id: p.id,
-                duration_seconds: (p as { duration_seconds?: number }).duration_seconds ?? null,
-                scores: [],
-                placements: {},
-                presort: {},
-                postsort: {},
-                language: p.language_used || 'en',
-                is_discarded: p.is_discarded,
-                discard_reason: p.discard_reason,
-                created_at: p.created_at,
-                submitted_at: p.submitted_at || p.created_at,
-                recruitment_token: p.recruitment_token,
-                status: p.status,
-            })) as DumpParticipant[];
-        }
-        return [];
-    }, [rawData, initialParticipants]);
-
-    const data = useMemo(() => {
-        if (rawData) return rawData as unknown as DumpResponse;
-        return {
-            study: {
-                slug,
-                statements: [],
-                translations: [],
-                presort_config: {},
-                postsort_config: {},
-                state: 'draft',
-            },
-            participants: effectiveParticipants,
-            statement_id_to_index: {},
-        } as DumpResponse;
-    }, [rawData, effectiveParticipants, slug]);
-
     // Step labels derived from the study config so the filter dropdown and
     // per-row badges adapt to rough_sort_enabled (step 3 vanishes when off).
     const stepLabels = useMemo(
         () =>
             getStepLabels(
-                { rough_sort_enabled: data.study.rough_sort_enabled !== false },
+                { rough_sort_enabled: data?.study.rough_sort_enabled !== false },
                 FILTERABLE_STEP_KEYS
             ),
-        [data.study.rough_sort_enabled]
+        [data?.study.rough_sort_enabled]
     );
 
     const handleClearAllParticipants = useCallback(async () => {
@@ -226,7 +195,7 @@ export function useInteractiveDataView({
         }
     }, [slug, queryClient, t]);
 
-    const liveParticipants = useMemo(() => effectiveParticipants, [effectiveParticipants]);
+    const liveParticipants = useMemo(() => data?.participants ?? [], [data]);
 
     // Compute the four header counts in one memo (audit H4): each was an O(n)
     // filter re-run on every keystroke/render though they depend only on the
@@ -354,7 +323,7 @@ export function useInteractiveDataView({
         });
     }, [fetchFreshDump, slug, runExport]);
 
-    const showLanguageColumn = data.study.translations.length > 1;
+    const showLanguageColumn = (data?.study.translations.length ?? 0) > 1;
 
     const columns = useMemo(
         () =>
@@ -402,7 +371,7 @@ export function useInteractiveDataView({
     });
 
     return {
-        status: { isLoading, error, hasData: Boolean(rawData) },
+        status: { isLoading, error, memberOnly },
         data,
         table,
         columns,

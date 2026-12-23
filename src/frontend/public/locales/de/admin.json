@@ -1907,12 +1907,12 @@
                 "no_results": "Keine Datensätze entsprechen Ihrer Suchanfrage"
             },
             "errors": {
-                "load_failed": "Cloud-Synchronisierung unterbrochen. Bitte überprüfen Sie Ihre Verbindung."
+                "load_failed": "Cloud-Synchronisierung unterbrochen. Bitte überprüfen Sie Ihre Verbindung.",
+                "member_only_title": "Sie haben nur Lesezugriff",
+                "member_only": "Nur Projektmitglieder können einzelne Antworten sehen. Bitten Sie den Eigentümer des Projekts um die Rolle Mitglied."
             },
             "export_emails_success": "E-Mails erfolgreich exportiert",
             "empty": {
-                "no_participants_title": "Noch keine Teilnehmer",
-                "no_participants_desc": "Teilen Sie Ihren Studienlink, um mit der Datenerhebung zu beginnen.",
                 "contract_title": "Noch keine Einreichungen",
                 "contract_body": "Einreichungen und Exporte erscheinen hier. Teilen Sie den Studienlink, um mit der Datenerhebung zu beginnen.",
                 "contract_cta": "Studienübersicht öffnen"

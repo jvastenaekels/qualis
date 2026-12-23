@@ -67,7 +67,6 @@ import { recruitmentPageLoader } from './pages/admin/RecruitmentPage.loader';
 
 import { studyLayoutLoader, studyLayoutShouldRevalidate } from './layouts/StudyLayout.loader';
 import { studyOverviewPageLoader } from './pages/admin/StudyOverviewPage.loader';
-import { dataExportsPageLoader } from './pages/admin/DataExportsPage.loader';
 import { generalSettingsPageLoader } from './pages/admin/GeneralSettingsPage.loader';
 import { projectSettingsPageLoader } from './pages/admin/ProjectSettingsPage.loader';
 import { LegacyRedirect } from './components/admin/LegacyRedirect';
@@ -257,7 +256,6 @@ export const routes: RouteObject[] = [
                                     {
                                         path: 'data',
                                         element: <DataExportsPage />,
-                                        loader: dataExportsPageLoader,
                                         HydrateFallback: DesignerSkeleton,
                                     },
                                     {

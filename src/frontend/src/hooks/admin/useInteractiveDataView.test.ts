@@ -17,7 +17,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllTheProviders } from '@/test-utils/test-utils';
-import type { ParticipantRead } from '@/api/model';
 import type { DumpParticipant, DumpResponse } from '@/components/admin/dashboard/types';
 
 const { mockUseParams, mockNavigate, mockDumpQuery, mockFetchDump } = vi.hoisted(() => ({
@@ -110,7 +109,6 @@ describe('useInteractiveDataView — duplicateIpGroups', () => {
         expect(result.current.metrics.deviceBreakdown).toBeDefined();
         // duplicateIpGroups is consumed internally by columns; assert via the
         // public surface that the shared IP produced exactly one group.
-        expect(result.current.status.hasData).toBe(true);
         expect(result.current.metrics.liveCount).toBe(3);
     });
 });
@@ -205,28 +203,14 @@ describe('useInteractiveDataView — clearAllFilters', () => {
     });
 });
 
-describe('useInteractiveDataView — initialParticipants fallback', () => {
-    it('maps initialParticipants when the dump query has no data', () => {
-        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: false, error: null });
-        const { result } = renderHook(
-            () =>
-                useInteractiveDataView({
-                    slug: 'demo',
-                    initialParticipants: [
-                        {
-                            id: 42,
-                            language_used: 'fr',
-                            is_discarded: false,
-                            created_at: '2026-01-01T00:00:00Z',
-                            submitted_at: '2026-01-01T00:05:00Z',
-                            status: 'completed',
-                        } as unknown as ParticipantRead,
-                    ],
-                }),
-            { wrapper: AllTheProviders }
-        );
-        expect(result.current.metrics.liveCount).toBe(1);
-        expect(result.current.status.hasData).toBe(false);
+describe('useInteractiveDataView — before the study is there', () => {
+    it('holds no data rather than a part of it', () => {
+        mockDumpQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+        const { result } = renderHook(() => useInteractiveDataView({ slug: 'demo' }), {
+            wrapper: AllTheProviders,
+        });
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.liveParticipants).toEqual([]);
     });
 });
 

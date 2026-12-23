@@ -1,5 +1,5 @@
-import type { ParticipantRead } from '@/api/model';
 import { type ReactNode, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { flexRender } from '@tanstack/react-table';
 import {
     Table,
@@ -33,6 +33,7 @@ import {
     FilterX,
     MessagesSquare,
     Loader2,
+    Lock,
     MoreVertical,
     Inbox,
     CheckCircle2,
@@ -66,12 +67,13 @@ import { QuestionDistributionCharts } from './charts/QuestionDistributionCharts'
 import { SubmissionsTimelineChart } from './charts/SubmissionsTimelineChart';
 import { DeviceBreakdownChart } from './charts/DeviceBreakdownChart';
 import { EmptyState } from '@/components/ui/empty-state';
+import { EmptyStateContract } from '@/components/admin/EmptyStateContract';
+import { StudyPageHeader } from '@/components/admin/layout/StudyPageHeader';
 import { ExportPackageDialog } from './ExportPackageDialog';
 import { useInteractiveDataView } from '@/hooks/admin/useInteractiveDataView';
 
 interface InteractiveDataViewProps {
     slug: string;
-    participants?: ParticipantRead[];
 }
 
 function CollapsibleSection({
@@ -111,10 +113,7 @@ function CollapsibleSection({
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: P5 — JSX shell: complexity is structural (many conditional render branches for filter badges, stat cards, table pagination) not algorithmic; matchers, cells and columns extracted to helpers/sub-components above
-export default function InteractiveDataView({
-    slug,
-    participants: initialParticipants,
-}: InteractiveDataViewProps) {
+export default function InteractiveDataView({ slug }: InteractiveDataViewProps) {
     /**
      * Root cause of the responses-table header/body column-count mismatch
      * (Task 1.1): the React Compiler auto-memoizes JSX expressions by
@@ -161,7 +160,7 @@ export default function InteractiveDataView({
     'use no memo';
     const { t, i18n } = useTranslation();
     const {
-        status: { isLoading, error },
+        status: { isLoading, memberOnly },
         data,
         table,
         columns,
@@ -206,9 +205,50 @@ export default function InteractiveDataView({
             downloadBlob,
             isExportLoading,
         },
-    } = useInteractiveDataView({ slug, initialParticipants });
+    } = useInteractiveDataView({ slug });
+    const { projectSlug } = useParams<{ projectSlug: string }>();
 
-    if (isLoading && !data) {
+    // Nothing to tabulate: say why, under the page's usual header.
+    if (memberOnly || data?.participants.length === 0) {
+        return (
+            <div className="space-y-6">
+                <StudyPageHeader
+                    title={t('admin.data.title', 'Data')}
+                    description={t(
+                        'admin.data.description',
+                        'Monitor real-time participation, analyze data quality, and manage research sessions.'
+                    )}
+                    icon={Database}
+                />
+                {memberOnly ? (
+                    <EmptyState
+                        icon={Lock}
+                        title={t(
+                            'admin.data.errors.member_only_title',
+                            'You have read-only access'
+                        )}
+                        body={t(
+                            'admin.data.errors.member_only',
+                            'Only project members can see individual responses. Ask the project owner for the Member role.'
+                        )}
+                    />
+                ) : (
+                    <EmptyStateContract
+                        icon={Inbox}
+                        title={t('admin.data.empty.contract_title', 'No submissions yet')}
+                        body={t(
+                            'admin.data.empty.contract_body',
+                            'Submissions and exports will appear here. Share the study link to start collecting.'
+                        )}
+                        ctaLabel={t('admin.data.empty.contract_cta', 'Open study overview')}
+                        ctaTo={`/app/${projectSlug ?? ''}/studies/${slug}`}
+                    />
+                )}
+            </div>
+        );
+    }
+
+    if (isLoading) {
         return (
             <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
@@ -224,7 +264,7 @@ export default function InteractiveDataView({
         );
     }
 
-    if ((error && !data) || (!data && !isLoading)) {
+    if (!data) {
         return (
             <div className="rounded-2xl border-2 border-dashed border-red-100 bg-red-50/50 p-12 text-center">
                 <div className="inline-flex p-4 bg-red-100 text-red-600 rounded-full mb-4">
@@ -248,12 +288,9 @@ export default function InteractiveDataView({
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
             {/*
-             * Sole page heading (task 6.7e). DataExportsPage renders StudyPageHeader's
-             * <h1> only in its zero-participant branch; once participants exist it
-             * renders this component instead, which had no <h1> of its own — the page
-             * has zero <h1>s once real data arrives (axe: page-has-heading-one). Same
-             * title as the empty-state StudyPageHeader, same sr-only-h1 pattern already
-             * used on StudyDesignPage for the identical reason.
+             * Sole page heading: StudyPageHeader's <h1> is only in the branch without
+             * a table above (axe: page-has-heading-one). Same sr-only pattern as
+             * StudyDesignPage.
              */}
             <h1 className="sr-only">{t('admin.data.title', 'Data')}</h1>
             {/* Section 1: Key indicators */}
@@ -917,43 +954,27 @@ export default function InteractiveDataView({
                                         colSpan={columns.length}
                                         className="h-64 text-center"
                                     >
-                                        {liveCount === 0 ? (
-                                            // Wave E (E2): migrated to <EmptyState>.
-                                            <EmptyState
-                                                icon={Inbox}
-                                                title={t(
-                                                    'admin.data.empty.no_participants_title',
-                                                    'No participants yet'
-                                                )}
-                                                body={t(
-                                                    'admin.data.empty.no_participants_desc',
-                                                    'Share your study link to start collecting responses.'
-                                                )}
-                                                variant="inline"
-                                            />
-                                        ) : (
-                                            <div className="flex flex-col items-center justify-center gap-4 text-slate-500">
-                                                <div className="p-4 bg-slate-50 rounded-full">
-                                                    <Search className="w-8 h-8 opacity-20" />
-                                                </div>
-                                                <p className="font-bold">
-                                                    {t('admin.data.search.no_results')}
-                                                </p>
-                                                {hasActiveFilters && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={clearAllFilters}
-                                                        className="mt-2"
-                                                    >
-                                                        {t(
-                                                            'admin.data.filters.clear_all',
-                                                            'Clear filters'
-                                                        )}
-                                                    </Button>
-                                                )}
+                                        <div className="flex flex-col items-center justify-center gap-4 text-slate-500">
+                                            <div className="p-4 bg-slate-50 rounded-full">
+                                                <Search className="w-8 h-8 opacity-20" />
                                             </div>
-                                        )}
+                                            <p className="font-bold">
+                                                {t('admin.data.search.no_results')}
+                                            </p>
+                                            {hasActiveFilters && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={clearAllFilters}
+                                                    className="mt-2"
+                                                >
+                                                    {t(
+                                                        'admin.data.filters.clear_all',
+                                                        'Clear filters'
+                                                    )}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             )}

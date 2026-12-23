@@ -1907,12 +1907,12 @@
                 "no_results": "Nenhum registo corresponde à sua pesquisa"
             },
             "errors": {
-                "load_failed": "Sincronização interrompida. Verifique a sua ligação."
+                "load_failed": "Sincronização interrompida. Verifique a sua ligação.",
+                "member_only_title": "Tem acesso apenas de leitura",
+                "member_only": "Só os membros do projeto podem ver as respostas individuais. Peça a função Membro ao proprietário do projeto."
             },
             "export_emails_success": "Emails exportados com sucesso",
             "empty": {
-                "no_participants_title": "Ainda não há participantes",
-                "no_participants_desc": "Partilhe o link do seu estudo para começar a recolher respostas.",
                 "contract_title": "Ainda não há submissões",
                 "contract_body": "As submissões e exportações aparecerão aqui. Partilhe o link do estudo para começar a recolher.",
                 "contract_cta": "Abrir visão geral do estudo"

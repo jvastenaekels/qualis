@@ -1907,12 +1907,12 @@
                 "no_results": "Nessun record corrisponde alla sua query"
             },
             "errors": {
-                "load_failed": "Sincronizzazione cloud interrotta. Verifichi la connessione."
+                "load_failed": "Sincronizzazione cloud interrotta. Verifichi la connessione.",
+                "member_only_title": "Ha un accesso in sola lettura",
+                "member_only": "Solo i membri del progetto possono vedere le risposte individuali. Chieda il ruolo Membro al proprietario del progetto."
             },
             "export_emails_success": "E-mail esportate con successo",
             "empty": {
-                "no_participants_title": "Nessun partecipante ancora",
-                "no_participants_desc": "Condivida il link del suo studio per iniziare a raccogliere risposte.",
                 "contract_title": "Nessun invio ancora",
                 "contract_body": "Gli invii e le esportazioni appariranno qui. Condivida il link dello studio per iniziare a raccogliere.",
                 "contract_cta": "Apri panoramica studio"
