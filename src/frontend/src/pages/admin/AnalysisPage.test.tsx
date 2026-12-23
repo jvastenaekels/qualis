@@ -405,6 +405,43 @@ describe('AnalysisPage', () => {
         expect(screen.getByLabelText(/Run bootstrap stability/i)).toBeInTheDocument();
     });
 
+    it('takes a negative rotation angle as typed, and does not run without an angle', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        const mutate = vi.fn();
+        mockAnalysisMutationHook.mockReturnValue({ mutate, isPending: false });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, {
+            initialEntries: [`${ANALYSIS_PATH}?rotation=judgmental`],
+        });
+        await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
+        await user.click(await screen.findByRole('button', { name: 'Add rotation' }));
+        const angle = screen.getByRole('spinbutton', { name: 'by' });
+        const run = screen.getByRole('button', { name: 'Commit and interpret' });
+
+        await user.clear(angle);
+        expect(angle).toHaveValue(null);
+        expect(run).toBeDisabled();
+
+        await user.type(angle, '-45');
+        expect(angle).toHaveValue(-45);
+        await user.click(run);
+        expect(mutate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    manual_rotations: [{ factor_a: 1, factor_b: 2, angle_deg: -45 }],
+                }),
+            }),
+            expect.anything()
+        );
+    });
+
     it('factor dropdown is capped at eigenvalues.length - 1', async () => {
         mockEigenvaluesHook.mockReturnValue({
             data: { eigenvalues: [3.0, 1.5, 0.5], suggested_n_factors: 2 },

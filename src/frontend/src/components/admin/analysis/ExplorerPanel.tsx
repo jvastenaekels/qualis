@@ -99,7 +99,7 @@ export function ExplorerPanel({ explore, advancedContent }: Props) {
             <div className="lg:col-span-2">
                 <Button
                     onClick={explore.handleRunAnalysis}
-                    disabled={explore.isRunning || explore.isJudgmentalWithoutRotations}
+                    disabled={explore.isRunning || explore.isJudgmentalIncomplete}
                     size="lg"
                     className="w-full sm:w-auto"
                 >

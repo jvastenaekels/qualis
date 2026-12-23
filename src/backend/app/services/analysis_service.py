@@ -1088,6 +1088,7 @@ def run_analysis(
     manual_rotations: list[dict[str, object]] | None = None,
     grid_config: list[dict[str, object]] | None = None,
     distribution_mode: str | None = None,
+    unrotated_reference: NDArray[np.float64] | None = None,
 ) -> AnalysisRunResult:
     """Run the complete Q-method factor analysis pipeline.
 
@@ -1109,6 +1110,9 @@ def run_analysis(
             If None, distribution is inferred from the first participant.
         distribution_mode: Study distribution mode. In "free" mode, grid
             capacities are not treated as a forced distribution.
+        unrotated_reference: Unrotated loadings of the full sample, one row per
+            column of ``dataset``. Given by the bootstrap, so that each resample
+            is rotated from the same side as the solution on screen.
 
     Returns:
         Dictionary with all analysis results
@@ -1151,6 +1155,15 @@ def run_analysis(
         unrotated, warnings = extract_centroid(cor_mat, n_factors)
     else:
         raise ValueError(f"Unknown extraction method: {extraction}")
+
+    # The sign of an extracted factor is arbitrary. Fix it before rotating, so that
+    # an angle turns the factors the researcher sees in the unrotated solution.
+    unrotated = standardize_factor_signs(unrotated)
+    if unrotated_reference is not None:
+        # shortcut: signs only. Two factors of similar strength can also swap places
+        # in a resample; match columns too if the intervals of such pairs matter.
+        reflected = np.sum(unrotated * unrotated_reference, axis=0) < 0
+        unrotated[:, reflected] *= -1
 
     # Step 4: Rotation
     if rotation == "varimax" and n_factors >= 2:
@@ -1372,9 +1385,10 @@ def compute_bootstrap_stability(
     # divide/invalid errstate as the loop so a degenerate full sample fails
     # gracefully (reference_z=None → identity alignment, prior behaviour).
     reference_z: NDArray[np.float64] | None
+    unrotated_reference: NDArray[np.float64] | None
     try:
         with np.errstate(divide="ignore", invalid="ignore"):
-            reference_z = run_analysis(
+            reference = run_analysis(
                 dataset,
                 n_factors=n_factors,
                 extraction=extraction,
@@ -1384,9 +1398,12 @@ def compute_bootstrap_stability(
                 manual_rotations=manual_rotations,
                 grid_config=grid_config,
                 distribution_mode=distribution_mode,
-            )["z_scores"]
+            )
+        reference_z = reference["z_scores"]
+        unrotated_reference = reference["unrotated_loadings"]
     except (ValueError, np.linalg.LinAlgError):
         reference_z = None
+        unrotated_reference = None
 
     for _ in range(n_iterations):
         cols = rng.integers(0, n_participants, size=n_participants)
@@ -1408,6 +1425,11 @@ def compute_bootstrap_stability(
                     manual_rotations=manual_rotations,
                     grid_config=grid_config,
                     distribution_mode=distribution_mode,
+                    unrotated_reference=(
+                        None
+                        if unrotated_reference is None
+                        else unrotated_reference[cols]
+                    ),
                 )
         except (ValueError, np.linalg.LinAlgError):
             # Skip iterations whose resample is too degenerate to factor —

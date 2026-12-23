@@ -1261,6 +1261,21 @@ class TestApplyJudgmentalRotations:
         np.testing.assert_array_equal(loadings, original)
 
 
+def _flip_extracted_factor(monkeypatch, factor: int, every: int = 1) -> None:
+    """Make extract_pca return ``factor`` reflected, on one call out of ``every``."""
+    calls = 0
+
+    def flipped(cor_mat, n_factors):
+        nonlocal calls
+        calls += 1
+        loadings = extract_pca(cor_mat, n_factors)
+        if calls % every == 0:
+            loadings[:, factor] *= -1
+        return loadings
+
+    monkeypatch.setattr("app.services.analysis_service.extract_pca", flipped)
+
+
 class TestRunAnalysisJudgmental:
     """Tests for run_analysis with rotation='judgmental'."""
 
@@ -1285,6 +1300,49 @@ class TestRunAnalysisJudgmental:
         assert result["manual_rotations"] == [
             {"factor_a": 1, "factor_b": 2, "angle_deg": 0.0}
         ]
+
+    @pytest.mark.parametrize("extraction", ["pca", "centroid"])
+    def test_judgmental_rotation_starts_from_the_displayed_loadings(
+        self, dataset, extraction
+    ):
+        """The angle is chosen while looking at the unrotated solution, so it must
+        turn the factors as shown there, signs included."""
+        rotations = [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}]
+        displayed = run_analysis(
+            dataset, n_factors=2, extraction=extraction, rotation="none"
+        )["rotated_loadings"]
+
+        result = run_analysis(
+            dataset,
+            n_factors=2,
+            extraction=extraction,
+            rotation="judgmental",
+            manual_rotations=rotations,
+        )
+
+        np.testing.assert_allclose(
+            result["rotated_loadings"],
+            standardize_factor_signs(apply_judgmental_rotations(displayed, rotations)),
+            atol=1e-12,
+        )
+
+    @pytest.mark.parametrize("flipped", [0, 1])
+    def test_judgmental_result_does_not_depend_on_eigenvector_sign(
+        self, dataset, monkeypatch, flipped
+    ):
+        """The sign of an eigenvector is arbitrary: it changes with the order of
+        the participants, or with the version of the linear algebra library."""
+        kwargs = {
+            "n_factors": 2,
+            "rotation": "judgmental",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+        }
+        expected = run_analysis(dataset, **kwargs)["rotated_loadings"]
+        _flip_extracted_factor(monkeypatch, flipped)
+
+        np.testing.assert_allclose(
+            run_analysis(dataset, **kwargs)["rotated_loadings"], expected, atol=1e-12
+        )
 
     def test_judgmental_requires_manual_rotations(self, dataset):
         """rotation='judgmental' with empty/None manual_rotations → ValueError."""
@@ -1390,6 +1448,70 @@ class TestAlignFactorsToReference:
 
 class TestBootstrapStability:
     """Tests for the non-parametric bootstrap of Q-sorts."""
+
+    def test_bootstrap_of_a_rotated_solution_ignores_eigenvector_sign(
+        self, dataset, monkeypatch
+    ):
+        """Every resample must be turned the way the full sample was: rotating a
+        reflected factor by the same angle gives a different solution."""
+        kwargs = {
+            "n_factors": 2,
+            "extraction": "pca",
+            "rotation": "judgmental",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+            "grid_config": None,
+        }
+        expected = compute_bootstrap_stability(dataset, 60, **kwargs)
+        _flip_extracted_factor(monkeypatch, 1, every=2)
+
+        assert compute_bootstrap_stability(dataset, 60, **kwargs) == expected
+
+    def test_bootstrap_turns_each_resample_like_the_full_sample(
+        self, dataset, monkeypatch
+    ):
+        """On a factor with two poles, the strongest loading changes side from one
+        resample to the next and the factor comes back reflected. Turned by the
+        same angle, it would no longer be the factor on screen."""
+        runs = []
+
+        def spy(data, **kwargs):
+            result = run_analysis(data, **kwargs)
+            runs.append((data, result["unrotated_loadings"]))
+            return result
+
+        monkeypatch.setattr("app.services.analysis_service.run_analysis", spy)
+        compute_bootstrap_stability(
+            dataset,
+            60,
+            n_factors=2,
+            extraction="pca",
+            rotation="judgmental",
+            manual_rotations=[{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
+            grid_config=None,
+        )
+
+        (_, full), *resamples = runs
+        assert len(resamples) == 60
+        sorts = [tuple(sort) for sort in dataset.T]
+        for data, loadings in resamples:
+            drawn = [sorts.index(tuple(sort)) for sort in data.T]
+            assert np.all(np.sum(loadings * full[drawn], axis=0) >= 0)
+
+    def test_bootstrap_se_is_close_for_none_and_judgmental_zero(self, dataset):
+        kwargs = {
+            "n_factors": 2,
+            "extraction": "pca",
+            "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 0.0}],
+            "grid_config": None,
+        }
+        plain = compute_bootstrap_stability(dataset, 60, rotation="none", **kwargs)
+        turned = compute_bootstrap_stability(
+            dataset, 60, rotation="judgmental", **kwargs
+        )
+
+        np.testing.assert_allclose(
+            turned["factor_mean_se"], plain["factor_mean_se"], atol=1e-9
+        )
 
     def test_bootstrap_z_means_keep_reference_polarity(self, dataset):
         """Regression for the sign-flip / permutation bug: bootstrap z-score

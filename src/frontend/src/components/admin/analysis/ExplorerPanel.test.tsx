@@ -27,7 +27,7 @@ function buildExplore(overrides: Partial<ExplorePhaseApi> = {}): ExplorePhaseApi
         addManualRotation: vi.fn(),
         updateManualRotation: vi.fn(),
         removeManualRotation: vi.fn(),
-        isJudgmentalWithoutRotations: false,
+        isJudgmentalIncomplete: false,
         bootstrapEnabled: false,
         setBootstrapEnabled: vi.fn(),
         bootstrapIterations: 1000,
@@ -107,7 +107,7 @@ describe('ExplorerPanel', () => {
     it('disables the Commit button when judgmental rotation has no rotations', () => {
         const explore = buildExplore({
             previewRows: SAMPLE_ROWS,
-            isJudgmentalWithoutRotations: true,
+            isJudgmentalIncomplete: true,
         });
         renderWithProviders(<ExplorerPanel explore={explore} />);
         expect(screen.getByRole('button', { name: /commit and interpret/i })).toBeDisabled();

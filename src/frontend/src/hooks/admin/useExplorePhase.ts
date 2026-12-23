@@ -29,13 +29,26 @@ import type { PreviewRangeRow } from '@/api/model/previewRangeRow';
 import type { PreviewRangeRequestExtraction } from '@/api/model/previewRangeRequestExtraction';
 import type { PreviewRangeRequestRotation } from '@/api/model/previewRangeRequestRotation';
 
+type RotationInput = { [K in keyof ManualRotation]: ManualRotation[K] | null };
+
 /**
  * Client-side draft of a manual rotation row. Carries a stable `id` used as the
  * React key so removing or reordering rows mid-edit doesn't mis-mount the Input
  * fields (focus + cursor preserved). The id is stripped before the rotation is
- * POSTed to the analysis API.
+ * POSTed to the analysis API. A field is null while it does not hold a number.
  */
-export type ManualRotationDraft = ManualRotation & { id: string };
+export type ManualRotationDraft = RotationInput & { id: string };
+
+/** What a number field holds: null while empty or half typed ("-"), never 0. */
+export function typedNumber(value: string): number | null {
+    return value === '' ? null : Number(value);
+}
+
+function isCompleteRotation(
+    rotation: ManualRotationDraft
+): rotation is ManualRotation & { id: string } {
+    return rotation.factor_a !== null && rotation.factor_b !== null && rotation.angle_deg !== null;
+}
 
 function newRotationId(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -75,12 +88,12 @@ export interface ExplorePhaseApi {
      */
     manualRotations: ManualRotationDraft[];
     addManualRotation: () => void;
-    updateManualRotation: (index: number, partial: Partial<ManualRotation>) => void;
+    updateManualRotation: (index: number, partial: Partial<RotationInput>) => void;
     removeManualRotation: (index: number) => void;
 
     /** True when the Run button should be disabled because the judgmental
-     * rotation list is empty (without this rotations would silently be a no-op). */
-    isJudgmentalWithoutRotations: boolean;
+     * rotation list is empty, or one of its fields is. */
+    isJudgmentalIncomplete: boolean;
 
     /**
      * Optional non-parametric bootstrap of Q-sorts (Zabala & Pascual 2016).
@@ -167,7 +180,7 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
         ]);
     }, []);
 
-    const updateManualRotation = useCallback((index: number, partial: Partial<ManualRotation>) => {
+    const updateManualRotation = useCallback((index: number, partial: Partial<RotationInput>) => {
         setManualRotations((prev) => prev.map((r, i) => (i === index ? { ...r, ...partial } : r)));
     }, []);
 
@@ -291,11 +304,13 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
                     manual_flags: manualFlagsPayload,
                     manual_rotations:
                         rotation === 'judgmental'
-                            ? manualRotations.map(({ factor_a, factor_b, angle_deg }) => ({
-                                  factor_a,
-                                  factor_b,
-                                  angle_deg,
-                              }))
+                            ? manualRotations
+                                  .filter(isCompleteRotation)
+                                  .map(({ factor_a, factor_b, angle_deg }) => ({
+                                      factor_a,
+                                      factor_b,
+                                      angle_deg,
+                                  }))
                             : null,
                     bootstrap_iterations: bootstrapEnabled ? bootstrapIterations : null,
                 },
@@ -375,7 +390,9 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
     const isEigenvalueError = eigenvaluesQuery.isError && !isTooFewParticipants;
     const hasEigenvalues = eigenvaluesQuery.isSuccess && !!eigenvaluesQuery.data;
 
-    const isJudgmentalWithoutRotations = rotation === 'judgmental' && manualRotations.length === 0;
+    const isJudgmentalIncomplete =
+        rotation === 'judgmental' &&
+        (manualRotations.length === 0 || !manualRotations.every(isCompleteRotation));
 
     return {
         slug,
@@ -392,7 +409,7 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
         addManualRotation,
         updateManualRotation,
         removeManualRotation,
-        isJudgmentalWithoutRotations,
+        isJudgmentalIncomplete,
         bootstrapEnabled,
         setBootstrapEnabled,
         bootstrapIterations,

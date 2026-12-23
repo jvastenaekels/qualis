@@ -57,7 +57,7 @@ import { FactorCharacteristicsTable } from '@/components/admin/analysis/FactorCh
 import { AnalysisHistoryPanel } from '@/components/admin/analysis/AnalysisHistoryPanel';
 import { FactorVoicesPanel } from '@/components/admin/analysis/FactorVoicesPanel';
 import { FactorCanvas } from '@/components/admin/analysis/FactorCanvas';
-import { useExplorePhase, type ExplorePhaseApi } from '@/hooks/admin/useExplorePhase';
+import { typedNumber, useExplorePhase, type ExplorePhaseApi } from '@/hooks/admin/useExplorePhase';
 import { useInterpretPhase, type InterpretPhaseApi } from '@/hooks/admin/useInterpretPhase';
 import { useListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGet } from '@/api/generated';
 import type { AnalysisResult, AnalysisRunRead, AnalysisRunSummary } from '@/api/model';
@@ -604,12 +604,12 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                                 min={1}
                                                                 max={explore.nFactors}
                                                                 step={1}
-                                                                value={mr.factor_a}
+                                                                value={mr.factor_a ?? ''}
                                                                 onChange={(e) =>
                                                                     explore.updateManualRotation(
                                                                         idx,
                                                                         {
-                                                                            factor_a: Number(
+                                                                            factor_a: typedNumber(
                                                                                 e.target.value
                                                                             ),
                                                                         }
@@ -633,12 +633,12 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                                 min={-180}
                                                                 max={180}
                                                                 step={1}
-                                                                value={mr.angle_deg}
+                                                                value={mr.angle_deg ?? ''}
                                                                 onChange={(e) =>
                                                                     explore.updateManualRotation(
                                                                         idx,
                                                                         {
-                                                                            angle_deg: Number(
+                                                                            angle_deg: typedNumber(
                                                                                 e.target.value
                                                                             ),
                                                                         }
@@ -663,12 +663,12 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                                 min={1}
                                                                 max={explore.nFactors}
                                                                 step={1}
-                                                                value={mr.factor_b}
+                                                                value={mr.factor_b ?? ''}
                                                                 onChange={(e) =>
                                                                     explore.updateManualRotation(
                                                                         idx,
                                                                         {
-                                                                            factor_b: Number(
+                                                                            factor_b: typedNumber(
                                                                                 e.target.value
                                                                             ),
                                                                         }

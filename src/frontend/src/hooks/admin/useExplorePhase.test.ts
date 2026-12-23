@@ -399,7 +399,7 @@ describe('useExplorePhase', () => {
                 wrapper: AllTheProviders,
             });
             expect(result.current.manualRotations).toEqual([]);
-            expect(result.current.isJudgmentalWithoutRotations).toBe(false);
+            expect(result.current.isJudgmentalIncomplete).toBe(false);
         });
 
         it('addManualRotation appends a row with default values', () => {
@@ -477,19 +477,19 @@ describe('useExplorePhase', () => {
             expect(result.current.manualRotations).toEqual([]);
         });
 
-        it('isJudgmentalWithoutRotations is true when rotation is judgmental and list is empty', () => {
+        it('isJudgmentalIncomplete is true when rotation is judgmental and list is empty', () => {
             const { result } = renderHook(() => useExplorePhase('test-study', vi.fn()), {
                 wrapper: AllTheProviders,
             });
             act(() => {
                 result.current.setRotation('judgmental');
             });
-            expect(result.current.isJudgmentalWithoutRotations).toBe(true);
+            expect(result.current.isJudgmentalIncomplete).toBe(true);
 
             act(() => {
                 result.current.addManualRotation();
             });
-            expect(result.current.isJudgmentalWithoutRotations).toBe(false);
+            expect(result.current.isJudgmentalIncomplete).toBe(false);
         });
 
         it('handleRunAnalysis sends manual_rotations only when rotation is judgmental', () => {
