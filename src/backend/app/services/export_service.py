@@ -7,7 +7,7 @@ import zipfile
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from ..models import Participant, Study, Statement
+from ..models import Participant, ParticipantStatus, Statement, Study
 from ..schemas.memos import MemoRead
 from .storage_service import storage_service
 
@@ -440,6 +440,9 @@ class ExportService:
         """Generates a ZIP containing the complete research data package."""
         zip_buffer = io.BytesIO()
 
+        # Unfinished sorts stay in the raw data, not in the files made for analysis.
+        completed = [p for p in participants if p.status == ParticipantStatus.completed]
+
         # Sort statements for consistency
         sorted_statements = sorted(study.statements, key=lambda s: s.display_order)
 
@@ -469,15 +472,17 @@ class ExportService:
             )
             zip_file.writestr(
                 f"pqmethod/{study.slug}.dat",
-                ExportService._generate_dat(study, participants, sorted_statements),
+                ExportService._generate_dat(study, completed, sorted_statements),
             )
             zip_file.writestr(
                 f"pqmethod/{study.slug}.ans",
-                ExportService._generate_ans(study, participants),
+                ExportService._generate_ans(study, completed),
             )
 
             # 6. R-Kit
-            zip_file.writestr("r_kit/q_data.csv", csv_content)
+            zip_file.writestr(
+                "r_kit/q_data.csv", ExportService.generate_csv(study, completed)
+            )
             zip_file.writestr(
                 "r_kit/analysis.R", ExportService._generate_r_script(study)
             )

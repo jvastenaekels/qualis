@@ -16,6 +16,7 @@ from unittest.mock import MagicMock
 from typing import Any
 import pytest
 
+from app.models import ParticipantStatus
 from app.services.export_service import ExportService
 
 
@@ -505,6 +506,27 @@ class TestFinalQuestionnaireInCsv:
         n_meta = 11
         assert f"n_meta <- {n_meta}" in ExportService._generate_r_script(study)
         assert header[n_meta : n_meta + 15 : 5] == ["S1", "S2", "S3"]
+
+
+def test_package_analysis_files_hold_completed_sorts_only():
+    study = MockStudy([MockStatement(id=1, code="S1")])
+    study.state = MagicMock(value="active")
+    study.participants = []
+    done, unfinished = (MockParticipant([MockQSortEntry(1, 0)]) for _ in range(2))
+    done.status = ParticipantStatus.completed
+    unfinished.status = ParticipantStatus.started
+
+    package = ExportService.generate_research_package(study, [done, unfinished])
+
+    with zipfile.ZipFile(io.BytesIO(package)) as zf:
+
+        def lines(name: str) -> list[str]:
+            return zf.read(name).decode().splitlines()
+
+        assert len(lines("data_all.csv")) == 1 + 2
+        assert len(lines("r_kit/q_data.csv")) == 1 + 1
+        assert len(lines("pqmethod/test-study.dat")) == 1 + 1
+        assert lines("pqmethod/test-study.ans")[1].endswith("  1")
 
 
 def test_r_kit_passes_statements_by_participants_to_analysis(tmp_path):
