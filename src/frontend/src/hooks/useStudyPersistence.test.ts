@@ -202,6 +202,23 @@ describe('useStudyPersistence', () => {
         vi.useRealTimers();
     });
 
+    it('backs up the last words before the request, and forgets them once saved', async () => {
+        const draft = { slug: 'test-study', statements: ['just typed'] };
+        mockStoreState({ draft, original: { id: 1, slug: 'test-study' }, syncStatus: 'modified' });
+        const backup = () => localStorage.getItem('qualis-draft-backup-test-study');
+        let during: string | null = null;
+        mockMutateAsync.mockImplementation(async () => {
+            during = backup();
+            return { id: 1, slug: 'test-study' };
+        });
+
+        const { result } = renderHook(() => useStudyPersistence());
+        await act(async () => result.current.save());
+
+        expect(during).toContain('just typed');
+        expect(backup()).toBeNull();
+    });
+
     it('should handle 409 conflict and merge', async () => {
         const draft = { slug: 'test-study', statements: ['local-change'] };
         const serverState = { slug: 'test-study', statements: ['server-change'] };

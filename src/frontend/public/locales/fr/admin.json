@@ -1174,6 +1174,12 @@
                 "required": "Requis",
                 "reset_defaults": "Réinitialiser par défaut"
             },
+            "backup": {
+                "title": "Restaurer vos modifications non enregistrées ?",
+                "description": "Ce navigateur a gardé des modifications de cette étude qui n'ont jamais été enregistrées. Restaurez-les pour les vérifier et les enregistrer, ou supprimez-les définitivement.",
+                "restore": "Restaurer",
+                "discard": "Supprimer"
+            },
             "unsaved_changes": {
                 "title": "Modifications non enregistrées",
                 "description": "Vous avez des modifications non enregistrées dans la conception de votre étude. Si vous quittez maintenant, ces changements seront perdus.",

@@ -1,5 +1,6 @@
-import { areStudiesEqual, type SyncStatus } from '@/store/useStudyDesigner';
-import type { StudyUpdate } from '@/api/model';
+import { areStudiesEqual, projectStudyToUpdate, type SyncStatus } from '@/store/useStudyDesigner';
+import { safeBrowserLocalStorage } from '@/store/safeStorage';
+import type { StudyRead, StudyUpdate } from '@/api/model';
 import { mergeStudyUpdates, type MergeStudyResult } from '@/utils/mergeStudy';
 
 type MergeFn = (
@@ -34,6 +35,48 @@ export function resolveServerConflict(
         };
     }
     return { kind: 'hard-conflict' };
+}
+
+const backupKey = (slug: string) => `qualis-draft-backup-${slug}`;
+
+/** Keeps unsaved work in this browser, with the version it started from. */
+export function writeDraftBackup(slug: string, draft: StudyUpdate, original: StudyRead | null) {
+    safeBrowserLocalStorage.setItem(
+        backupKey(slug),
+        JSON.stringify({
+            ...draft,
+            _study_id: original?.id,
+            _base: original && projectStudyToUpdate(original),
+            _backup_at: new Date().toISOString(),
+        })
+    );
+}
+
+export function clearDraftBackup(slug: string): void {
+    safeBrowserLocalStorage.removeItem(backupKey(slug));
+}
+
+/**
+ * The work that was never saved, merged with what `study` has become since.
+ * Null when there is none, or none that can be saved to this study.
+ */
+export function readDraftBackup(
+    slug: string,
+    study: StudyRead
+): { draft: StudyUpdate; warnings: string[] } | null {
+    const stored = safeBrowserLocalStorage.getItem(backupKey(slug));
+    if (!stored || study.state !== 'draft') return null;
+    try {
+        const { _study_id, _base, _backup_at, ...draft } = JSON.parse(stored);
+        // Without `_base`, an old backup would undo what was saved after it.
+        if (_study_id !== study.id || !_base) return null;
+        const server = projectStudyToUpdate(study);
+        const resolution = resolveServerConflict(draft, server, _base);
+        if (resolution.kind !== 'merged' || areStudiesEqual(resolution.merged, server)) return null;
+        return { draft: resolution.merged, warnings: resolution.warnings };
+    } catch {
+        return null; // Damaged: there is nothing to give back.
+    }
 }
 
 /**

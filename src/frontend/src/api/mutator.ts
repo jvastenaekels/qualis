@@ -82,7 +82,9 @@ function handle401(_method: string, url: string): void {
     useResponseStore.getState().resetResponses();
     if (!window.location.pathname.includes('/login')) {
         const reason = hadToken ? 'session_expired' : 'auth_required';
-        window.location.href = `/login?reason=${reason}`;
+        const { pathname } = window.location;
+        const redirect = pathname === '/' ? '' : `&redirect=${encodeURIComponent(pathname)}`;
+        window.location.href = `/login?reason=${reason}${redirect}`;
     }
 }
 

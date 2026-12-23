@@ -50,7 +50,11 @@ import { customInstance } from '@/api/mutator';
 import { projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
 import { DEFAULT_STUDY_CONTENT } from '@/constants/studyDefaults';
 import { useStudyPersistence } from '@/hooks/useStudyPersistence';
-import { resolveServerConflict } from '@/hooks/useStudyPersistence.helpers';
+import {
+    clearDraftBackup,
+    readDraftBackup,
+    resolveServerConflict,
+} from '@/hooks/useStudyPersistence.helpers';
 import { safeBrowserLocalStorage } from '@/store/safeStorage';
 import { useRoughSortLock } from './useRoughSortLock';
 
@@ -115,6 +119,10 @@ export interface StudyDesignPageApi {
     // Persistence
     save: () => Promise<void>;
     blocker: Blocker;
+    /** Work from an earlier visit was never saved: restore it or discard it. */
+    isBackupOffered: boolean;
+    restoreBackup: () => void;
+    discardBackup: () => void;
 
     // Permission / lock states
     isDirty: boolean;
@@ -321,6 +329,24 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [save]);
 
+    // ── Work left unsaved by an earlier visit ──────────────────────
+    const [isBackupOffered, setIsBackupOffered] = useState(false);
+    const restoreBackup = useCallback(() => {
+        const backup = original && readDraftBackup(effectiveSlug, original);
+        setIsBackupOffered(false);
+        if (!backup) return;
+        useStudyDesigner.setState({ draft: backup.draft });
+        if (backup.warnings.length > 0) {
+            toast.info(
+                t('admin.study.save.synced_warnings', { fields: backup.warnings.join(', ') })
+            );
+        }
+    }, [effectiveSlug, original, t]);
+    const discardBackup = useCallback(() => {
+        clearDraftBackup(effectiveSlug);
+        setIsBackupOffered(false);
+    }, [effectiveSlug]);
+
     // ── Study fetch ────────────────────────────────────────────────
     const { data: study, isLoading } = useGetStudyApiAdminStudiesSlugGet(effectiveSlug, {
         query: {
@@ -356,8 +382,10 @@ export function useStudyDesignPage(): StudyDesignPageApi {
 
         if (!currentDraft || currentOriginal?.id !== study.id) {
             // A different study must never inherit the previous study's draft.
-            setStudy(applyTranslationDefaults(study));
+            const loaded = applyTranslationDefaults(study);
+            setStudy(loaded);
             useStudyDesigner.setState({ syncStatus: 'synced', lastSavedAt: null });
+            setIsBackupOffered(readDraftBackup(study.slug, loaded) !== null);
             return;
         }
 
@@ -577,6 +605,9 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         setActiveLocale,
         save,
         blocker,
+        isBackupOffered,
+        restoreBackup,
+        discardBackup,
         isDirty,
         isFullyReadOnly,
         isStructureLocked,

@@ -1292,6 +1292,12 @@
                 "required": "Required",
                 "reset_defaults": "Reset to defaults"
             },
+            "backup": {
+                "title": "Restore your unsaved changes?",
+                "description": "This browser kept changes to this study that were never saved. Restore them to check and save them, or discard them for good.",
+                "restore": "Restore",
+                "discard": "Discard"
+            },
             "unsaved_changes": {
                 "title": "Unsaved changes",
                 "description": "You have unsaved changes in your study design. If you leave now, these changes will be lost.",

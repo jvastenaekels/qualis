@@ -205,6 +205,21 @@ describe('customInstance: 401 redirect reason', () => {
 
         expect(setHrefSpy).toHaveBeenCalledWith(expect.stringContaining('reason=session_expired'));
     });
+
+    it.each([
+        ['/app/p/studies/s/design', '&redirect=%2Fapp%2Fp%2Fstudies%2Fs%2Fdesign'],
+        ['/', ''], // The home page is not where someone was working.
+    ])('leads back to %s after the login', async (pathname, expected) => {
+        const { useAuthStore } = await import('@/store/useAuthStore');
+        useAuthStore.setState({ token: 'tok-xyz' });
+        window.location.pathname = pathname;
+        const response = { ok: false, status: 401, text: async () => '{}' };
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+
+        await customInstance({ url: '/api/me', method: 'GET' }).catch(() => undefined);
+
+        expect(setHrefSpy).toHaveBeenCalledWith(`/login?reason=session_expired${expected}`);
+    });
 });
 
 describe('customInstance: 403 toast behaviour', () => {

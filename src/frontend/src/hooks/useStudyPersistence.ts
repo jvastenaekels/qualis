@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useStudyDesigner, projectStudyToUpdate } from '@/store/useStudyDesigner';
 import {
+    clearDraftBackup,
     hasUnsavedWork,
     isDraftInSync,
     resolveServerConflict,
+    writeDraftBackup,
 } from './useStudyPersistence.helpers';
 import {
     getGetStudyApiAdminStudiesSlugGetQueryKey,
@@ -84,6 +86,7 @@ export function useStudyPersistence() {
         if (synced) {
             if (syncStatus !== 'synced' && syncStatus !== 'saving') {
                 setSyncStatus('synced');
+                clearDraftBackup(effectiveSlug);
             }
             return;
         }
@@ -97,15 +100,7 @@ export function useStudyPersistence() {
         // hammer storage on every keystroke.
         const backupTimer = setTimeout(() => {
             if (hasUnsavedWork(syncStatus)) {
-                const backupData = {
-                    ...draft,
-                    _study_id: original?.id,
-                    _backup_at: new Date().toISOString(),
-                };
-                safeBrowserLocalStorage.setItem(
-                    `qualis-draft-backup-${effectiveSlug}`,
-                    JSON.stringify(backupData)
-                );
+                writeDraftBackup(effectiveSlug, draft, original);
                 // Also update the test-draft key so open test tabs react via 'storage' event.
                 safeBrowserLocalStorage.setItem(
                     `qualis-test-draft-${effectiveSlug}`,
@@ -204,6 +199,8 @@ export function useStudyPersistence() {
         const draftJson = JSON.stringify(draft);
 
         setSyncStatus('saving');
+        // An expired session leaves the page at once, before the timer above.
+        writeDraftBackup(effectiveSlug, draft, original);
 
         try {
             const result = await updateMutation.mutateAsync({
@@ -211,6 +208,7 @@ export function useStudyPersistence() {
                 data: draft as StudyUpdate,
             });
 
+            clearDraftBackup(effectiveSlug);
             // Coming back to the page must not start from the version before this save.
             queryClient.setQueryData(
                 getGetStudyApiAdminStudiesSlugGetQueryKey(effectiveSlug as string),

@@ -19,6 +19,7 @@ import { AllTheProviders } from '@/test-utils/test-utils';
 import { applyTranslationDefaults, DESIGN_STEPS, useStudyDesignPage } from './useStudyDesignPage';
 import type { StudyRead, StudyUpdate } from '@/api/model';
 import { useStudyDesigner } from '@/store/useStudyDesigner';
+import { toast } from 'sonner';
 
 const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
@@ -473,6 +474,117 @@ describe('useStudyDesignPage', () => {
             readAgain({ ...emptied });
             expect(result.current.currentTranslation?.consent_title).toBe('');
             expect(result.current.syncStatus).toBe('synced');
+        });
+    });
+
+    describe('work left unsaved when the page closed', () => {
+        const BACKUP = 'qualis-draft-backup-test-study';
+        const open = (study: StudyRead) => {
+            mockStudyQuery.mockReturnValue(makeStudyQueryResult({ data: study }));
+            return renderHook(() => useStudyDesignPage(), { wrapper: AllTheProviders });
+        };
+        const retitle = (title: string) =>
+            act(() =>
+                useStudyDesigner.getState().updateTranslation('en', (tr) => {
+                    tr.title = title;
+                })
+            );
+        /** The page closes a while after the last change, and nothing was saved. */
+        const leaveUnsaved = (title = 'My title') => {
+            vi.useFakeTimers();
+            const { unmount } = open(mockStudy);
+            retitle(title);
+            act(() => vi.advanceTimersByTime(1000));
+            unmount();
+            vi.useRealTimers();
+            useStudyDesigner.setState({ draft: null, original: null, syncStatus: 'synced' });
+        };
+
+        beforeEach(() => localStorage.clear());
+        afterEach(() => localStorage.clear());
+
+        it('is offered, and comes back when restored', () => {
+            leaveUnsaved();
+            const { result } = open(mockStudy);
+            expect(result.current.isBackupOffered).toBe(true);
+            expect(result.current.currentTranslation?.title).toBe('Test Study');
+
+            act(() => result.current.restoreBackup());
+            expect(result.current.isBackupOffered).toBe(false);
+            expect(result.current.currentTranslation?.title).toBe('My title');
+            expect(result.current.syncStatus).toBe('modified');
+        });
+
+        it('is forgotten when discarded', () => {
+            leaveUnsaved();
+            const { result } = open(mockStudy);
+            act(() => result.current.discardBackup());
+
+            expect(result.current.isBackupOffered).toBe(false);
+            expect(result.current.currentTranslation?.title).toBe('Test Study');
+            expect(localStorage.getItem(BACKUP)).toBeNull();
+        });
+
+        it('keeps what someone else changed since', () => {
+            leaveUnsaved();
+            const statements = mockStudy.statements?.map((s) =>
+                s.code === 's1'
+                    ? { ...s, translations: [{ language_code: 'en', text: 'Their wording' }] }
+                    : s
+            );
+            const updated_at = '2026-01-02T00:00:00Z';
+            const { result } = open({ ...mockStudy, statements, updated_at } as StudyRead);
+            act(() => result.current.restoreBackup());
+
+            expect(result.current.currentTranslation?.title).toBe('My title');
+            expect(result.current.draft?.statements?.[0]?.translations[0]?.text).toBe(
+                'Their wording'
+            );
+            expect(toast.info).not.toHaveBeenCalled();
+        });
+
+        it('names the text that someone else changed too', () => {
+            leaveUnsaved();
+            const translations = [{ ...mockStudy.translations[0], title: 'Their title' }];
+            const updated_at = '2026-01-02T00:00:00Z';
+            const { result } = open({ ...mockStudy, translations, updated_at } as StudyRead);
+            act(() => result.current.restoreBackup());
+
+            expect(result.current.currentTranslation?.title).toBe('My title');
+            expect(toast.info).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            ['another study at the same address', { id: 2 }],
+            ['a study that is open to participants', { state: 'active' }],
+            [
+                'a study that already has it',
+                { translations: [{ ...mockStudy.translations[0], title: 'My title' }] },
+            ],
+        ])('is not offered for %s', (_name, change) => {
+            leaveUnsaved();
+            const { result } = open({ ...mockStudy, ...change } as StudyRead);
+            expect(result.current.isBackupOffered).toBe(false);
+        });
+
+        it.each([
+            ['damaged', '{"slug":'],
+            // Written before the backup said what it started from.
+            ['old', JSON.stringify({ slug: 'test-study', _study_id: 1, statements: [] })],
+        ])('is not offered when it is %s', (_name, content) => {
+            localStorage.setItem(BACKUP, content);
+            expect(open(mockStudy).result.current.isBackupOffered).toBe(false);
+        });
+
+        it('is forgotten when the change is undone by hand', () => {
+            vi.useFakeTimers();
+            open(mockStudy);
+            retitle('My title');
+            act(() => vi.advanceTimersByTime(1000));
+            expect(localStorage.getItem(BACKUP)).not.toBeNull();
+            retitle('Test Study');
+            expect(localStorage.getItem(BACKUP)).toBeNull();
+            vi.useRealTimers();
         });
     });
 
