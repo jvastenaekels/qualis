@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.8.3](https://github.com/jvastenaekels/qualis/compare/v0.8.2...v0.8.3) (2026-12-23)
+
+
+### Features
+
+* **analysis:** flag sorts by hand on an existing result ([29c1626](https://github.com/jvastenaekels/qualis/commit/29c1626edfca6df6dc2ef9768570902457811c59))
+
+
+### Bug fixes
+
+* **analysis:** an empty factor is shown as empty ([43245d7](https://github.com/jvastenaekels/qualis/commit/43245d73ada4034e8a33e1582d91a408dd318f1f))
+* **analysis:** factor notes stay with their factor ([e2aeb60](https://github.com/jvastenaekels/qualis/commit/e2aeb60642cfc1a46c289ff45689c5b282759edd))
+* **analysis:** free sorts no longer copy the first participant's shape ([59b6248](https://github.com/jvastenaekels/qualis/commit/59b6248aeffc88bc8353e01310539a9fad1ef65f))
+* **analysis:** only project members read participants' comments and recordings ([16c3d93](https://github.com/jvastenaekels/qualis/commit/16c3d933e0c29f2f6ebecdba39dbb131ebdaab3b))
+* **analysis:** parallel analysis stops where it should, cross-loaders are counted ([b78c254](https://github.com/jvastenaekels/qualis/commit/b78c25435534132d63ac33eb407698f5121e1a2e))
+* **analysis:** rotate the factors the researcher sees ([99c4a61](https://github.com/jvastenaekels/qualis/commit/99c4a6119d1c76da27fbef816c77a535b36d2e80))
+* **analysis:** say when hand-set flags, an empty factor or a comparison cannot be trusted ([f46e586](https://github.com/jvastenaekels/qualis/commit/f46e586deddefa2ef6bb325127a9b4add96db31c))
+* **analysis:** stop the preview loop, cap the bootstrap below the platform's time limit ([3b0b82e](https://github.com/jvastenaekels/qualis/commit/3b0b82e71436d6c4c1454324a084ae5de10ab837))
+* **audio:** do not leave a step while a recording is running ([9759d64](https://github.com/jvastenaekels/qualis/commit/9759d64d85b84d6922c3e65d4d2563b229cda822))
+* **data:** repair the participant CSV, the audio ZIP and accents in Excel ([5829673](https://github.com/jvastenaekels/qualis/commit/58296736aede24fe4eb06efdfcaabf9da9d8c32d))
+* **data:** say why PQMethod is refused, unlock the design after a purge ([f67aeb1](https://github.com/jvastenaekels/qualis/commit/f67aeb168a34b9716ff0c60898b12739f872e3a5))
+* **participant:** conditional questions follow the option, not its spelling ([238d94e](https://github.com/jvastenaekels/qualis/commit/238d94e8f65d82dbb92c4058c000013079671916))
+* **participant:** keep the newest answers, and never leave during a recording ([9a20af8](https://github.com/jvastenaekels/qualis/commit/9a20af8130242729f08130058e6d02d78511b2b5))
+* **participant:** open studies only, and let a whole classroom save ([cca4c96](https://github.com/jvastenaekels/qualis/commit/cca4c962bc9e2f75b00f43270551c1906889e0a8))
+* **participant:** survive a slow or flaky connection ([1eda8c3](https://github.com/jvastenaekels/qualis/commit/1eda8c3d940bb2ed8ca6dca9e347a4145e99b284))
+* **resume:** never replace newer local answers with an older draft ([8804bc9](https://github.com/jvastenaekels/qualis/commit/8804bc9fe749686eafdcc79822313963011fc1d3))
+* **resume:** tell an expired session apart from a completed one ([6b5c87c](https://github.com/jvastenaekels/qualis/commit/6b5c87ccd4917abebbc13b182001749da007203e))
+
+
+### Documentation
+
+* record why hand-flagged factors get no bootstrap ([18ac52c](https://github.com/jvastenaekels/qualis/commit/18ac52c9634042118897dcd12337518ec1277e13))
+
 ## [0.8.2](https://github.com/jvastenaekels/qualis/compare/v0.8.1...v0.8.2) (2026-12-23)
 
 
