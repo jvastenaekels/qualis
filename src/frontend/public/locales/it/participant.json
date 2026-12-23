@@ -191,7 +191,7 @@
     "consent": {
         "title": "Consenso informato e accordo sul trattamento dei dati",
         "subtitle": "Legga attentamente le informazioni seguenti.",
-        "record_error": "Impossibile salvare il registro del consenso. Può continuare.",
+        "record_error": "Impossibile salvare il Suo consenso. Riprovi.",
         "default_text": "1. Natura dello studio e comprensione del partecipante. Lei comprende che questo esercizio impiega la metodologia Q, una tecnica di ricerca progettata per modellare punti di vista soggettivi. Il compito richiede di classificare le affermazioni in base alla loro rilevanza rispetto alla sua prospettiva personale; di conseguenza, non esistono risposte \"corrette\" o \"errate\" in senso oggettivo.\n\n2. Trattamento dei dati e pseudonimizzazione (conformità al GDPR).\n\nDe-identificazione e conservazione: questo processo tecnico garantisce che la sua impronta digitale non possa essere utilizzata per re-identificarla una volta terminata la sessione.\n\nEccezione per il follow-up: se fornisce volontariamente i suoi dati di contatto al termine dello studio per un contatto di follow-up, il collegamento tra la sua identità (e-mail) e la sua risposta sarà mantenuto esclusivamente per la durata di quella specifica fase di follow-up.\n\nResoconto: i risultati finali saranno presentati in formato anonimizzato. I dati saranno aggregati per rivelare prospettive sociali condivise (fattori). I commenti qualitativi potranno essere citati per contestualizzare questi fattori, ma saranno esaminati per rimuovere dettagli identificativi.\n\n3. Partecipazione volontaria e diritto di recesso. Lei mantiene il diritto di interrompere il processo di classificazione e chiudere il browser in qualsiasi momento prima dell'invio, senza alcuna penalità.\n\nPrima dell'invio: se si ritira prima di finalizzare la sua classificazione, nessun dato parziale sarà conservato.\n\nDopo l'invio: a causa della natura statistica della metodologia Q (analisi fattoriale), una volta che i suoi dati siano stati inviati e aggregati nel dataset, il recesso individuale potrebbe non essere fattibile.\n\n4. Conservazione dei dati e diritti"
     },
     "presort": {
@@ -373,6 +373,7 @@
             "file_too_large": "Il file di registrazione è troppo grande. Provi con una registrazione più breve.",
             "server_error": "Errore del server. Riprovi tra un momento.",
             "upload_in_progress": "Attenda il completamento del caricamento audio.",
+            "recording_in_progress": "Interrompa la registrazione prima di continuare.",
             "security": "Registrazione bloccata dalle impostazioni di sicurezza del browser",
             "invalid_state": "La registrazione ha riscontrato un errore interno"
         },
@@ -409,6 +410,7 @@
         "not_found": "Questo link non è più valido. Se non ha completato lo studio, contatti il ricercatore per ottenere un nuovo link.",
         "already_completed": "Ha già inviato le sue risposte. Grazie per la sua partecipazione!",
         "study_closed": "Questo studio non accetta più risposte. Contatti il ricercatore per eventuali domande.",
+        "expired": "Questa sessione è scaduta dopo un lungo periodo di inattività. Contatti il team di ricerca se desidera ancora partecipare.",
         "rate_limited": "Troppi tentativi. Attenda un momento e riprovi.",
         "error": "Si è verificato un problema durante il ripristino della sessione. Riprovi.",
         "share": "Invia a me stesso",

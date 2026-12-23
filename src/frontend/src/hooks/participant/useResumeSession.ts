@@ -27,13 +27,14 @@ import { useSessionStore } from '../../store/useSessionStore';
 import { isPilot } from '../../utils/pilotMode';
 import { resetAllStores } from '../../utils/sessionReset';
 
-export type ResumeError = 'not_found' | 'study_closed' | 'rate_limited' | 'error';
+export type ResumeError = 'not_found' | 'study_closed' | 'rate_limited' | 'expired' | 'error';
 
 /**
  * Outcome of inspecting a thrown API error. `error` maps to a user-facing
  * screen; `redirect-completed` is the special case where the backend says the
  * session was already submitted (HTTP 410) and we route to the confirmation
- * screen instead of showing an error.
+ * screen instead of showing an error. An expired session is a 410 too, told
+ * apart by its message.
  */
 export type ParsedResumeError =
     | { kind: 'error'; code: ResumeError }
@@ -44,7 +45,12 @@ export function parseResumeError(err: unknown): ParsedResumeError {
         err && typeof err === 'object' && 'status' in err ? (err as { status: number }).status : 0;
 
     if (status === 404) return { kind: 'error', code: 'not_found' };
-    if (status === 410) return { kind: 'redirect-completed' };
+    if (status === 410) {
+        const message = (err as { message?: unknown }).message;
+        return message === 'Session has expired'
+            ? { kind: 'error', code: 'expired' }
+            : { kind: 'redirect-completed' };
+    }
     if (status === 403) return { kind: 'error', code: 'study_closed' };
     if (status === 429) return { kind: 'error', code: 'rate_limited' };
     return { kind: 'error', code: 'error' };
@@ -124,22 +130,65 @@ export function validateDraftResponses(draft: unknown): ValidatedDraft | null {
     };
 }
 
+type ResumeData = ResumeResponse & { draft_responses: Record<string, unknown> };
+
+/**
+ * Whether this browser's answers are the ones to keep. The revision alone does not tell: it also
+ * counts saves that failed. They are when the server has no draft, or when this browser wrote that
+ * draft itself or started from it. Drafts saved by an older version are not signed.
+ */
+function isLocalAhead(
+    local: ReturnType<typeof useSessionStore.getState>,
+    { session_token, draft_responses, draft_revision }: ResumeData
+): boolean {
+    if (local.token !== session_token) return false;
+    if (Object.keys(draft_responses).length === 0) return true;
+    const { device } = draft_responses;
+    const isKnown =
+        device === undefined || device === local.draftDevice || draft_revision === local.draftBase;
+    return isKnown && local.draftRevision >= (draft_revision ?? 0);
+}
+
 async function applyResumeSuccess(
-    data: ResumeResponse & { draft_responses: Record<string, unknown> },
+    data: ResumeData,
     slug: string,
     navigate: NavigateFunction,
     i18n: I18nType
 ): Promise<void> {
+    const local = useSessionStore.getState();
+    const localResponses = useResponseStore.getState();
+    const keepLocal = isLocalAhead(local, data);
+    const step = keepLocal
+        ? Math.max(local.currentStep, data.last_step_reached)
+        : data.last_step_reached;
+
     // Reset all stores — including configStore — so the slug guard in
     // useStudyConfig does not wipe our hydrated session when StudyLayout mounts.
     resetAllStores();
 
+    // Before the language loads: the reset also emptied this device's copy.
+    const validatedDraft = keepLocal
+        ? localResponses
+        : validateDraftResponses(data.draft_responses);
+    if (validatedDraft !== null) {
+        useResponseStore.setState(validatedDraft);
+    }
+
     const session = useSessionStore.getState();
     session.setToken(data.session_token);
-    useSessionStore.setState({ draftRevision: data.draft_revision ?? 0 });
+    useSessionStore.setState({
+        draftRevision: Math.max(keepLocal ? local.draftRevision : 0, data.draft_revision ?? 0),
+        ...(keepLocal
+            ? {
+                  draftDevice: local.draftDevice,
+                  draftBase: local.draftBase,
+                  draftOwed: local.draftOwed,
+              }
+            : { draftBase: data.draft_revision ?? null }),
+    });
     session.setStudySlug(slug);
     session.setConsent(true);
-    session.setStep(data.last_step_reached);
+    session.setStep(step);
     session.setLanguage(data.language);
     if (data.language) {
         await i18n.changeLanguage(data.language);
@@ -148,17 +197,12 @@ async function applyResumeSuccess(
         session.setResumeCode(data.resume_code);
     }
 
-    const validatedDraft = validateDraftResponses(data.draft_responses);
-    if (validatedDraft !== null) {
-        useResponseStore.setState(validatedDraft);
-    }
-
     safeBrowserSessionStorage.setItem('qualis-resumed-via-link', '1');
 
-    const route = STEP_ROUTES[data.last_step_reached] || 'welcome';
+    const route = STEP_ROUTES[step] || 'welcome';
     navigate(`/study/${slug}/${route}`, { replace: true });
 
-    if (STEP_ROUTES[data.last_step_reached]) {
+    if (STEP_ROUTES[step]) {
         toast.success(i18n.t('resume.restored', 'Welcome back! Your progress has been restored.'));
     }
 }
@@ -205,9 +249,7 @@ export function useResumeSession(
 
         const run = async () => {
             try {
-                const data = await customInstance<
-                    ResumeResponse & { draft_responses: Record<string, unknown> }
-                >({
+                const data = await customInstance<ResumeData>({
                     url: `/api/study/${slug}/resume/${token}`,
                     method: 'GET',
                 });

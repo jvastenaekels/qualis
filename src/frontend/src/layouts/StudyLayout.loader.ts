@@ -2,6 +2,7 @@ import { getStudyApiStudySlugGet, getGetStudyApiStudySlugGetQueryKey } from '@/a
 import i18n from '../i18n';
 import { browserLanguage } from '@/constants/languages';
 import { queryClient } from '@/lib/queryClient';
+import { storedSessionToken } from '../store/safeStorage';
 import { isPilotSession } from '../utils/pilotMode';
 import type { LoaderFunctionArgs, ShouldRevalidateFunctionArgs } from 'react-router-dom';
 
@@ -34,6 +35,8 @@ export const studyLayoutLoader = async ({ params, request }: LoaderFunctionArgs)
     const queryParams = {
         lang,
         link_token: token,
+        // The server lets a participant back in through a link that has expired since.
+        session_token: token && storedSessionToken(slug),
     };
 
     // Fetch and cache the data

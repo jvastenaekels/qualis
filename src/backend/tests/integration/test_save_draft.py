@@ -1,12 +1,14 @@
 """Integration tests for participant draft saving (PUT /save-draft)."""
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.limiter import limiter
 from app.models import Participant, Study
 
 
@@ -225,3 +227,50 @@ class TestSaveDraftEndpoint:
             "neutral": [],
             "disagree": [],
         }
+
+    async def test_draft_is_refused_after_the_end_date(self, client, db, active_study):
+        token = await self._create_participant(client, active_study)
+        active_study.end_date = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db.commit()
+        response = await client.put(
+            f"/api/study/{active_study.slug}/save-draft",
+            json={"session_token": token, "draft_responses": {"presort": {}}},
+        )
+        assert response.status_code == 403
+
+    async def test_a_draft_says_which_browser_wrote_it(self, client, active_study):
+        token = await self._create_participant(client, active_study)
+        url = f"/api/study/{active_study.slug}"
+        draft = {"presort": {}, "device": "0b0e5a52-9d3a-4f6e-8a70-1d2f0f7f9a11"}
+        saved = await client.put(
+            f"{url}/save-draft",
+            json={"session_token": token, "draft_responses": draft},
+        )
+        assert saved.status_code == 200
+        resumed = await client.get(f"{url}/resume/{token}")
+        assert resumed.json()["draft_responses"]["device"] == draft["device"]
+
+    async def test_a_classroom_can_save_at_once(
+        self, client, active_study, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Thirty people behind one address: each saves, moves on and reloads."""
+        token = await self._create_participant(client, active_study)
+        url = f"/api/study/{active_study.slug}"
+        limiter.reset()
+        monkeypatch.setattr(limiter, "enabled", True)
+        try:
+            for revision in range(1, 131):
+                draft = {
+                    "session_token": token,
+                    "draft_responses": {"presort": {}},
+                    "draft_revision": revision,
+                }
+                step = {"session_token": token, "step": 1}
+                answers = [
+                    await client.put(f"{url}/save-draft", json=draft),
+                    await client.patch(f"{url}/progress", json=step),
+                    await client.get(url),
+                ]
+                assert [a.status_code for a in answers] == [200, 200, 200], revision
+        finally:
+            limiter.reset()

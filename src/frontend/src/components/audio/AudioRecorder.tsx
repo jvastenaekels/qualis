@@ -52,11 +52,11 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = (props) => {
                     <button
                         type="button"
                         onClick={stopRecording}
-                        aria-label={t('audio.stop', 'Stop')}
+                        aria-label={t('audio.stop_recording', 'Stop')}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors shrink-0 shadow-sm text-xs font-medium"
                     >
                         <Square className="w-3 h-3" fill="currentColor" strokeWidth={0} />
-                        {t('audio.stop', 'Stop')}
+                        {t('audio.stop_recording', 'Stop')}
                     </button>
                     <span className="relative flex h-2 w-2 shrink-0">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
@@ -197,8 +197,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = (props) => {
                         <button
                             type="button"
                             onClick={deleteRecording}
+                            // The upload under way would bring the recording back.
+                            disabled={uploadStatus === 'uploading'}
                             aria-label={t('audio.delete', 'Delete')}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0"
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 disabled:opacity-50 disabled:pointer-events-none"
                         >
                             <Trash2 className="w-3.5 h-3.5" />
                         </button>

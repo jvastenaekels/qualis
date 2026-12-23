@@ -1,10 +1,11 @@
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { renderWithProviders } from '../test-utils/test-utils';
+import { useSubmitStudy } from '../hooks/useSubmitStudy';
 import PostSortPage from './PostSortPage';
 import userEvent from '@testing-library/user-event';
 
@@ -88,6 +89,38 @@ describe('PostSortPage', () => {
         );
 
         expect(await screen.findByText('Fine Sort Page')).toBeInTheDocument();
+    });
+
+    it('reports the start once, even when the study config is refreshed meanwhile', () => {
+        vi.useFakeTimers();
+        const submit = vi.fn();
+        const idle = { isLoading: false, isSuccess: false, error: null, confirmationCode: null };
+        vi.mocked(useSubmitStudy).mockReturnValue({ ...idle, submit });
+        const refreshConfig = () =>
+            act(() => {
+                const { config } = useConfigStore.getState();
+                if (config) useConfigStore.setState({ config: { ...config } });
+            });
+        try {
+            renderWithProviders(
+                <Routes>
+                    <Route path="/study/:slug/post-sort" element={<PostSortPage />} />
+                </Routes>,
+                { initialEntries: ['/study/demo/post-sort'] }
+            );
+
+            act(() => vi.advanceTimersByTime(500));
+            refreshConfig();
+            act(() => vi.advanceTimersByTime(1000));
+            expect(submit.mock.calls).toEqual([['started', { silent: true }]]);
+
+            refreshConfig();
+            act(() => vi.advanceTimersByTime(1000));
+            expect(submit).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+            vi.mocked(useSubmitStudy).mockReturnValue({ ...idle, submit: vi.fn() });
+        }
     });
 
     it('Renders Step 1 (Feedback) initially', async () => {

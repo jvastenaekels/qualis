@@ -203,7 +203,7 @@
     "consent": {
         "title": "Informed consent and data processing agreement",
         "subtitle": "Please read the following information carefully.",
-        "record_error": "Could not save consent record. You may continue.",
+        "record_error": "Your consent could not be saved. Please try again.",
         "default_text": "1. Nature of the study and participant understanding\nBy checking the box below, you acknowledge that you have reviewed the study objectives outlined on the home page. You understand that this exercise employs Q-methodology, a research technique designed to model subjective viewpoints. The task requires you to sort statements according to their significance relative to your personal perspective; consequently, there are no objective \"right\" or \"wrong\" answers.\n\n2. Data processing and pseudonymization (GDPR compliance)\n\nData collection: Your responses (the Q-sort configuration and post-sort explanations) will be assigned a unique alphanumeric code upon submission.\n\nDe-identification and retention:\n\nStandard procedure: Direct identifiers (such as IP addresses) are immediately converted into an anonymous code and are never stored in their original format. This technical process ensures that your digital footprint cannot be used to re-identify you once the session ends.\n\nException for follow-up: If you voluntarily provide your contact details at the end of the study for a follow-up contact, the link between your identity (email) and your response will be maintained strictly for the duration of that specific follow-up phase.\n\nReporting: The final results will be presented in an anonymized format. Data will be aggregated to reveal shared social perspectives (factors). Qualitative comments may be quoted to contextualize these factors but will be screened to remove revealing details.\n\n3. Voluntary participation and right to withdraw\nYour participation is strictly voluntary. You maintain the right to discontinue the sorting process and close your browser at any time prior to submission without penalty.\n\nPre-submission: If you withdraw before finalizing your sort, no partial data will be retained.\n\nPost-submission: Due to the statistical nature of Q-methodology (factor analysis), once your data has been submitted and aggregated into the dataset, individual withdrawal may not be feasible.\n\n4. Data retention and rights\nIn accordance with the General Data Protection Regulation (GDPR), you retain the right to request access to, or rectification of, your personal data as long as it remains identifiable (that is, prior to final anonymization)."
     },
     "presort": {
@@ -385,6 +385,7 @@
             "file_too_large": "Recording file is too large. Try a shorter recording.",
             "server_error": "Server error. Please try again in a moment.",
             "upload_in_progress": "Please wait for audio upload to finish.",
+            "recording_in_progress": "Stop the recording before you continue.",
             "security": "Recording blocked by browser security settings",
             "invalid_state": "Recording encountered an internal error"
         },
@@ -421,6 +422,7 @@
         "not_found": "This link is no longer valid. If you haven't completed the study, please contact the researcher for a new link.",
         "already_completed": "You've already submitted your responses. Thank you for your participation!",
         "study_closed": "This study is no longer accepting responses. Please contact the researcher if you have questions.",
+        "expired": "This session has expired after a long period without activity. Please contact the researcher if you still want to take part.",
         "rate_limited": "Too many attempts. Please wait a moment and try again.",
         "error": "Something went wrong while restoring your session. Please try again.",
         "share": "Send to myself",

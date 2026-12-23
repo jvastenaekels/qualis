@@ -343,3 +343,40 @@ describe('customInstance: 409 toast behaviour', () => {
         });
     });
 });
+
+describe('customInstance: time limit', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        // A server that never answers: only the abort signal ends the request.
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                (_url: string, { signal }: { signal: AbortSignal }) =>
+                    new Promise((_resolve, reject) => {
+                        signal.addEventListener('abort', () =>
+                            reject(new DOMException('Aborted', 'AbortError'))
+                        );
+                    })
+            )
+        );
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        ['30 seconds for data', { answer: 1 }, 30_000],
+        ['5 minutes for a file', new FormData(), 300_000],
+    ])('is %s', async (_name, data, limit) => {
+        const failed = vi.fn();
+        const request = customInstance({ url: '/test', method: 'POST', data }).catch(failed);
+
+        await vi.advanceTimersByTimeAsync(limit - 1);
+        expect(failed).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(1);
+        await request;
+        expect(failed).toHaveBeenCalledWith(expect.objectContaining({ status: 408 }));
+    });
+});

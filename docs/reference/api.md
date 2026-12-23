@@ -84,11 +84,11 @@ These endpoints power the participant experience. None require a JWT; participan
 
 | Method | Path | Auth | Rate limit | Purpose |
 | --- | --- | --- | --- | --- |
-| GET | `/api/study/{slug}` | public | 120/min | Fetch study config (statements, grid, presort/postsort, branding); password-gated if `access_password` is set |
+| GET | `/api/study/{slug}` | public | 600/min | Fetch study config (statements, grid, presort/postsort, branding); password-gated if `access_password` is set |
 | POST | `/api/study/{slug}/unlock` | public | 10/min | Validate access password |
 | POST | `/api/study/{slug}/consent` | public | 60/min | Record participant consent (timestamp + language) |
-| PATCH | `/api/study/{slug}/progress` | public | 120/min | Fire-and-forget progress update (`last_step_reached`) |
-| PUT | `/api/study/{slug}/save-draft` | public | 120/min | Persist participant's in-progress draft for later resume |
+| PATCH | `/api/study/{slug}/progress` | public | 1200/min | Fire-and-forget progress update (`last_step_reached`) |
+| PUT | `/api/study/{slug}/save-draft` | public | 1200/min | Persist participant's in-progress draft for later resume |
 | GET | `/api/study/{slug}/resume/{code}` | public | 30/min | Retrieve draft data using a resume code (cross-device continuation) |
 | DELETE | `/api/study/{slug}/personal-data` | public | 10/min | Participant-initiated GDPR Art. 17 erasure (session-token-bound) |
 | POST | `/api/submit` | public | 60/min | Final submission; validates against grid_config and persists the Q-sort |
@@ -320,7 +320,7 @@ Limits in production are set per-endpoint via `@limiter.limit(...)`. Endpoints w
 
 | Endpoint | Limit |
 | --- | --- |
-| `GET /api/study/{slug}` | 120/min |
+| `GET /api/study/{slug}` | 600/min |
 | `POST /api/submit` | 60/min |
 | `POST /api/study/{slug}/consent` | 60/min |
 | `POST /api/audio/upload` | 10/min |

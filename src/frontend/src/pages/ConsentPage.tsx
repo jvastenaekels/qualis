@@ -13,8 +13,13 @@ import { SafeMarkdown } from '../components/SafeMarkdown';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { reportBug } from '../api/client';
-import { useRecordConsentApiStudySlugConsentPost } from '../api/generated';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError, reportBug } from '../api/client';
+import {
+    getGetStudyApiStudySlugGetQueryKey,
+    useRecordConsentApiStudySlugConsentPost,
+} from '../api/generated';
+import type { StudyConfig } from '../schemas/study';
 import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
@@ -54,6 +59,17 @@ const ConsentPage: React.FC = () => {
     });
 
     const { mutateAsync: recordConsentMutation } = useRecordConsentApiStudySlugConsentPost();
+
+    const queryClient = useQueryClient();
+    /** Reads the study again after a refusal: if it is no longer open, the layout says so. */
+    const closedMeanwhile = async (err: unknown): Promise<boolean> => {
+        if (!(err instanceof ApiError) || err.status !== 400) return false;
+        const queryKey = getGetStudyApiStudySlugGetQueryKey(slug ?? '');
+        await queryClient.invalidateQueries({ queryKey });
+        return queryClient
+            .getQueriesData<StudyConfig>({ queryKey, type: 'active' })
+            .some(([, study]) => study?.state && study.state !== 'active');
+    };
 
     // If no config, redirect home or show loading
     if (!config) return null;
@@ -95,6 +111,7 @@ const ConsentPage: React.FC = () => {
                         useSessionStore.getState().setResumeCode(result.resume_code);
                     }
                 } catch (err) {
+                    if (await closedMeanwhile(err)) return;
                     console.error('Failed to record consent proof:', err);
                     reportBug(err instanceof Error ? err : new Error(String(err)), {
                         context: 'ConsentPage',
@@ -102,7 +119,7 @@ const ConsentPage: React.FC = () => {
                     toast.error(
                         t(
                             'consent.record_error',
-                            'Could not save consent record. You may continue.'
+                            'Your consent could not be saved. Please try again.'
                         )
                     );
                     return; // Block navigation — consent must be recorded

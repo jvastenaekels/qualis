@@ -38,6 +38,14 @@ function useErrorScreens(): Record<ResumeError, ErrorScreen> {
             showStudyLink: false,
             showRetry: false,
         },
+        expired: {
+            message: t(
+                'resume.expired',
+                'This session has expired after a long period without activity. Please contact the researcher if you still want to take part.'
+            ),
+            showStudyLink: false,
+            showRetry: false,
+        },
         rate_limited: {
             message: t(
                 'resume.rate_limited',

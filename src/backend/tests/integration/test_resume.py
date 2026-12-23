@@ -1,6 +1,7 @@
 """Integration tests for the resume endpoint."""
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import AsyncClient
@@ -105,6 +106,35 @@ class TestResumeEndpoint:
 
         resp = await client.get(f"/api/study/{active_study.slug}/resume/{code}")
         assert resp.status_code == 410
+
+    async def test_saving_a_draft_keeps_the_session_alive(
+        self, client: AsyncClient, db: AsyncSession, active_study: Study
+    ):
+        """A session expires after 60 days without activity: saving is activity."""
+        token, code = await self._consent_participant(client, active_study)
+        participant = (
+            await db.execute(
+                select(Participant).where(Participant.session_token == uuid.UUID(token))
+            )
+        ).scalar_one()
+        participant.last_step_reached_at = datetime.now(timezone.utc) - timedelta(
+            days=61
+        )
+        await db.commit()
+        resume_url = f"/api/study/{active_study.slug}/resume/{code}"
+        assert (await client.get(resume_url)).json()["message"] == "Session has expired"
+
+        saved = await client.put(
+            f"/api/study/{active_study.slug}/save-draft",
+            json={
+                "session_token": token,
+                "draft_revision": 1,
+                "draft_responses": {"presort": {"age": "30"}},
+            },
+        )
+
+        assert saved.status_code == 200
+        assert (await client.get(resume_url)).status_code == 200
 
     async def test_resume_wrong_study_404(
         self,

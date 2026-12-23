@@ -117,7 +117,8 @@ const PreSortPage: React.FC<PreSortPageProps> = ({ highlightKey }) => {
                 {Object.entries(presortFields).map(([key, fieldConfig]) => {
                     const isVisible = evaluateVisibilityCondition(
                         fieldConfig.visibility_condition,
-                        currentValues
+                        currentValues,
+                        presortFields
                     );
 
                     if (!isVisible) return null;

@@ -13,6 +13,8 @@ import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { isPilotSession } from '../utils/pilotMode';
+import { postsortConfig, presortFields } from '../utils/studyConfig';
+import { visibleAnswers } from '../utils/visibilityEvaluator';
 
 const MAX_RETRIES = 3;
 const INITIAL_DELAY_MS = 1000;
@@ -27,10 +29,11 @@ interface QSortItem {
 
 /** Returns true if the error looks like a transient network/server issue worth retrying. */
 const isRetryableError = (err: unknown): boolean => {
-    if (err instanceof Error && err.message === 'Failed to fetch') return true;
+    // How fetch reports a lost network; the message differs in every browser.
+    if (err instanceof TypeError) return true;
     if (typeof err === 'object' && err !== null && 'status' in err) {
         const status = (err as { status: number }).status;
-        return status >= 500 || status === 0 || status === 429;
+        return status >= 500 || status === 0 || status === 408 || status === 429;
     }
     return false;
 };
@@ -44,7 +47,11 @@ function buildPayload(args: {
     status: SubmitStatus;
     presort: Record<string, string | number | boolean>;
     qsort: QSortItem[];
-    postsort: { card_comments: Record<number, string>; [k: string]: unknown };
+    postsort: {
+        card_comments: Record<number, string>;
+        questions_answers: Record<string, unknown>;
+        [k: string]: unknown;
+    };
 }): SubmissionInput {
     const { config, sessionToken, sessionLanguage, status, presort, qsort, postsort } = args;
 
@@ -65,9 +72,16 @@ function buildPayload(args: {
         study_slug: config.slug,
         language_used: sessionLanguage || 'en',
         status,
-        presort_answers: presort,
+        // An answer to a question hidden since stays on the device, in case it shows again.
+        presort_answers: visibleAnswers(presortFields(config), presort),
         qsort: qsortPayload,
-        postsort_answers: { ...postsort },
+        postsort_answers: {
+            ...postsort,
+            questions_answers: visibleAnswers(
+                postsortConfig(config)?.questions ?? {},
+                postsort.questions_answers
+            ),
+        },
     };
 }
 

@@ -45,6 +45,8 @@ export interface AudioRecorderProps {
     onError?: (
         type: 'mic_denied' | 'mic_revoked' | 'recorder_error' | 'empty_blob' | 'unsupported'
     ) => void;
+    /** Told when a recording starts and when it ends, however it ends. Pass a stable function. */
+    onRecordingChange?: (questionKey: string, recording: boolean) => void;
 }
 
 // ⟶ MOVE verbatim: module-level cleanup helpers + the MutableRef type alias
@@ -132,11 +134,8 @@ export interface UseAudioRecorderResult {
 }
 
 export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderResult {
-    // Wiring change (behaviour-identical): destructure `props` with the exact
-    // identifiers the moved body references (the component used
-    // `questionKey: _questionKey, …` — preserved here unchanged).
     const {
-        questionKey: _questionKey,
+        questionKey,
         maxDurationSeconds = 180,
         onRecordingComplete,
         onRecordingDeleted,
@@ -144,6 +143,7 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
         disabled = false,
         sessionToken,
         onError,
+        onRecordingChange,
     } = props;
 
     const { t } = useTranslation();
@@ -177,6 +177,8 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
     const playbackRetryRef = useRef(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const refreshFailCountRef = useRef(0);
+    const startingRef = useRef(false);
+    const unmountedRef = useRef(false);
 
     // Keep refs in sync so callbacks in stale closures read current values
     stateRef.current = state;
@@ -303,9 +305,18 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
         };
     }, [existingRecording, urlExpiresAt, refreshPresignedUrl]);
 
+    const isRecording = state === 'recording';
+    useEffect(() => {
+        if (!isRecording) return;
+        onRecordingChange?.(questionKey, true);
+        return () => onRecordingChange?.(questionKey, false);
+    }, [isRecording, questionKey, onRecordingChange]);
+
     // Cleanup on unmount (fixed dependencies)
     useEffect(() => {
+        unmountedRef.current = false;
         return () => {
+            unmountedRef.current = true;
             clearIntervalRef(timerRef);
             clearIntervalRef(permissionCheckIntervalRef);
             cancelAnimationFrameRef(animationFrameRef);
@@ -366,7 +377,7 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state, disabled]);
 
-    const startRecording = async () => {
+    const openMicrophoneAndRecord = async () => {
         if (globalThis.isSecureContext === false) {
             toast.error(
                 t(
@@ -391,6 +402,7 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
             // Request microphone permission
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             streamRef.current = stream;
+            if (unmountedRef.current) return stopStreamRef(streamRef);
 
             // Determine MIME type (prefer WebM, fallback to MP4)
             const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -577,6 +589,14 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
             );
             onError?.('mic_denied');
         }
+    };
+
+    const startRecording = async () => {
+        // The browser may be asking for permission: a second tap would open a second microphone.
+        if (startingRef.current) return;
+        startingRef.current = true;
+        await openMicrophoneAndRecord();
+        startingRef.current = false;
     };
 
     const stopRecording = () => {
@@ -850,12 +870,6 @@ export function useAudioRecorder(props: AudioRecorderProps): UseAudioRecorderRes
             audioPlayerRef.current.playbackRate = s;
         }
     };
-
-    // `_questionKey` is destructured to preserve the exact identifier the
-    // moved component body declared (it was already unused there, hence the
-    // underscore prefix); referenced via `void` to keep the verbatim move
-    // intact under tsc's noUnusedLocals.
-    void _questionKey;
 
     return {
         status: { state, uploadStatus },

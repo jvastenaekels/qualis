@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import AsyncClient
 
+from app.limiter import limiter
 from app.models import Study
 from app.utils.security import get_password_hash
 
@@ -138,6 +139,24 @@ class TestStudyConfigPasswordGate:
         assert data["slug"] == active_study.slug
         # Gate not entered → resolved-config branch emits False.
         assert data["requires_password"] is False
+
+
+@pytest.mark.asyncio
+async def test_password_guesses_stay_limited(client, monkeypatch) -> None:
+    """Opening a study is sized for a classroom; trying passwords on it is not."""
+    limiter.reset()
+    monkeypatch.setattr(limiter, "enabled", True)
+    url = "/api/study/no-such-study"
+    try:
+        guesses = [
+            (await client.get(url, params={"password": str(n)})).status_code
+            for n in range(125)
+        ]
+        opened = (await client.get(url)).status_code
+    finally:
+        limiter.reset()
+    assert guesses == [404] * 120 + [429] * 5
+    assert opened == 404
 
 
 @pytest.mark.asyncio

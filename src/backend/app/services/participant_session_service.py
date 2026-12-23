@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Participant, ParticipantStatus, Study, StudyState
 from app.schemas import ResumeResponse
 from app.services.study_data_service import StudyDataService
+from app.services.study_service import StudyService
 from app.utils.audit import log_admin_action
 from app.utils.study_flow import InvalidStepTransition, validate_step_transition
 
@@ -104,6 +105,14 @@ async def session_in_study(
     return participant, study
 
 
+async def takes_part(db: AsyncSession, study_id: int, session_token: UUID) -> bool:
+    """Whether ``session_token`` already has a participant in this study."""
+    stmt = select(Participant.id).where(
+        Participant.session_token == session_token, Participant.study_id == study_id
+    )
+    return await db.scalar(stmt) is not None
+
+
 async def session_for_resume(
     db: AsyncSession, slug: str, code: str
 ) -> tuple[Participant, Study]:
@@ -160,7 +169,7 @@ async def save_draft(
     participant, study = await session_in_study(db, slug, session_token, lock="both")
     if participant.status != ParticipantStatus.started:
         raise SessionRejected(410, "Session is no longer active")
-    if study.state != StudyState.active:
+    if StudyService._compute_effective_state(study) != StudyState.active.value:
         raise SessionRejected(403, "Study is not currently accepting responses")
     normalized_draft = strip_rough_slice(
         draft, rough_sort_enabled=study.rough_sort_enabled
@@ -176,6 +185,8 @@ async def save_draft(
         raise SessionRejected(409, "Draft revision conflicts with the saved draft")
     participant.draft_responses = normalized_draft
     participant.draft_revision = draft_revision
+    # Saving is activity: the 60 days before a session expires start again.
+    participant.last_step_reached_at = datetime.now(timezone.utc)
     await db.commit()
 
 

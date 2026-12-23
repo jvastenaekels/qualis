@@ -69,7 +69,8 @@ async def record_consent(
 
 
 @router.patch("/progress", response_model=AckResponse)
-@limiter.limit("120/minute")
+# Per address, and a classroom shares one. The session token cannot be guessed.
+@limiter.limit("1200/minute")
 async def update_progress(
     data: ProgressUpdate,
     request: Request,
@@ -85,7 +86,7 @@ async def update_progress(
 
 
 @router.put("/save-draft", response_model=AckResponse)
-@limiter.limit("120/minute")
+@limiter.limit("1200/minute")  # as above
 async def save_draft(
     data: DraftSaveInput,
     request: Request,

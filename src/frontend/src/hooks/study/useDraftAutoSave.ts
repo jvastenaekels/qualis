@@ -11,7 +11,8 @@
  * persists the latest snapshot to `/api/study/{slug}/save-draft`.
  * Flushes the queued save on `beforeunload` / `pagehide` (via `keepalive` fetch) and
  * on unmount (via the regular `customInstance`). A failed save is resent
- * when the browser fires `online`.
+ * when the browser fires `online`. Without a change to save nothing is sent:
+ * old answers would replace what another device saved meanwhile.
  *
  * The hook returns `draftSaveStatus` so the layout chrome can render a
  * subtle 'saving' / 'saved' / 'error' indicator next to the resume code.
@@ -32,13 +33,45 @@ import { isPilotSession } from '../../utils/pilotMode';
 
 export type DraftSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
+/** Written at once: a reload must not forget that a save is owed. */
+const setOwed = (slug: string, draftOwed: boolean) => {
+    if (useSessionStore.getState().draftOwed === draftOwed) return;
+    withStudyStorageScope(slug, () => useSessionStore.setState({ draftOwed }));
+};
+
+/** The answers as they are now, under a new revision and the name of this browser. */
+const nextDraft = (slug: string, sessionToken: string) => {
+    const answers = useResponseStore.getState();
+    const { presort, rough, qsort, postsort } = answers;
+    const draft_revision = withStudyStorageScope(slug, () =>
+        useSessionStore.getState().nextDraftRevision()
+    );
+    const device = useSessionStore.getState().draftDevice;
+    /** No later draft has left since, and the session is the same. */
+    const isLatest = () => {
+        const session = useSessionStore.getState();
+        return session.token === sessionToken && session.draftRevision === draft_revision;
+    };
+    return {
+        data: {
+            session_token: sessionToken,
+            draft_revision,
+            draft_responses: { presort, rough, qsort, postsort, device },
+        },
+        isLatest,
+        /** The server has it. An answer given meanwhile is still owed. */
+        confirm: () => {
+            if (isLatest() && useResponseStore.getState() === answers) setOwed(slug, false);
+        },
+    };
+};
+
 export function useDraftAutoSave(slug: string | undefined): {
     draftSaveStatus: DraftSaveStatus;
 } {
     const draftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [draftSaveStatus, setDraftSaveStatus] = useState<DraftSaveStatus>('idle');
     const saveStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const pendingRef = useRef(false);
 
     /** Returns the session token when draft-saving is allowed, or null to skip. */
     const getDraftSaveToken = useCallback(() => {
@@ -56,42 +89,31 @@ export function useDraftAutoSave(slug: string | undefined): {
     }, [slug]);
 
     useEffect(() => {
+        const cancelTimer = () => {
+            if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+            draftSaveTimerRef.current = null;
+        };
+
         const sendDraft = () => {
             const freshToken = getDraftSaveToken();
             if (!freshToken || !slug) return;
-            const { presort, rough, qsort, postsort } = useResponseStore.getState();
             setDraftSaveStatus('saving');
-            const revision = withStudyStorageScope(slug, () =>
-                useSessionStore.getState().nextDraftRevision()
-            );
+            const draft = nextDraft(slug, freshToken);
             customInstance({
                 url: `/api/study/${slug}/save-draft`,
                 method: 'PUT',
-                data: {
-                    session_token: freshToken,
-                    draft_revision: revision,
-                    draft_responses: { presort, rough, qsort, postsort },
-                },
+                data: draft.data,
             })
                 .then(() => {
-                    if (
-                        useSessionStore.getState().token !== freshToken ||
-                        useSessionStore.getState().draftRevision !== revision
-                    )
-                        return;
-                    pendingRef.current = false;
+                    if (!draft.isLatest()) return;
+                    draft.confirm();
                     setDraftSaveStatus('saved');
                     if (saveStatusTimerRef.current) clearTimeout(saveStatusTimerRef.current);
                     saveStatusTimerRef.current = setTimeout(() => setDraftSaveStatus('idle'), 3000);
                 })
                 .catch(() => {
-                    if (
-                        useSessionStore.getState().token !== freshToken ||
-                        useSessionStore.getState().draftRevision !== revision
-                    )
-                        return;
-                    // The indicator returns to idle after 5s; the flag remembers the owed save.
-                    pendingRef.current = true;
+                    if (!draft.isLatest()) return;
+                    // The indicator returns to idle after 5s; draftOwed remembers the save.
                     setDraftSaveStatus('error');
                     if (saveStatusTimerRef.current) clearTimeout(saveStatusTimerRef.current);
                     saveStatusTimerRef.current = setTimeout(() => setDraftSaveStatus('idle'), 5000);
@@ -100,42 +122,39 @@ export function useDraftAutoSave(slug: string | undefined): {
 
         const unsub = useResponseStore.subscribe(() => {
             const token = getDraftSaveToken();
-            if (!token) return;
+            if (!token || !slug) return;
 
-            if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
-            draftSaveTimerRef.current = setTimeout(sendDraft, 5000);
+            setOwed(slug, true);
+            cancelTimer();
+            draftSaveTimerRef.current = setTimeout(() => {
+                draftSaveTimerRef.current = null;
+                sendDraft();
+            }, 5000);
         });
 
-        const buildDraftPayload = () => {
+        /** The draft to send on the way out, if one is owed. */
+        const owedDraft = () => {
+            cancelTimer();
             const token = getDraftSaveToken();
-            if (!token || !slug) return null;
-            const { presort, rough, qsort, postsort } = useResponseStore.getState();
-            return {
-                url: `${BASE_URL}/api/study/${slug}/save-draft`,
-                body: JSON.stringify({
-                    session_token: token,
-                    draft_revision: withStudyStorageScope(slug, () =>
-                        useSessionStore.getState().nextDraftRevision()
-                    ),
-                    draft_responses: { presort, rough, qsort, postsort },
-                }),
-            };
+            if (!token || !slug || !useSessionStore.getState().draftOwed) return null;
+            return nextDraft(slug, token);
         };
 
         const handleBeforeUnload = () => {
-            if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
-            const payload = buildDraftPayload();
-            if (!payload) return;
-            fetch(payload.url, {
+            const draft = owedDraft();
+            if (!draft) return;
+            fetch(`${BASE_URL}/api/study/${slug}/save-draft`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: payload.body,
+                body: JSON.stringify(draft.data),
                 keepalive: true,
-            }).catch(() => {});
+            })
+                .then((response) => response.ok && draft.confirm())
+                .catch(() => {});
         };
         const handleOnline = () => {
-            if (!pendingRef.current) return;
-            if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+            if (!useSessionStore.getState().draftOwed) return;
+            cancelTimer();
             sendDraft();
         };
         window.addEventListener('beforeunload', handleBeforeUnload);
@@ -150,17 +169,15 @@ export function useDraftAutoSave(slug: string | undefined): {
             window.removeEventListener('online', handleOnline);
             if (saveStatusTimerRef.current) clearTimeout(saveStatusTimerRef.current);
             // Flush (not discard) any pending draft save on unmount.
-            if (draftSaveTimerRef.current) {
-                clearTimeout(draftSaveTimerRef.current);
-                const payload = buildDraftPayload();
-                if (payload) {
-                    customInstance({
-                        url: `/api/study/${slug}/save-draft`,
-                        method: 'PUT',
-                        data: JSON.parse(payload.body),
-                    }).catch(() => {});
-                }
-            }
+            const draft = owedDraft();
+            if (!draft) return;
+            customInstance({
+                url: `/api/study/${slug}/save-draft`,
+                method: 'PUT',
+                data: draft.data,
+            })
+                .then(draft.confirm)
+                .catch(() => {});
         };
     }, [slug, getDraftSaveToken]);
 

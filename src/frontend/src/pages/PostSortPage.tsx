@@ -147,8 +147,9 @@ const PostSortPage: React.FC<PostSortPageProps> = ({ highlightKey: _highlightKey
             navigate(`/study/${slug}/fine-sort${location.search}`, { replace: true });
         } else if (!startedSentRef.current) {
             // Send a single silent 'started' status update on first mount
-            startedSentRef.current = true;
             const timer = setTimeout(() => {
+                // Only once it leaves: this effect may be cleaned up and run again before.
+                startedSentRef.current = true;
                 submit('started', { silent: true });
             }, 1000);
             return () => clearTimeout(timer);

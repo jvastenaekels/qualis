@@ -167,6 +167,36 @@ describe('PreSortPage', () => {
         });
     });
 
+    it('a condition written with the label of an option applies to its answer', async () => {
+        const options = [
+            { value: 'opt_1', label: { en: 'Yes' } },
+            { value: 'opt_2', label: { en: 'No' } },
+        ];
+        useConfigStore.getState().setConfig({
+            ...mockConfig,
+            presort_config: {
+                car: { type: 'select', label: 'Car', required: true, options },
+                brand: {
+                    type: 'text',
+                    label: 'Brand',
+                    required: true,
+                    visibility_condition: { depends_on: 'car', operator: 'equals', value: 'Yes' },
+                },
+            },
+        } as unknown as import('../schemas/study').StudyConfig);
+        renderWithProviders(<PreSortPage />);
+        const next = screen.getByRole('button');
+
+        fireEvent.change(screen.getByLabelText(/Car/), { target: { value: 'opt_1' } });
+        // Required and on screen: the participant can see what is missing.
+        expect(await screen.findByLabelText(/Brand/)).toBeInTheDocument();
+        expect(next).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText(/Car/), { target: { value: 'opt_2' } });
+        await waitFor(() => expect(next).toBeEnabled());
+        expect(screen.queryByLabelText(/Brand/)).not.toBeInTheDocument();
+    });
+
     it('persists data when re-navigating', async () => {
         const { unmount } = renderWithProviders(<PreSortPage />);
 

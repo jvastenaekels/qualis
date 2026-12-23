@@ -409,3 +409,97 @@ describe('useAudioRecorder — setPlaybackSpeed wrapper', () => {
         expect(capturedAudio(0).playbackRate).toBe(2.0);
     });
 });
+
+describe('useAudioRecorder — telling the page that a recording is running', () => {
+    beforeEach(setupWebApiMocks);
+
+    const start = async (result: { current: ReturnType<typeof useAudioRecorder> }) =>
+        act(async () => {
+            result.current.recording.start();
+            await Promise.resolve();
+        });
+
+    it('reports the start and the stop', async () => {
+        const onRecordingChange = vi.fn();
+        const { result } = renderHook(() => useAudioRecorder(makeProps({ onRecordingChange })));
+        expect(onRecordingChange).not.toHaveBeenCalled();
+
+        await start(result);
+        expect(onRecordingChange.mock.calls).toEqual([['q1', true]]);
+
+        await act(async () => {
+            capturedMediaRecorder?.ondataavailable?.({ data: new Blob(['a']) });
+            capturedMediaRecorder?.onstop?.(new Event('stop'));
+        });
+        expect(onRecordingChange).toHaveBeenLastCalledWith('q1', false);
+    });
+
+    it('reports the end when the recorder fails or goes away', async () => {
+        const onRecordingChange = vi.fn();
+        const { result, unmount } = renderHook(() =>
+            useAudioRecorder(makeProps({ onRecordingChange }))
+        );
+
+        await start(result);
+        await act(async () => {
+            capturedMediaRecorder?.onerror?.(new Event('error'));
+            // The browser always follows an error with a stop.
+            capturedMediaRecorder?.onstop?.(new Event('stop'));
+        });
+        expect(onRecordingChange).toHaveBeenLastCalledWith('q1', false);
+
+        await start(result);
+        expect(onRecordingChange).toHaveBeenLastCalledWith('q1', true);
+        unmount();
+        expect(onRecordingChange).toHaveBeenLastCalledWith('q1', false);
+    });
+
+    it('reports nothing when the microphone is refused', async () => {
+        const onRecordingChange = vi.fn();
+        vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValue(new Error('denied'));
+        const { result } = renderHook(() => useAudioRecorder(makeProps({ onRecordingChange })));
+
+        await start(result);
+
+        expect(onRecordingChange).not.toHaveBeenCalled();
+        expect(result.current.status.state).toBe('idle');
+    });
+});
+
+describe('useAudioRecorder — while the microphone is opening', () => {
+    beforeEach(setupWebApiMocks);
+
+    it('ignores a second tap, and accepts one after a refusal', async () => {
+        const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+        getUserMedia.mockRejectedValueOnce(new Error('denied'));
+        const { result } = renderHook(() => useAudioRecorder(makeProps()));
+
+        await act(async () => {
+            await Promise.all([result.current.recording.start(), result.current.recording.start()]);
+        });
+        expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+        await act(async () => result.current.recording.start());
+        expect(getUserMedia).toHaveBeenCalledTimes(2);
+        expect(result.current.status.state).toBe('recording');
+    });
+
+    it('releases the microphone when the page was left in the meantime', async () => {
+        const stop = vi.fn();
+        let open: (stream: MediaStream) => void = () => {};
+        vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValue(
+            new Promise((resolve) => {
+                open = resolve;
+            })
+        );
+        const { result, unmount } = renderHook(() => useAudioRecorder(makeProps()));
+        const starting = result.current.recording.start();
+
+        unmount();
+        open({ getTracks: () => [{ stop }] } as unknown as MediaStream);
+        await starting;
+
+        expect(stop).toHaveBeenCalled();
+        expect(capturedMediaRecorder).toBeNull();
+    });
+});

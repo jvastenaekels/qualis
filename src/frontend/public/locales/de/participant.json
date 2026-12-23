@@ -203,7 +203,7 @@
     "consent": {
         "title": "Informierte Einwilligung und Datenverarbeitungsvereinbarung",
         "subtitle": "Bitte lesen Sie die folgenden Informationen sorgfältig durch.",
-        "record_error": "Die Einwilligungserklärung konnte nicht gespeichert werden. Sie können fortfahren.",
+        "record_error": "Ihre Einwilligung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
         "default_text": "1. Art der Studie und Verständnis des Teilnehmers. Sie verstehen, dass diese Übung die Q-Methodologie einsetzt, eine Forschungstechnik, die entwickelt wurde, um subjektive Standpunkte zu modellieren. Die Aufgabe erfordert, dass Sie Aussagen nach ihrer Bedeutung für Ihre persönliche Perspektive sortieren; daher gibt es keine objektiv \"richtigen\" oder \"falschen\" Antworten.\n\n2. Datenverarbeitung und Pseudonymisierung (DSGVO-Konformität).\n\nDe-Identifizierung und Aufbewahrung: Dieses technische Verfahren stellt sicher, dass Ihr digitaler Fußabdruck nicht verwendet werden kann, um Sie nach dem Ende der Sitzung wieder zu identifizieren.\n\nAusnahme für Nachverfolgung: Wenn Sie am Ende der Studie freiwillig Ihre Kontaktdaten für eine Folgekontaktaufnahme angeben, wird die Verbindung zwischen Ihrer Identität (E-Mail) und Ihrer Antwort ausschließlich für die Dauer dieser spezifischen Nachverfolgungsphase aufrechterhalten.\n\nBerichterstattung: Die Endergebnisse werden in anonymisierter Form präsentiert. Die Daten werden aggregiert, um gemeinsame soziale Perspektiven (Faktoren) aufzuzeigen. Qualitative Kommentare können zur Kontextualisierung dieser Faktoren zitiert werden, werden aber auf identifizierende Details geprüft.\n\n3. Freiwillige Teilnahme und Rücktrittsrecht. Sie haben das Recht, den Sortierprozess zu unterbrechen und Ihren Browser jederzeit vor der Einreichung ohne Konsequenzen zu schließen.\n\nVor der Einreichung: Wenn Sie sich zurückziehen, bevor Sie Ihre Sortierung abgeschlossen haben, werden keine Teildaten aufbewahrt.\n\nNach der Einreichung: Aufgrund der statistischen Natur der Q-Methodologie (Faktoranalyse) ist ein individueller Rücktritt möglicherweise nicht mehr durchführbar, sobald Ihre Daten eingereicht und in den Datensatz integriert wurden.\n\n4. Datenspeicherung und Rechte"
     },
     "presort": {
@@ -385,6 +385,7 @@
             "file_too_large": "Die Aufnahmedatei ist zu groß. Versuchen Sie eine kürzere Aufnahme.",
             "server_error": "Serverfehler. Bitte versuchen Sie es in einem Moment erneut.",
             "upload_in_progress": "Bitte warten Sie, bis der Audio-Upload abgeschlossen ist.",
+            "recording_in_progress": "Beenden Sie die Aufnahme, bevor Sie fortfahren.",
             "security": "Aufnahme durch Browser-Sicherheitseinstellungen blockiert",
             "invalid_state": "Die Aufnahme ist auf einen internen Fehler gestoßen"
         },
@@ -421,6 +422,7 @@
         "not_found": "Dieser Link ist nicht mehr gültig. Wenn Sie die Studie noch nicht abgeschlossen haben, wenden Sie sich bitte an den Forscher für einen neuen Link.",
         "already_completed": "Sie haben Ihre Antworten bereits eingereicht. Vielen Dank für Ihre Teilnahme!",
         "study_closed": "Diese Studie nimmt keine Antworten mehr entgegen. Bitte kontaktieren Sie den Forscher, wenn Sie Fragen haben.",
+        "expired": "Diese Sitzung ist nach längerer Inaktivität abgelaufen. Bitte wenden Sie sich an das Forschungsteam, wenn Sie noch teilnehmen möchten.",
         "rate_limited": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
         "error": "Beim Wiederherstellen Ihrer Sitzung ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
         "share": "An mich selbst senden",

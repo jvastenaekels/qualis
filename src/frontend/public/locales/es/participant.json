@@ -191,7 +191,7 @@
     "consent": {
         "title": "Consentimiento informado y acuerdo de tratamiento de datos",
         "subtitle": "Por favor, lea detenidamente la siguiente información.",
-        "record_error": "No se pudo guardar el registro de consentimiento. Puede continuar.",
+        "record_error": "No se pudo guardar su consentimiento. Por favor, inténtelo de nuevo.",
         "default_text": "1. Naturaleza del estudio y comprensión del participante. Usted entiende que este ejercicio emplea la metodología Q, una técnica de investigación diseñada para modelar puntos de vista subjetivos. La tarea requiere clasificar enunciados según su importancia en relación con su perspectiva personal; en consecuencia, no existen respuestas \"correctas\" ni \"incorrectas\" objetivas.\n\n2. Tratamiento de datos y seudonimización (cumplimiento del RGPD).\n\nAnonimización y conservación: este proceso técnico garantiza que su huella digital no pueda utilizarse para reidentificarle una vez finalice la sesión.\n\nExcepción para seguimiento: si facilita voluntariamente sus datos de contacto al final del estudio para un contacto de seguimiento, el vínculo entre su identidad (correo electrónico) y su respuesta se mantendrá estrictamente durante la duración de esa fase de seguimiento específica.\n\nInformes: los resultados finales se presentarán en formato anonimizado. Los datos se agregarán para revelar perspectivas sociales compartidas (factores). Los comentarios cualitativos podrán citarse para contextualizar estos factores, pero serán revisados para eliminar detalles identificativos.\n\n3. Participación voluntaria y derecho de retirada. Usted mantiene el derecho a interrumpir el proceso de clasificación y cerrar su navegador en cualquier momento antes del envío, sin penalización.\n\nAntes del envío: si se retira antes de finalizar su clasificación, no se conservará ningún dato parcial.\n\nTras el envío: debido a la naturaleza estadística de la metodología Q (análisis factorial), una vez que sus datos hayan sido enviados e integrados en el conjunto de datos, la retirada individual podría no ser factible.\n\n4. Conservación de datos y derechos"
     },
     "presort": {
@@ -373,6 +373,7 @@
             "file_too_large": "El archivo de grabación es demasiado grande. Pruebe con una grabación más corta.",
             "server_error": "Error del servidor. Por favor, inténtelo de nuevo en un momento.",
             "upload_in_progress": "Por favor, espere a que finalice la subida del audio.",
+            "recording_in_progress": "Detenga la grabación antes de continuar.",
             "security": "Grabación bloqueada por la configuración de seguridad del navegador",
             "invalid_state": "La grabación encontró un error interno"
         },
@@ -409,6 +410,7 @@
         "not_found": "Este enlace ya no es válido. Si no ha completado el estudio, por favor contacte con el investigador para obtener un nuevo enlace.",
         "already_completed": "Ya ha enviado sus respuestas. ¡Gracias por su participación!",
         "study_closed": "Este estudio ya no acepta respuestas. Por favor, contacte con el investigador si tiene preguntas.",
+        "expired": "Esta sesión ha caducado tras un largo periodo sin actividad. Póngase en contacto con el equipo de investigación si aún desea participar.",
         "rate_limited": "Demasiados intentos. Por favor, espere un momento e inténtelo de nuevo.",
         "error": "Algo salió mal al restaurar su sesión. Por favor, inténtelo de nuevo.",
         "share": "Enviar a mí mismo",
