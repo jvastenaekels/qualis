@@ -152,7 +152,8 @@ function normalizeLocalizedField(
     if (field && typeof field === 'object') {
         const localized = field as Record<string, string>;
         const sourceVal = localized[defaultLang] || (Object.values(localized)[0] ?? '') || '';
-        const result: Record<string, string> = {};
+        // A language that was removed keeps its text here: putting it back finds it again.
+        const result: Record<string, string> = { ...localized };
         for (const lang of availableLanguages) {
             result[lang] = localized[lang] || sourceVal;
         }

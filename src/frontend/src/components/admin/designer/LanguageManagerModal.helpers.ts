@@ -49,8 +49,8 @@ function ensureStatementsArray(
 
 /**
  * Restore a previously-saved language: copy the saved study translation
- * (clearing any `_is_copy` flag), then for each statement copy the matching
- * saved statement translation; if the statement is new (no original), seed
+ * (clearing any `_is_copy` flag), then for each statement without a text in
+ * that language copy the saved one; if the statement is new (no original), seed
  * an empty translation entry.
  */
 export function applyLanguageRestore(
@@ -67,6 +67,8 @@ export function applyLanguageRestore(
     ensureStatementsArray(draft);
     for (const stmt of draft.statements) {
         if (!Array.isArray(stmt.translations)) stmt.translations = [];
+        // Removing a language leaves the statements alone: their text is still here.
+        if (stmt.translations.some((st) => st.language_code === langCode)) continue;
         const originalStmt = original?.statements?.find((os) => os.code === stmt.code);
         const originalStmtTrans = originalStmt?.translations?.find(
             (st) => st.language_code === langCode
