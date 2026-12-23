@@ -13,6 +13,9 @@ import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { isPilotSession } from '../utils/pilotMode';
 
+/** `QSortEntryInput.card_comment` on the server: one longer comment refuses the whole submission. */
+export const CARD_COMMENT_MAX_LENGTH = 2000;
+
 const MAX_RETRIES = 3;
 const INITIAL_DELAY_MS = 1000;
 
@@ -52,7 +55,10 @@ function buildPayload(args: {
         return {
             statement_id: item.statementId,
             grid_score: score,
-            card_comment: postsort.card_comments[item.statementId] || undefined,
+            card_comment:
+                postsort.card_comments[item.statementId]
+                    ?.trim()
+                    .slice(0, CARD_COMMENT_MAX_LENGTH) || undefined,
         };
     });
 

@@ -1,5 +1,6 @@
 from app.schemas import (
     ProjectCreate,
+    QSortEntryInput,
     StudyTranslationBase,
     StatementBase,
     RecruitmentLinkBase,
@@ -92,3 +93,17 @@ def test_recruitment_link_create_excludes_server_fields():
     link = RecruitmentLinkCreate(name="Test", type="public")
     assert not hasattr(link, "expires_at") or "expires_at" not in link.model_fields
     assert not hasattr(link, "is_active") or "is_active" not in link.model_fields
+
+
+@pytest.mark.parametrize("comment", ["", "   ", "\n\t"])
+def test_blank_card_comment_becomes_none(comment):
+    """One blank comment must not refuse the whole submission."""
+    entry = QSortEntryInput(statement_id=1, grid_score=0, card_comment=comment)
+    assert entry.card_comment is None
+
+
+def test_card_comment_is_trimmed_and_still_capped():
+    entry = QSortEntryInput(statement_id=1, grid_score=0, card_comment=" ok ")
+    assert entry.card_comment == "ok"
+    with pytest.raises(ValidationError):
+        QSortEntryInput(statement_id=1, grid_score=0, card_comment="a" * 2001)

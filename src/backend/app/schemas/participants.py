@@ -33,8 +33,9 @@ class QSortEntryInput(BaseModel):
 
     @field_validator("card_comment")
     @classmethod
-    def validate_comment(cls, v: str | None) -> str | None:
-        return validate_non_empty_string(v)
+    def blank_comment_is_none(cls, v: str | None) -> str | None:
+        """A blank comment is no comment: refusing it would lose the whole sort."""
+        return (v or "").strip() or None
 
 
 class ConsentInput(BaseModel):
