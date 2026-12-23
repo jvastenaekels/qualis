@@ -145,4 +145,17 @@ const studyScopedStateStorage: StateStorage = {
     removeItem: (name) => safeBrowserLocalStorage.removeItem(scopedKey(name, currentStudySlug())),
 };
 
+/** The session this browser holds for a study, read without loading it into the store. */
+export function storedSessionToken(slug: string): string | undefined {
+    const raw = withStudyStorageScope(slug, () =>
+        studyScopedStateStorage.getItem('qualis-session')
+    );
+    if (typeof raw !== 'string') return undefined;
+    try {
+        return JSON.parse(raw)?.state?.token ?? undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 export const studyScopedLocalStorage = createJSONStorage(() => studyScopedStateStorage);

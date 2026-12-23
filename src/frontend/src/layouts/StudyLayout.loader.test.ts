@@ -21,6 +21,7 @@ describe('studyLayoutLoader', () => {
         vi.clearAllMocks();
         queryClient.clear();
         sessionStorage.clear();
+        localStorage.clear();
         window.history.replaceState({}, '', '/');
         vi.mocked(getStudyApiStudySlugGet).mockResolvedValue({
             data: { slug: 's', available_languages: ['en'], language: 'en' },
@@ -32,6 +33,28 @@ describe('studyLayoutLoader', () => {
         const { study } = await runLoader('http://localhost/study/s/welcome?token=abc');
         expect(getStudyApiStudySlugGet).toHaveBeenCalledTimes(1);
         expect(study).toMatchObject({ slug: 's' });
+    });
+
+    it('a link opened again says who is already taking part', async () => {
+        const stored = (token: string) => JSON.stringify({ state: { token, studySlug: 's' } });
+        localStorage.setItem('qualis-session:s', stored('mine'));
+        localStorage.setItem('qualis-session:other', stored('elsewhere'));
+
+        await runLoader('http://localhost/study/s?token=expired');
+
+        expect(getStudyApiStudySlugGet).toHaveBeenCalledWith(
+            's',
+            expect.objectContaining({ link_token: 'expired', session_token: 'mine' })
+        );
+    });
+
+    it.each([null, '{broken'])('a link still opens with a stored session of %s', async (raw) => {
+        if (raw) localStorage.setItem('qualis-session:s', raw);
+
+        await runLoader('http://localhost/study/s?token=abc');
+
+        const [, params] = vi.mocked(getStudyApiStudySlugGet).mock.calls[0] ?? [];
+        expect(params?.session_token).toBeUndefined();
     });
 
     it('a test link fetches nothing, whatever window.location says yet', async () => {

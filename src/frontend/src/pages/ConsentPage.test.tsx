@@ -15,6 +15,7 @@ import ConsentPage from './ConsentPage';
 const { recordConsent } = vi.hoisted(() => ({ recordConsent: vi.fn() }));
 
 vi.mock('../api/generated', () => ({
+    getGetStudyApiStudySlugGetQueryKey: (slug: string) => [slug],
     useRecordConsentApiStudySlugConsentPost: () => ({
         mutateAsync: recordConsent,
     }),

@@ -19,7 +19,7 @@ async def test_record_consent_study_not_found(db):
 
 
 @pytest.mark.asyncio
-async def test_record_consent_new_participant(db, seed_study):
+async def test_record_consent_new_participant(db, active_study):
     """Should create new participant on consent."""
     session_token = uuid.uuid4()
     language = "fr"
@@ -27,7 +27,7 @@ async def test_record_consent_new_participant(db, seed_study):
     ip = "1.2.3.4"
 
     result = await SubmissionService.record_consent(
-        db, seed_study.slug, session_token, language, consent_hash, ip
+        db, active_study.slug, session_token, language, consent_hash, ip
     )
 
     assert result["status"] == "recorded"
@@ -39,7 +39,7 @@ async def test_record_consent_new_participant(db, seed_study):
     res = await db.execute(stmt)
     p = res.scalar_one()
 
-    assert p.study_id == seed_study.id
+    assert p.study_id == active_study.id
     assert p.language_used == language
     assert p.consent_hash == consent_hash
     assert p.consented_at is not None
@@ -49,7 +49,7 @@ async def test_record_consent_new_participant(db, seed_study):
 
 
 @pytest.mark.asyncio
-async def test_record_consent_existing_participant(db, seed_study):
+async def test_record_consent_existing_participant(db, active_study):
     """Re-consent updates language/ip/ua, but consent_hash and consented_at are
     first-consent-wins (audit C1): they must not change on a re-POST, so the
     duration-metric anchor and legal consent record stay stable and coherent."""
@@ -57,7 +57,7 @@ async def test_record_consent_existing_participant(db, seed_study):
 
     # 1. First consent
     await SubmissionService.record_consent(
-        db, seed_study.slug, session_token, "en", "hash-1"
+        db, active_study.slug, session_token, "en", "hash-1"
     )
 
     # 2. Second consent (update)
@@ -66,7 +66,7 @@ async def test_record_consent_existing_participant(db, seed_study):
     ip = "5.6.7.8"
 
     await SubmissionService.record_consent(
-        db, seed_study.slug, session_token, language, consent_hash, ip
+        db, active_study.slug, session_token, language, consent_hash, ip
     )
 
     # Verify update

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from app.exceptions import ValidationError
-from app.models import AudioRecording, Participant, ParticipantStatus, Study
+from app.models import AudioRecording, Participant, ParticipantStatus, Study, StudyState
 from app.schemas import SubmissionInput
 from app.services import audio_service, storage_service
 from app.services.storage_service import StorageService
@@ -39,6 +39,7 @@ async def test_consent_rejects_other_study_without_changing_consent(
 ):
     other = Study(
         slug="public-consent-target",
+        state=StudyState.active,
         project_id=active_study.project_id,
         grid_config=[],
         presort_config={},

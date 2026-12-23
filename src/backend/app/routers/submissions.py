@@ -15,6 +15,7 @@ from app.schemas.responses import (
     ResolvedStudyConfigResponse,
     SubmissionResultResponse,
 )
+from app.services.participant_session_service import takes_part
 from app.services.study_service import StudyService
 from app.services.submission_service import SubmissionService
 from app.services.recruitment_service import RecruitmentService
@@ -75,7 +76,8 @@ async def submit_study(
 
 
 @router.get("/study/{slug}", response_model=ResolvedStudyConfigResponse)
-@limiter.limit("120/minute")
+# Per address, and a classroom shares one: sized for the load, not to guard a secret.
+@limiter.limit("600/minute")
 async def get_study(
     request: Request,
     slug: str = Path(..., pattern="^[a-z0-9-]+$", min_length=3, max_length=100),
@@ -98,12 +100,16 @@ async def get_study(
         raise HTTPException(status_code=404, detail="Study not found")
 
     # 3. Recruitment Link Validation
-    if link_token:
-        if not await RecruitmentService.validate_link_token(db, study.id, link_token):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Invalid, expired, or full recruitment link",
-            )
+    # A link lets people in; whoever already takes part no longer needs it.
+    if (
+        link_token
+        and not await RecruitmentService.validate_link_token(db, study.id, link_token)
+        and not (session_token and await takes_part(db, study.id, session_token))
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid, expired, or full recruitment link",
+        )
 
     # 4. Password Protection
     if study.access_password and (

@@ -58,6 +58,8 @@ class SubmissionService:
         study = await StudyService.get_study_by_slug(db, study_slug)
         if not study:
             raise NotFoundError("Study")
+        # Before the password and the link: a closed study takes nobody's place.
+        SubmissionService._validate_study_state(study)
         # Rollback during insert-race recovery expires ORM attributes.
         study_id = study.id
 

@@ -9,7 +9,13 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Participant, RecruitmentLink, RecruitmentLinkType, Study
+from app.models import (
+    Participant,
+    RecruitmentLink,
+    RecruitmentLinkType,
+    Study,
+    StudyState,
+)
 
 
 @pytest_asyncio.fixture
@@ -227,3 +233,45 @@ async def test_client_supplied_recruitment_token_is_dropped(client, db, active_s
     p = await _participant(db, token)
     assert p.recruitment_token is None
     assert p.presort_answers["age"] == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["draft", "paused", "closed", "ended"])
+async def test_consent_is_refused_when_the_study_is_not_open(
+    client, db, active_study, capped_link, state
+):
+    if state == "ended":
+        active_study.end_date = datetime.now(timezone.utc) - timedelta(minutes=1)
+    else:
+        active_study.state = StudyState(state)
+    await db.commit()
+    token = str(uuid.uuid4())
+
+    refused = await _consent(client, active_study.slug, token, "cap-one")
+
+    assert refused.status_code == 400
+    assert refused.json() == (await _start(client, active_study, token)).json()
+    await db.refresh(capped_link)
+    assert capped_link.usage_count == 0
+    assert await db.scalar(select(func.count()).select_from(Participant)) == 0
+
+
+@pytest.mark.asyncio
+async def test_started_participant_passes_an_expired_link(
+    client, db, active_study, capped_link
+):
+    token = str(uuid.uuid4())
+    await _consent(client, active_study.slug, token, "cap-one")
+    capped_link.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+    await db.commit()
+
+    async def open_study(session_token: str | None) -> int:
+        params = {"link_token": "cap-one"}
+        if session_token:
+            params["session_token"] = session_token
+        response = await client.get(f"/api/study/{active_study.slug}", params=params)
+        return response.status_code
+
+    assert await open_study(token) == 200
+    assert await open_study(str(uuid.uuid4())) == 403
+    assert await open_study(None) == 403
