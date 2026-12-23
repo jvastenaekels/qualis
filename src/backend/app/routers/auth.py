@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, invited_project, user_by_email
+from app.dependencies import (
+    get_current_user,
+    invited_project,
+    user_by_email,
+    user_by_token,
+)
 from app.models import User
 from app.utils.security import (
     EmailTokenPayload,
@@ -650,7 +655,7 @@ async def verify_email(
     """
     claims = _decode_email_token_or_400(payload.token, "email_verify")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         # Anti-enum: respond 200, do nothing
         return AckResponse(status="ok")
@@ -762,7 +767,7 @@ async def password_reset_confirm(
     """
     claims = _decode_email_token_or_400(payload.token, "password_reset")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         raise HTTPException(status_code=400, detail="invalid_token")
 
@@ -813,7 +818,7 @@ async def email_change_confirm(
     """
     claims = _decode_email_token_or_400(payload.token, "email_change_confirm")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         raise HTTPException(status_code=400, detail="invalid_token")
 
@@ -872,7 +877,7 @@ async def email_change_cancel(
     """
     claims = _decode_email_token_or_400(payload.token, "email_change_cancel")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         raise HTTPException(status_code=410, detail="email_change_already_confirmed")
 
@@ -959,7 +964,7 @@ async def twofa_disable_confirm(
         raise HTTPException(status_code=409, detail="token_already_consumed")
 
     # User lookup happens AFTER consume so the jti is burned regardless.
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         # Persist the consumed jti even for unknown users (anti-enum).
         await db.commit()

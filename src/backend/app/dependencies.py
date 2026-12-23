@@ -28,10 +28,10 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/token")
 
 
 async def user_by_email(db: AsyncSession, email: str) -> User | None:
-    """The user behind an e-mail address, or None.
+    """The user behind an e-mail address someone typed, or None.
 
-    The one lookup every auth path uses — login, register, the token
-    consume endpoints, the bearer-token dependency below. Case and
+    The one lookup for login, registration, invitations and mail requests;
+    a signed token goes through ``user_by_token`` instead. Case and
     surrounding spaces do not count: an invitation written ``Ana@X.org``
     must open to ``ana@x.org``. Older accounts may differ only by case: the
     exact address wins, then the oldest account.
@@ -46,6 +46,16 @@ async def user_by_email(db: AsyncSession, email: str) -> User | None:
         .order_by((User.email == typed).desc(), User.id)
         .limit(1)
     )
+    return result.scalar_one_or_none()
+
+
+async def user_by_token(db: AsyncSession, sub: str) -> User | None:
+    """The account a signed token names, or None.
+
+    ``sub`` is a copy of the stored address, so only that address counts:
+    once it is gone, the token must not open the account of a case twin.
+    """
+    result = await db.execute(select(User).where(User.email == sub))
     return result.scalar_one_or_none()
 
 
@@ -99,7 +109,7 @@ async def get_current_user(
     except InvalidTokenError:
         raise credentials_exception
 
-    user = await user_by_email(db, email)
+    user = await user_by_token(db, email)
 
     if user is None:
         raise credentials_exception

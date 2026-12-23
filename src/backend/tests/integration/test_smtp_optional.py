@@ -186,12 +186,25 @@ class TestAdminSetEmail:
         await db.commit()
 
         headers = {"Authorization": f"Bearer {superuser_token}"}
+        user_id = test_user.id
+        for new_email in ("taken@example.com", "Taken@example.com"):
+            r = await client.post(
+                f"/api/admin/users/{user_id}/set-email",
+                json={"new_email": new_email},
+                headers=headers,
+            )
+            assert r.status_code == 409, new_email
+
+    @pytest.mark.asyncio
+    async def test_the_case_of_ones_own_address_can_change(
+        self, client, superuser_token, test_user
+    ):
         r = await client.post(
             f"/api/admin/users/{test_user.id}/set-email",
-            json={"new_email": "taken@example.com"},
-            headers=headers,
+            json={"new_email": test_user.email.capitalize()},
+            headers={"Authorization": f"Bearer {superuser_token}"},
         )
-        assert r.status_code == 409
+        assert r.status_code == 200, r.text
 
     @pytest.mark.asyncio
     async def test_non_superuser_forbidden(self, client, test_user):

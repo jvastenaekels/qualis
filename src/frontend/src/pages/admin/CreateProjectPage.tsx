@@ -39,7 +39,7 @@ const schema = z.object({
 export default function CreateProjectPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { setCurrentProject, setProjects, projects } = useAuthStore();
+    const { setProjects, projects } = useAuthStore();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const queryClient = useQueryClient();
 
@@ -79,8 +79,9 @@ export default function CreateProjectPage() {
                 newProject.user_role = 'owner';
             }
 
+            // ProjectLayout makes it the current one on arrival, and drops the
+            // previous project's lists: doing it here would skip that.
             setProjects([...projects, newProject]);
-            setCurrentProject(newProject);
 
             // Invalidate React Query list to ensure Sidebar/Switcher are updated
             await queryClient.invalidateQueries({

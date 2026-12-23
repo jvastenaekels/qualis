@@ -48,6 +48,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.dependencies import user_by_email
 from app.models import Project, ProjectMember, ProjectRole, User
 from app.utils.email import send_password_reset
 from app.utils.security import create_email_token, get_password_hash_async
@@ -230,8 +231,11 @@ async def set_user_email(*, db: AsyncSession, target: User, new_email: str) -> N
     The SMTP-optional alternative to the user-driven dual-confirmation
     flow: a trusted superuser sets the address with no confirmation loop.
     Clears any in-flight ``pending_email``. Raises ``AdminUserError`` on a
-    uniqueness collision so the router can map it to 409.
+    uniqueness collision, whatever the case, so the router can map it to 409.
     """
+    holder = await user_by_email(db, new_email)
+    if holder is not None and holder.id != target.id:
+        raise AdminUserError("email_already_registered")
     target.email = new_email
     target.pending_email = None
     try:
