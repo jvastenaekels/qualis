@@ -421,6 +421,7 @@
         "not_found": "Esta ligação já não é válida. Se não concluiu o estudo, contacte o investigador para obter uma nova ligação.",
         "already_completed": "Já enviou as suas respostas. Obrigado pela sua participação!",
         "study_closed": "Este estudo já não aceita respostas. Contacte o investigador se tiver questões.",
+        "expired": "Esta sessão expirou após um longo período sem atividade. Contacte a equipa de investigação se ainda quiser participar.",
         "rate_limited": "Demasiadas tentativas. Por favor, aguarde um momento e tente novamente.",
         "error": "Ocorreu um problema ao restaurar a sua sessão. Por favor, tente novamente.",
         "share": "Enviar para mim próprio",

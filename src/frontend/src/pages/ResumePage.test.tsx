@@ -164,6 +164,16 @@ describe('ResumePage', () => {
         );
     });
 
+    it('says that the session expired and leaves the local answers alone', async () => {
+        mocks.customInstance.mockRejectedValue({ status: 410, message: 'Session has expired' });
+        renderResumePage();
+
+        expect(await screen.findByText(/This session has expired/)).toBeInTheDocument();
+        expect(mocks.resetResponses).not.toHaveBeenCalled();
+        expect(mocks.completeSession).not.toHaveBeenCalled();
+        expect(mocks.navigate).not.toHaveBeenCalled();
+    });
+
     it('shows study_closed error on 403', async () => {
         mocks.customInstance.mockRejectedValue({ status: 403 });
         renderResumePage();

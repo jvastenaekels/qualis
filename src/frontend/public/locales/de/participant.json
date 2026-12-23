@@ -421,6 +421,7 @@
         "not_found": "Dieser Link ist nicht mehr gültig. Wenn Sie die Studie noch nicht abgeschlossen haben, wenden Sie sich bitte an den Forscher für einen neuen Link.",
         "already_completed": "Sie haben Ihre Antworten bereits eingereicht. Vielen Dank für Ihre Teilnahme!",
         "study_closed": "Diese Studie nimmt keine Antworten mehr entgegen. Bitte kontaktieren Sie den Forscher, wenn Sie Fragen haben.",
+        "expired": "Diese Sitzung ist nach längerer Inaktivität abgelaufen. Bitte wenden Sie sich an das Forschungsteam, wenn Sie noch teilnehmen möchten.",
         "rate_limited": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
         "error": "Beim Wiederherstellen Ihrer Sitzung ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
         "share": "An mich selbst senden",

@@ -409,6 +409,7 @@
         "not_found": "Este enlace ya no es válido. Si no ha completado el estudio, por favor contacte con el investigador para obtener un nuevo enlace.",
         "already_completed": "Ya ha enviado sus respuestas. ¡Gracias por su participación!",
         "study_closed": "Este estudio ya no acepta respuestas. Por favor, contacte con el investigador si tiene preguntas.",
+        "expired": "Esta sesión ha caducado tras un largo periodo sin actividad. Póngase en contacto con el equipo de investigación si aún desea participar.",
         "rate_limited": "Demasiados intentos. Por favor, espere un momento e inténtelo de nuevo.",
         "error": "Algo salió mal al restaurar su sesión. Por favor, inténtelo de nuevo.",
         "share": "Enviar a mí mismo",

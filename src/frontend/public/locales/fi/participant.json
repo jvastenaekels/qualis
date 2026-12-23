@@ -421,6 +421,7 @@
         "not_found": "Tämä linkki ei ole enää voimassa. Jos et ole vielä suorittanut tutkimusta, ota yhteyttä tutkijaan saadaksesi uuden linkin.",
         "already_completed": "Olet jo lähettänyt vastauksesi. Kiitos osallistumisestasi!",
         "study_closed": "Tämä tutkimus ei enää vastaanota vastauksia. Ota yhteyttä tutkijaan, jos sinulla on kysyttävää.",
+        "expired": "Tämä istunto on vanhentunut, koska sitä ei ole käytetty pitkään aikaan. Ota yhteyttä tutkijaan, jos haluat vielä osallistua.",
         "rate_limited": "Liian monta yritystä. Odota hetki ja yritä uudelleen.",
         "error": "Istunnon palauttamisessa tapahtui virhe. Yritä uudelleen.",
         "share": "Lähetä itselleni",

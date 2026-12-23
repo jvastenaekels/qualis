@@ -409,6 +409,7 @@
         "not_found": "Questo link non è più valido. Se non ha completato lo studio, contatti il ricercatore per ottenere un nuovo link.",
         "already_completed": "Ha già inviato le sue risposte. Grazie per la sua partecipazione!",
         "study_closed": "Questo studio non accetta più risposte. Contatti il ricercatore per eventuali domande.",
+        "expired": "Questa sessione è scaduta dopo un lungo periodo di inattività. Contatti il team di ricerca se desidera ancora partecipare.",
         "rate_limited": "Troppi tentativi. Attenda un momento e riprovi.",
         "error": "Si è verificato un problema durante il ripristino della sessione. Riprovi.",
         "share": "Invia a me stesso",

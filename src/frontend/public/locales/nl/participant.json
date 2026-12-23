@@ -421,6 +421,7 @@
         "not_found": "Deze link is niet langer geldig. Als u het onderzoek nog niet heeft afgerond, neem dan contact op met de onderzoeker voor een nieuwe link.",
         "already_completed": "U heeft uw antwoorden al ingediend. Bedankt voor uw deelname!",
         "study_closed": "Dit onderzoek accepteert geen antwoorden meer. Neem contact op met de onderzoeker als u vragen heeft.",
+        "expired": "Deze sessie is verlopen na een lange periode zonder activiteit. Neem contact op met de onderzoeker als u nog wilt deelnemen.",
         "rate_limited": "Te veel pogingen. Wacht even en probeer opnieuw.",
         "error": "Er is iets misgegaan bij het herstellen van uw sessie. Probeer het opnieuw.",
         "share": "Naar mezelf sturen",

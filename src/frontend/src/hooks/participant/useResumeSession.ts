@@ -27,13 +27,14 @@ import { useSessionStore } from '../../store/useSessionStore';
 import { isPilot } from '../../utils/pilotMode';
 import { resetAllStores } from '../../utils/sessionReset';
 
-export type ResumeError = 'not_found' | 'study_closed' | 'rate_limited' | 'error';
+export type ResumeError = 'not_found' | 'study_closed' | 'rate_limited' | 'expired' | 'error';
 
 /**
  * Outcome of inspecting a thrown API error. `error` maps to a user-facing
  * screen; `redirect-completed` is the special case where the backend says the
  * session was already submitted (HTTP 410) and we route to the confirmation
- * screen instead of showing an error.
+ * screen instead of showing an error. An expired session is a 410 too, told
+ * apart by its message.
  */
 export type ParsedResumeError =
     | { kind: 'error'; code: ResumeError }
@@ -44,7 +45,12 @@ export function parseResumeError(err: unknown): ParsedResumeError {
         err && typeof err === 'object' && 'status' in err ? (err as { status: number }).status : 0;
 
     if (status === 404) return { kind: 'error', code: 'not_found' };
-    if (status === 410) return { kind: 'redirect-completed' };
+    if (status === 410) {
+        const message = (err as { message?: unknown }).message;
+        return message === 'Session has expired'
+            ? { kind: 'error', code: 'expired' }
+            : { kind: 'redirect-completed' };
+    }
     if (status === 403) return { kind: 'error', code: 'study_closed' };
     if (status === 429) return { kind: 'error', code: 'rate_limited' };
     return { kind: 'error', code: 'error' };

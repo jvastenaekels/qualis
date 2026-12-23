@@ -421,6 +421,7 @@
         "not_found": "Ten link jest już nieważny. Jeśli badanie nie zostało ukończone, proszę skontaktować się z badaczem w celu uzyskania nowego linku.",
         "already_completed": "Odpowiedzi zostały już przesłane. Dziękujemy za uczestnictwo!",
         "study_closed": "To badanie nie przyjmuje już odpowiedzi. Proszę skontaktować się z badaczem, jeśli mają Państwo pytania.",
+        "expired": "Ta sesja wygasła po długim okresie braku aktywności. Proszę skontaktować się z badaczem, jeśli nadal chcą Państwo wziąć udział.",
         "rate_limited": "Zbyt wiele prób. Proszę chwilę poczekać i spróbować ponownie.",
         "error": "Coś poszło nie tak podczas przywracania sesji. Proszę spróbować ponownie.",
         "share": "Wyślij do siebie",

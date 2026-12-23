@@ -27,6 +27,16 @@ describe('parseResumeError', () => {
         expect(parseResumeError({ status: 410 })).toEqual({ kind: 'redirect-completed' });
     });
 
+    it('tells an expired session apart from a submitted one', () => {
+        expect(parseResumeError({ status: 410, message: 'Session has expired' })).toEqual({
+            kind: 'error',
+            code: 'expired',
+        });
+        expect(parseResumeError({ status: 410, message: 'Session already completed' })).toEqual({
+            kind: 'redirect-completed',
+        });
+    });
+
     it('maps 403 to study_closed', () => {
         expect(parseResumeError({ status: 403 })).toEqual({ kind: 'error', code: 'study_closed' });
     });

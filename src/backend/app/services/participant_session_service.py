@@ -176,6 +176,8 @@ async def save_draft(
         raise SessionRejected(409, "Draft revision conflicts with the saved draft")
     participant.draft_responses = normalized_draft
     participant.draft_revision = draft_revision
+    # Saving is activity: the 60 days before a session expires start again.
+    participant.last_step_reached_at = datetime.now(timezone.utc)
     await db.commit()
 
 

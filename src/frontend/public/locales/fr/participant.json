@@ -421,6 +421,7 @@
         "not_found": "Ce lien n'est plus valide. Si vous n'avez pas terminé l'étude, veuillez contacter le chercheur pour obtenir un nouveau lien.",
         "already_completed": "Vous avez déjà soumis vos réponses. Merci pour votre participation !",
         "study_closed": "Cette étude n'accepte plus de réponses. Veuillez contacter le chercheur si vous avez des questions.",
+        "expired": "Cette session a expiré après une longue période sans activité. Contactez l'équipe de recherche si vous souhaitez encore participer.",
         "rate_limited": "Trop de tentatives. Veuillez patienter un moment et réessayer.",
         "error": "Une erreur est survenue lors de la restauration de votre session. Veuillez réessayer.",
         "share": "M'envoyer le lien",
