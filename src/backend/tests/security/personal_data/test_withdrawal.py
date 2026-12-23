@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 3 — Pre-submission withdrawal mechanism (F-05-001).
+"""Pre-submission withdrawal mechanism (F-05-001).
 
 Pre-fix gap
 -----------

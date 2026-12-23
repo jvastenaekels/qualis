@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 4 — Anonymisation completeness (F-05-002, F-05-003).
+"""Anonymisation completeness (F-05-002, F-05-003).
 
 Pre-fix gaps
 ------------

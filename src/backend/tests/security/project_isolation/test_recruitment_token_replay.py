@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 3 Task 5 — Recruitment-token replay across studies.
+"""Recruitment-token replay across studies.
 
 A recruitment token issued for Study A must not be replayable against
 Study B, even when both studies live under the same tenant or different
@@ -24,7 +24,7 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 @pytest.mark.asyncio

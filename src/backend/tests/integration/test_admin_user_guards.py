@@ -186,7 +186,7 @@ async def test_patch_noop_writes_no_audit_log(
     both ways, not merely that the mock never fires.
 
     Uses ``caplog`` on logger ``app.audit`` — the same pattern as
-    ``tests/security/wave_4/test_subject_rights.py::test_article_17_audit_trail``.
+    ``tests/security/personal_data/test_subject_rights.py::test_article_17_audit_trail``.
     """
     # --- no-op path: is_active=True when regular_user.is_active is already True ---
     assert regular_user.is_active is True  # guard: fixture must be active

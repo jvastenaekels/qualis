@@ -122,6 +122,7 @@ Inside a strict module: every function declares its return type, no implicit `An
 
 ### Testing
 - Backend: pytest with async fixtures. Mocks must include all methods used by the code under test.
+- Name test folders and files after the behaviour they check, never after an audit step or a batch of work. `tests/security/` is filed by what is protected (see `docs/contributing/testing.md`).
 - Frontend: Vitest with `renderWithStore` helper. Use `waitFor` for async state assertions.
 - Use `make ci` as the quality gate — never push if it fails.
 

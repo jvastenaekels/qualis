@@ -4,7 +4,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 @pytest.mark.asyncio

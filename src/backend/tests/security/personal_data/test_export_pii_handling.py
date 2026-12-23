@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 6 — Bulk export PII handling for anonymised participants
+"""Bulk export PII handling for anonymised participants
 (F-05-006).
 
 Pre-fix gap

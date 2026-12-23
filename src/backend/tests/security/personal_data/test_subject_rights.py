@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 4 Task 7 — GDPR data-subject rights (F-05-007 — Art. 15).
+"""GDPR data-subject rights (F-05-007 — Art. 15).
 
 Disposition
 -----------

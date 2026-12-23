@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Wave 3 Task 8 — Bulk-export filter correctness.
+"""Bulk-export filter correctness.
 
 The cross-tenant IDOR harness (Task 3) already covered every export
 endpoint at the **path** level (Bob targeting study-B's slug → 404).
@@ -54,7 +54,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Study, StudyState
 from app.services.study_data_service import StudyDataService
 
-from .conftest import TenancyFixtures
+from ..conftest import TenancyFixtures
 
 
 async def _set_studies_active(db: AsyncSession, *studies: Study) -> None:

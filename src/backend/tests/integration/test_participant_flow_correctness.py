@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Audit Wave C — participant-flow correctness (backend: C1, C4)."""
+"""Participant-flow correctness (backend: C1, C4)."""
 
 from __future__ import annotations
 
