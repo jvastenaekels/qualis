@@ -81,7 +81,11 @@ export function ParticipantDetailContent({
         if (!studySlug || !participant.db_id) return;
         setIsExporting(true);
         try {
-            await AdminService.exportParticipantCSV(studySlug, participant.db_id as number);
+            const blob = await AdminService.exportParticipantCSV(
+                studySlug,
+                participant.db_id as number
+            );
+            downloadBlob(blob, `${studySlug}_participant_${participant.db_id}.csv`);
             toast.success(t('admin.export.success', 'Export successful'));
         } catch (err) {
             console.error(err);

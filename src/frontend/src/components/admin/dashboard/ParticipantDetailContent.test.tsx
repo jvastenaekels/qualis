@@ -5,9 +5,19 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, renderWithProviders as render, screen } from '@/test-utils/test-utils';
+import {
+    act,
+    fireEvent,
+    renderWithProviders as render,
+    screen,
+    waitFor,
+} from '@/test-utils/test-utils';
+import { AdminService } from '@/api/admin';
+import { downloadBlob } from '@/utils/downloadBlob';
 import { ParticipantDetailContent } from './ParticipantDetailContent';
 import type { DumpParticipant, DumpResponse } from './types';
+
+vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 
 // Mock react-router-dom useParams so the component does not crash without a Route.
 vi.mock('react-router-dom', async () => {
@@ -397,5 +407,25 @@ describe('ParticipantDetailContent — post-sort audio question labels', () => {
         const rawKeyNodes = screen.getAllByText(/q_9999999999999/);
         expect(rawKeyNodes).toHaveLength(1);
         expect(rawKeyNodes[0]).toHaveTextContent('Internal ID: q_9999999999999');
+    });
+});
+
+describe('ParticipantDetailContent — exports', () => {
+    it('saves the CSV it received', async () => {
+        const csv = new Blob(['Participant_UID']);
+        vi.spyOn(AdminService, 'exportParticipantCSV').mockResolvedValue(csv);
+        render(
+            <ParticipantDetailContent
+                participant={buildParticipant({})}
+                studyData={buildStudyData('forced', 1, [1])}
+                onToggleDiscard={() => {}}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /export csv/i }));
+
+        await waitFor(() =>
+            expect(downloadBlob).toHaveBeenCalledWith(csv, 'test-study_participant_1.csv')
+        );
     });
 });

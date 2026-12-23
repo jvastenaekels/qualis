@@ -277,7 +277,7 @@ class TestBulkExportsIncludeAnonymisedRows:
         )
         assert response.status_code == 200, response.text
 
-        rows = list(csv.DictReader(io.StringIO(response.text)))
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         # Both participants present.
         assert len(rows) == 2
 
@@ -441,6 +441,6 @@ class TestPerParticipantExportsExcludeAnonymised:
         )
         assert response.status_code == 200, response.text
         # Header + 1 data row.
-        rows = list(csv.DictReader(io.StringIO(response.text)))
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         assert len(rows) == 1
         assert rows[0]["Participant_UID"] == str(active.session_token)

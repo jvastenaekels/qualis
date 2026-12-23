@@ -26,6 +26,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Without it Excel reads a UTF-8 CSV as Latin-1 and breaks the accents. Not for the
+# R-Kit: read.csv would put it in the first column's name.
+BYTE_ORDER_MARK = "\ufeff"
+
 # The scores the second line of a PQMethod .dat has a column for.
 _DAT_SCORES = range(-6, 14)
 
@@ -462,7 +466,7 @@ class ExportService:
         with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
             # 1. Main Data CSV
             csv_content = ExportService.generate_csv(study, participants)
-            zip_file.writestr("data_all.csv", csv_content)
+            zip_file.writestr("data_all.csv", BYTE_ORDER_MARK + csv_content)
 
             # 2. JSON Dump
             if full_dump:
@@ -476,7 +480,7 @@ class ExportService:
 
             # 4. Statements Reference (CSV)
             statements_csv = ExportService.generate_statements_reference(study)
-            zip_file.writestr("statements.csv", statements_csv)
+            zip_file.writestr("statements.csv", BYTE_ORDER_MARK + statements_csv)
 
             # 5. PQMethod formats
             zip_file.writestr(
