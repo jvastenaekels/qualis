@@ -123,7 +123,10 @@ class Study(Base):
         back_populates="study", cascade="all, delete-orphan", lazy="selectin"
     )
     participants: Mapped[list["Participant"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
-        back_populates="study", cascade="all, delete-orphan", lazy="raise"
+        back_populates="study",
+        cascade="all, delete-orphan",
+        lazy="raise",
+        order_by="Participant.id",
     )
     recruitment_links: Mapped[list["RecruitmentLink"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         back_populates="study", cascade="all, delete-orphan", lazy="selectin"

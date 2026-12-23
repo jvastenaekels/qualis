@@ -252,6 +252,7 @@ class StudyDataService:
                 .where(
                     Participant.study_id == study_id,
                 )
+                .order_by(Participant.id)
                 .options(
                     selectinload(Participant.qsort_entries),
                     selectinload(Participant.audio_recordings),
@@ -402,6 +403,7 @@ class StudyDataService:
                 Participant.is_discarded.is_(False),
                 Participant.status == ParticipantStatus.completed,
             )
+            .order_by(Participant.id)
             .options(selectinload(Participant.qsort_entries))
         )
         p_result = await db.execute(p_stmt)

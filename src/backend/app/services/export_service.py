@@ -643,9 +643,9 @@ class ExportService:
         header = f"{study_id}{n_users}{n_items}\n"
 
         body_lines = []
-        for i, p in enumerate(participants):
-            # PID (8 chars)
-            pid = str(i + 1).rjust(7) + " "  # 8 total
+        for p in participants:
+            # The code shown in the interface, so a line leads back to a person.
+            pid = str(p.session_token)[:8].upper()
 
             # Mapping
             scores_map = {

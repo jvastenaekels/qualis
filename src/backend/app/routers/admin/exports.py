@@ -47,6 +47,7 @@ async def export_csv(
     query = (
         select(Participant)
         .where(Participant.study_id == study.id, Participant.is_discarded.is_(False))
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),
@@ -100,6 +101,7 @@ async def export_pqmethod(
             Participant.is_discarded.is_(False),
             Participant.status == ParticipantStatus.completed,
         )
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),
@@ -143,6 +145,7 @@ async def export_r_kit(
             Participant.is_discarded.is_(False),
             Participant.status == ParticipantStatus.completed,
         )
+        .order_by(Participant.id)
         .options(
             selectinload(Participant.qsort_entries),
             selectinload(Participant.audio_recordings),

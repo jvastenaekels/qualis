@@ -1,14 +1,25 @@
 """Consolidated integration tests for data exports (CSV, JSON)."""
 
-import pytest
+import csv
 import io
+import json
 import zipfile
+
+import pytest
 from httpx import AsyncClient
 
 from datetime import datetime, timezone
 import uuid
 
-from app.models import Study, User, Participant, ParticipantStatus, QSortEntry
+from app.models import (
+    Participant,
+    ParticipantStatus,
+    QSortEntry,
+    Statement,
+    Study,
+    User,
+)
+from app.services.study_data_service import StudyDataService
 
 
 @pytest.mark.asyncio
@@ -531,6 +542,79 @@ class TestExports:
             # Verify it includes helpful comments
             assert "CSV Structure" in r_script
             assert "score columns" in r_script
+
+    async def test_exports_keep_participant_order(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        project_factory,
+        study_factory,
+        auth_token_factory,
+        db,
+    ):
+        """Discarding and restoring someone moves their row in PostgreSQL, not here."""
+        study = await study_factory(
+            project=await project_factory(owner=test_user), owner=test_user
+        )
+        stmt = Statement(study_id=study.id, code="S1", display_order=0)
+        people = [
+            Participant(
+                study_id=study.id,
+                session_token=uuid.uuid4(),
+                status=ParticipantStatus.completed,
+                language_used="en",
+            )
+            for _ in range(3)
+        ]
+        db.add(stmt)
+        for person in people:
+            db.add(person)
+            await db.flush()
+            db.add(
+                QSortEntry(participant_id=person.id, statement_id=stmt.id, grid_score=0)
+            )
+        await db.commit()
+        for discarded in (True, False):
+            people[0].is_discarded = discarded
+            await db.commit()
+
+        slug, study_id = study.slug, study.id
+        tokens = [str(person.session_token) for person in people]
+        codes = [token[:8].upper() for token in tokens]
+        headers = auth_token_factory(test_user)
+        db.expire_all()
+
+        async def export(path: str) -> bytes:
+            response = await client.get(
+                f"/api/admin/studies/{slug}/{path}", headers=headers
+            )
+            assert response.status_code == 200
+            return response.content
+
+        def csv_tokens(content: bytes) -> list[str]:
+            return [
+                row["Participant_UID"]
+                for row in csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
+            ]
+
+        def dat_codes(content: bytes) -> list[str]:
+            return [line[:8] for line in content.decode().splitlines()][-3:]
+
+        dump = json.loads(await export("dump"))
+        with (
+            zipfile.ZipFile(io.BytesIO(await export("export/pqmethod"))) as pqmethod,
+            zipfile.ZipFile(io.BytesIO(await export("export/r-kit"))) as r_kit,
+            zipfile.ZipFile(io.BytesIO(await export("export/package"))) as package,
+        ):
+            assert csv_tokens(await export("export/csv")) == tokens
+            assert csv_tokens(r_kit.read("q_data.csv")) == tokens
+            assert csv_tokens(package.read("data_all.csv")) == tokens
+            # The code shown in the interface, so a line leads back to a person.
+            assert dat_codes(pqmethod.read(f"{slug}.dat")) == codes
+            assert dat_codes(package.read(f"pqmethod/{slug}.dat")) == codes
+        assert [p["id"] for p in dump["participants"]] == codes
+        sorts = await StudyDataService.get_study_sort_data(db, study_id)
+        assert [p["id"] for p in sorts["participants"]] == codes
 
     async def test_export_unauthorized(
         self, client: AsyncClient, user_factory, seed_study: Study, auth_token_factory
