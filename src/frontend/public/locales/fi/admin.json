@@ -889,8 +889,7 @@
             "to_open": "avataksesi",
             "active": "Aktiivinen",
             "link_copied": "Tutkimuksen linkki kopioitu!",
-            "logged_out": "Uloskirjautuminen onnistui",
-            "switched_project": "Vaihdettu projektiin {{name}}"
+            "logged_out": "Uloskirjautuminen onnistui"
         },
         "dashboard": {
             "title": "Hallintapaneeli",

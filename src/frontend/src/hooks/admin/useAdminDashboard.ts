@@ -76,12 +76,9 @@ export function useAdminDashboard(): AdminDashboardApi {
         useListConcoursesApiAdminConcoursesGet(undefined, {
             query: { enabled: !!currentProject?.id },
         });
-    // Scope to the active project. The concourses query key is project-agnostic,
-    // so on a project switch react-query can briefly serve the previous
-    // project's cached list (the X-Project-ID header only updates once
-    // ProjectLayout's effect runs). Filtering by project_id — as the studies
-    // list already does — prevents another project's concourse from showing,
-    // which would wrongly tick the "Collect statements" onboarding step.
+    // Neither query key names the project. ProjectLayout drops both lists on a project
+    // switch; this filter is the second lock, against another project's concourse ticking
+    // the "Collect statements" step.
     const concourse = useMemo(
         () => concoursesData?.items?.find((c) => c.project_id === currentProject?.id),
         [concoursesData, currentProject?.id]

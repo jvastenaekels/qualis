@@ -957,8 +957,7 @@
             "to_open": "Para abrir",
             "active": "Ativo",
             "link_copied": "Link do estudo copiado!",
-            "logged_out": "Sessão terminada com sucesso",
-            "switched_project": "Mudou para {{name}}"
+            "logged_out": "Sessão terminada com sucesso"
         },
         "dashboard": {
             "title": "Painel",
