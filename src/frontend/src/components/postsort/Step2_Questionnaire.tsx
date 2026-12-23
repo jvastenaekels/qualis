@@ -24,7 +24,7 @@ import { buildQuestionnaireSchema, withCheckboxDefaults } from '@/utils/buildQue
 import { getLocalizedText } from '@/utils/localization';
 import { usePlatformConfigStore } from '@/store/usePlatformConfigStore';
 import { isPilotSession } from '@/utils/pilotMode';
-import { useRecordingInProgress } from '@/hooks/participant/useRecordingInProgress';
+import { useAudioInProgress } from '@/hooks/participant/useAudioInProgress';
 
 interface Step2Props {
     onBack: () => void;
@@ -48,7 +48,8 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
 
     // Track in-progress uploads to block submission
     const [uploadingKeys, setUploadingKeys] = useState<Set<string>>(new Set());
-    const { onRecordingChange, unlessRecording } = useRecordingInProgress();
+    const isUploadInProgress = uploadingKeys.size > 0;
+    const { onRecordingChange, unlessBusy } = useAudioInProgress(isUploadInProgress);
     const [audioUnsupported, setAudioUnsupported] = useState(false);
     const audioStorageAvailable = usePlatformConfigStore((s) => s.isAudioStorageAvailable());
 
@@ -232,20 +233,11 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     };
 
-    const isUploadInProgress = uploadingKeys.size > 0;
-
     // Track text_audio validation errors separately (not handled by Zod)
     const [textAudioErrors, setTextAudioErrors] = useState<Record<string, string>>({});
 
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: P5 — handleFinalSubmit multi-stage validation (upload-in-progress check, text_audio per-question validation, RHF errors, then submit). Each stage is already its own concern.
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: P5 — handleFinalSubmit multi-stage validation (text_audio per-question validation, RHF errors, then submit). Each stage is already its own concern.
     const handleFinalSubmit = async () => {
-        if (isUploadInProgress) {
-            toast.info(
-                t('audio.error.upload_in_progress', 'Please wait for audio upload to finish.')
-            );
-            return;
-        }
-
         const isFormValid = await triggerFormValidation();
         const emailValid = isEmailValid();
 
@@ -465,7 +457,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
                 <Button
                     variant="outline"
                     size="pill"
-                    onClick={unlessRecording(onBack)}
+                    onClick={unlessBusy(onBack)}
                     disabled={isLoading}
                 >
                     <ArrowLeft size={18} className="mr-2" />
@@ -475,7 +467,7 @@ export const Step2_Questionnaire: React.FC<Step2Props> = ({ onBack, onSubmit, is
                 <Button
                     variant="brand"
                     size="pill"
-                    onClick={unlessRecording(handleFinalSubmit)}
+                    onClick={unlessBusy(handleFinalSubmit)}
                     data-testid="postsort-submit-btn"
                     className="min-w-full sm:min-w-[200px]"
                     disabled={isLoading || isUploadInProgress}

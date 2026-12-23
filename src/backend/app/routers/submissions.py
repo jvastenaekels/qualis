@@ -76,8 +76,11 @@ async def submit_study(
 
 
 @router.get("/study/{slug}", response_model=ResolvedStudyConfigResponse)
-# Per address, and a classroom shares one: sized for the load, not to guard a secret.
+# Per address, and a classroom shares one. Trying passwords on a study keeps a lower limit.
 @limiter.limit("600/minute")
+@limiter.limit(
+    "120/minute", exempt_when=lambda request: "password" not in request.query_params
+)
 async def get_study(
     request: Request,
     slug: str = Path(..., pattern="^[a-z0-9-]+$", min_length=3, max_length=100),

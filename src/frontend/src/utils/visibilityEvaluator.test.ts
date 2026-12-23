@@ -125,6 +125,25 @@ describe('a condition names an option by its identifier or by any of its labels'
         expect(met('contains', 'Yes', [])).toBe(false);
     });
 
+    it('a code is not mistaken for the label of another option', () => {
+        const scale = {
+            q1: {
+                options: [
+                    { value: '0', label: { en: '1' } },
+                    { value: '1', label: { en: '2' } },
+                ],
+            },
+        };
+        const isOne = (q1: string) =>
+            evaluateVisibilityCondition(
+                { depends_on: 'q1', operator: 'equals', value: '1' },
+                { q1 },
+                scale
+            );
+        expect(isOne('1')).toBe(true);
+        expect(isOne('0')).toBe(false);
+    });
+
     it('a free text still contains a word', () => {
         expect(
             evaluateVisibilityCondition(
@@ -159,6 +178,25 @@ describe('visibleAnswers', () => {
         expect(visibleAnswers(fields, { car: 'no', electric: 'yes', range: '300' })).toEqual({
             car: 'no',
         });
+    });
+
+    it('a hidden question hides what is asked when its answer differs', () => {
+        const fields = {
+            job: {},
+            fullTime: when('job', 'yes'),
+            whyNot: {
+                visibility_condition: {
+                    depends_on: 'fullTime',
+                    operator: 'not_equals' as const,
+                    value: 'yes',
+                },
+            },
+        };
+        const answers = { fullTime: 'yes', whyNot: 'x' };
+        expect(visibleAnswers(fields, { ...answers, job: 'yes' })).not.toHaveProperty('whyNot');
+        expect(visibleAnswers(fields, { ...answers, job: 'no' })).toEqual({ job: 'no' });
+        // Asked and left empty: still shown, as before.
+        expect(visibleAnswers(fields, { job: 'yes', whyNot: 'x' })).toHaveProperty('whyNot');
     });
 
     it('survives two questions that depend on each other', () => {

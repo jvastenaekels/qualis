@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import ProjectRole, RecruitmentLink, User
+from app.models import ProjectRole, RecruitmentLink, User, StudyState
 
 
 @pytest.mark.asyncio
@@ -28,6 +28,8 @@ class TestRecruitment:
         # 1. Setup
         ws = await project_factory(owner=test_user)
         study = await study_factory(project=ws, owner=test_user)
+        study.state = StudyState.active
+        await db.commit()
         # test_user is already admin of project via factory
         headers = auth_token_factory(test_user)
 

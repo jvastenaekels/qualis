@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { resetBaseLocales } from '../utils/i18nOverrides';
+import { createSessionToken } from '../utils/browserCrypto';
 import { isPilot, isPilotSession } from '../utils/pilotMode';
 import { studyScopedLocalStorage } from './safeStorage';
 
@@ -27,6 +28,12 @@ interface SessionState {
     // In memory only: the accepted study access password, sent with the consent.
     studyPassword: string | null;
     draftRevision: number;
+    // Names this browser in the drafts it saves, for this session only.
+    draftDevice: string | null;
+    // The server's draft this browser last loaded, by its revision.
+    draftBase: number | null;
+    // Answers changed here that the server has not confirmed.
+    draftOwed: boolean;
 
     setToken: (token: string | null) => void;
     setStudySlug: (slug: string) => void;
@@ -60,6 +67,9 @@ export const useSessionStore = create<SessionState>()(
             isPilotMode: isPilot(),
             studyPassword: null,
             draftRevision: 0,
+            draftDevice: null,
+            draftBase: null,
+            draftOwed: false,
 
             nextDraftRevision: () => {
                 let revision = 0;
@@ -68,7 +78,10 @@ export const useSessionStore = create<SessionState>()(
                     if (!Number.isSafeInteger(revision) || revision < 1) {
                         throw new Error('Draft revision exhausted');
                     }
-                    return { draftRevision: revision };
+                    return {
+                        draftRevision: revision,
+                        draftDevice: state.draftDevice ?? createSessionToken(),
+                    };
                 });
                 return revision;
             },
@@ -110,6 +123,9 @@ export const useSessionStore = create<SessionState>()(
                     isPilotMode: isPilotSession(false),
                     studyPassword: null,
                     draftRevision: 0,
+                    draftDevice: null,
+                    draftBase: null,
+                    draftOwed: false,
                 });
             },
         }),

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { customInstance } from '../api/mutator';
@@ -63,6 +63,49 @@ describe('Resuming on a device that already holds answers', () => {
     it('loads the server draft when it is newer', async () => {
         const after = await resumeWith({ token: 'T', draftRevision: 12 }, { draft_revision: 15 });
         expect(after).toEqual({ cards: [7], deck: [], revision: 15, step: 3 });
+    });
+
+    // The counter also moves on failed saves: it does not say who wrote the server's draft.
+    it('loads what another device saved, even with a lower number', async () => {
+        const after = await resumeWith(
+            { token: 'T', draftRevision: 12, draftDevice: 'phone' },
+            { draft_revision: 8, draft_responses: { qsort: [card(7)], device: 'laptop' } }
+        );
+        expect(after).toMatchObject({ cards: [7], revision: 8 });
+        expect(useSessionStore.getState().draftDevice).not.toBe('phone');
+    });
+
+    it('keeps answers that this device could not save yet', async () => {
+        const after = await resumeWith(
+            { token: 'T', draftRevision: 12, draftDevice: 'phone', draftOwed: true },
+            { draft_revision: 8, draft_responses: { qsort: [card(7)], device: 'phone' } }
+        );
+        expect(after).toMatchObject({ cards: [1, 2, 3], revision: 12 });
+        expect(useSessionStore.getState()).toMatchObject({ draftDevice: 'phone', draftOwed: true });
+    });
+
+    it('keeps what was added here since it loaded the draft of another device', async () => {
+        const phoneDraft = {
+            draft_revision: 8,
+            draft_responses: { qsort: [card(7)], device: 'phone' },
+        };
+        await resumeWith({ token: null }, phoneDraft);
+        cleanup();
+        const loaded = useSessionStore.getState();
+        // Three more cards, and two saves that never arrived.
+        const after = await resumeWith(
+            { ...loaded, draftRevision: 10, draftDevice: 'laptop' },
+            phoneDraft
+        );
+        expect(after).toMatchObject({ cards: [1, 2, 3], revision: 10 });
+    });
+
+    it('goes on from the higher number after a withdrawal made elsewhere', async () => {
+        const after = await resumeWith(
+            { token: 'T', draftRevision: 5 },
+            { draft_revision: 8, draft_responses: {} }
+        );
+        expect(after).toMatchObject({ cards: [1, 2, 3], revision: 8 });
     });
 
     it('loads the server draft of another session', async () => {

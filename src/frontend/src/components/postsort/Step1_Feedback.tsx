@@ -14,7 +14,7 @@ import { useConfigStore } from '@/store/useConfigStore';
 import { useSessionStore } from '@/store/useSessionStore';
 import { usePlatformConfigStore } from '@/store/usePlatformConfigStore';
 import { isPilotSession } from '@/utils/pilotMode';
-import { useRecordingInProgress } from '@/hooks/participant/useRecordingInProgress';
+import { useAudioInProgress } from '@/hooks/participant/useAudioInProgress';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useViewport } from '@/contexts/ViewportContext';
 import {
@@ -52,7 +52,8 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
 
     // Track in-progress uploads to block validation/navigation
     const [uploadingKeys, setUploadingKeys] = useState<Set<string>>(new Set());
-    const { onRecordingChange, unlessRecording } = useRecordingInProgress();
+    const isUploadInProgress = uploadingKeys.size > 0;
+    const { onRecordingChange, unlessBusy } = useAudioInProgress(isUploadInProgress);
 
     // --- Configuration Handling ---
     const gridColumns = config?.grid_config || [];
@@ -253,15 +254,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
         return valid;
     };
 
-    const isUploadInProgress = uploadingKeys.size > 0;
-
     const handleNext = () => {
-        if (isUploadInProgress) {
-            toast.info(
-                t('audio.error.upload_in_progress', 'Please wait for audio upload to finish.')
-            );
-            return;
-        }
         if (validateStep1()) {
             setValidationError(null);
             onNext();
@@ -709,7 +702,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                 <Button
                     variant="outline"
                     size="pill"
-                    onClick={unlessRecording(() =>
+                    onClick={unlessBusy(() =>
                         navigate({ pathname: '../fine-sort', search: location.search })
                     )}
                 >
@@ -724,7 +717,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                 <Button
                     variant="brand"
                     size="pill"
-                    onClick={unlessRecording(handleNext)}
+                    onClick={unlessBusy(handleNext)}
                     disabled={isUploadInProgress}
                     className="min-w-[140px]"
                     data-testid="postsort-step1-next-btn"

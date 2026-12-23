@@ -130,17 +130,34 @@ export function validateDraftResponses(draft: unknown): ValidatedDraft | null {
     };
 }
 
+type ResumeData = ResumeResponse & { draft_responses: Record<string, unknown> };
+
+/**
+ * Whether this browser's answers are the ones to keep. The revision alone does not tell: it also
+ * counts saves that failed. They are when the server has no draft, or when this browser wrote that
+ * draft itself or started from it. Drafts saved by an older version are not signed.
+ */
+function isLocalAhead(
+    local: ReturnType<typeof useSessionStore.getState>,
+    { session_token, draft_responses, draft_revision }: ResumeData
+): boolean {
+    if (local.token !== session_token) return false;
+    if (Object.keys(draft_responses).length === 0) return true;
+    const { device } = draft_responses;
+    const isKnown =
+        device === undefined || device === local.draftDevice || draft_revision === local.draftBase;
+    return isKnown && local.draftRevision >= (draft_revision ?? 0);
+}
+
 async function applyResumeSuccess(
-    data: ResumeResponse & { draft_responses: Record<string, unknown> },
+    data: ResumeData,
     slug: string,
     navigate: NavigateFunction,
     i18n: I18nType
 ): Promise<void> {
     const local = useSessionStore.getState();
     const localResponses = useResponseStore.getState();
-    // Every save counts up, so this device is behind only when the server's number is higher.
-    const keepLocal =
-        local.token === data.session_token && local.draftRevision >= (data.draft_revision ?? 0);
+    const keepLocal = isLocalAhead(local, data);
     const step = keepLocal
         ? Math.max(local.currentStep, data.last_step_reached)
         : data.last_step_reached;
@@ -160,7 +177,14 @@ async function applyResumeSuccess(
     const session = useSessionStore.getState();
     session.setToken(data.session_token);
     useSessionStore.setState({
-        draftRevision: keepLocal ? local.draftRevision : (data.draft_revision ?? 0),
+        draftRevision: Math.max(keepLocal ? local.draftRevision : 0, data.draft_revision ?? 0),
+        ...(keepLocal
+            ? {
+                  draftDevice: local.draftDevice,
+                  draftBase: local.draftBase,
+                  draftOwed: local.draftOwed,
+              }
+            : { draftBase: data.draft_revision ?? null }),
     });
     session.setStudySlug(slug);
     session.setConsent(true);
@@ -225,9 +249,7 @@ export function useResumeSession(
 
         const run = async () => {
             try {
-                const data = await customInstance<
-                    ResumeResponse & { draft_responses: Record<string, unknown> }
-                >({
+                const data = await customInstance<ResumeData>({
                     url: `/api/study/${slug}/resume/${token}`,
                     method: 'GET',
                 });

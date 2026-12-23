@@ -238,6 +238,18 @@ class TestSaveDraftEndpoint:
         )
         assert response.status_code == 403
 
+    async def test_a_draft_says_which_browser_wrote_it(self, client, active_study):
+        token = await self._create_participant(client, active_study)
+        url = f"/api/study/{active_study.slug}"
+        draft = {"presort": {}, "device": "0b0e5a52-9d3a-4f6e-8a70-1d2f0f7f9a11"}
+        saved = await client.put(
+            f"{url}/save-draft",
+            json={"session_token": token, "draft_responses": draft},
+        )
+        assert saved.status_code == 200
+        resumed = await client.get(f"{url}/resume/{token}")
+        assert resumed.json()["draft_responses"]["device"] == draft["device"]
+
     async def test_a_classroom_can_save_at_once(
         self, client, active_study, monkeypatch: pytest.MonkeyPatch
     ):

@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test-utils/test-utils';
 import { Step1_Feedback } from './Step1_Feedback';
 import { Step2_Questionnaire } from './Step2_Questionnaire';
 
-const api = vi.hoisted(() => ({ remove: vi.fn() }));
+const api = vi.hoisted(() => ({ remove: vi.fn(), upload: vi.fn() }));
 const leave = vi.hoisted(() => vi.fn());
 let recorder: AudioRecorderProps;
 
@@ -20,10 +20,13 @@ vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.f
 vi.mock('react-router-dom', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react-router-dom')>()),
     useNavigate: () => leave,
+    // Covered in useAudioInProgress.test.tsx, with a real router.
+    useBlocker: () => ({ state: 'unblocked' }),
 }));
 vi.mock('@/api/generated', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/api/generated')>()),
     deleteAudioRecordingApiAudioRecordingIdDelete: api.remove,
+    uploadAudioApiAudioUploadPost: api.upload,
 }));
 // Only the recorder's screen is replaced: the pages' own handlers run.
 vi.mock('@/components/audio/AudioRecorder', () => ({
@@ -95,6 +98,32 @@ describe.each(STEPS)('Recording on the page of %s', (_name, key, step) => {
         act(() => recorder.onRecordingChange?.(key, false));
         for (const button of buttons) fireEvent.click(button);
         await waitFor(() => expect(leave).toHaveBeenCalledTimes(2));
+    });
+
+    it('Back waits for the end of the upload, or the answers could leave without it', async () => {
+        let finish: (response: object) => void = () => {};
+        api.upload.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderWithProviders(step);
+        const back = screen.getByRole('button', { name: /back/i });
+
+        let sent: Promise<void> = Promise.resolve();
+        act(() => {
+            sent = recorder.onRecordingComplete(new Blob(['a']), 1);
+        });
+        fireEvent.click(back);
+        expect(leave).not.toHaveBeenCalled();
+        expect(toast.info).toHaveBeenCalledWith('Please wait for audio upload to finish.');
+
+        await act(async () => {
+            finish({ recording_id: 6, presigned_url: 'https://audio.test/6' });
+            await sent;
+        });
+        fireEvent.click(back);
+        expect(leave).toHaveBeenCalledTimes(1);
     });
 
     it('a failed deletion is an error, and the recording stays', async () => {

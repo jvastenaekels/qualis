@@ -184,7 +184,8 @@ class ParticipantDiscardUpdate(BaseModel):
 # Draft / Resume Schemas
 
 
-_DRAFT_ALLOWED_KEYS = {"presort", "rough", "qsort", "postsort"}
+# ``device`` names the browser that wrote the draft: a random id, for this session only.
+_DRAFT_ALLOWED_KEYS = {"presort", "rough", "qsort", "postsort", "device"}
 
 
 class DraftSaveInput(BaseModel):

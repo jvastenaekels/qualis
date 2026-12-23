@@ -25,13 +25,23 @@ function evaluateEmpty(operator: Operator, actualValue: unknown, targetValue: un
     return false;
 }
 
-/** Every way of writing an option: its value, and its label in each language. */
 // biome-ignore lint/suspicious/noExplicitAny: dynamic option type
-function optionNames(option: any): string[] {
-    if (typeof option !== 'object' || option === null) return [String(option)];
-    const { value, label } = option;
-    const labels = label && typeof label === 'object' ? Object.values(label) : [label];
-    return [value, ...labels].filter((name) => name !== undefined && name !== null).map(String);
+const optionValue = (option: any): string =>
+    String(typeof option === 'object' && option !== null ? option.value : option);
+
+// biome-ignore lint/suspicious/noExplicitAny: dynamic option type
+const optionLabels = (option: any): string[] => {
+    const label = option?.label;
+    return label && typeof label === 'object' ? Object.values(label).map(String) : [String(label)];
+};
+
+/** The option that `name` stands for: its value first, else its label in any language. */
+function findOption(question: QuestionsConfig | undefined, name: string): unknown {
+    if (!Array.isArray(question?.options)) return undefined;
+    return (
+        question.options.find((option) => optionValue(option) === name) ??
+        question.options.find((option) => optionLabels(option).includes(name))
+    );
 }
 
 /**
@@ -40,9 +50,8 @@ function optionNames(option: any): string[] {
  */
 function sameOption(question: QuestionsConfig | undefined, actual: string, target: string) {
     if (actual === target) return true;
-    if (!Array.isArray(question?.options)) return false;
-    const names = question.options.map(optionNames).find((all) => all.includes(target));
-    return names?.includes(actual) ?? false;
+    const option = findOption(question, target);
+    return option !== undefined && option === findOption(question, actual);
 }
 
 function compareValues(
@@ -87,11 +96,12 @@ export function evaluateVisibilityCondition(
 ): boolean {
     if (!condition) return true;
 
-    // The answer to a question that is itself hidden counts as no answer. Each question is
-    // looked at once, so two questions that depend on each other do not loop.
+    // What depends on a hidden question is hidden too, whatever answer it still holds. Each question
+    // is looked at once, so two questions that depend on each other do not loop.
     const { [condition.depends_on]: question, ...others } = questionsConfig;
-    const isAsked = evaluateVisibilityCondition(question?.visibility_condition, values, others);
-    const actualValue = isAsked ? values[condition.depends_on] : undefined;
+    if (!evaluateVisibilityCondition(question?.visibility_condition, values, others)) return false;
+
+    const actualValue = values[condition.depends_on];
     const targetValue = condition.value;
 
     if (actualValue === undefined || actualValue === null || actualValue === '') {
