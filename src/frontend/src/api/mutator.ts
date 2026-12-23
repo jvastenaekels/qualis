@@ -95,6 +95,7 @@ function handle403(
     parsedCode: string | undefined
 ): void {
     console.warn('Access Forbidden:', method, url);
+    if (url.includes('/api/token')) return; // the login page says why itself
     // Skip toast for GETs — those are background fetches; surfacing a
     // toast for every read-side 403 is noise (e.g. a viewer landing on
     // a page that pre-fetches data they're not entitled to). Mutations

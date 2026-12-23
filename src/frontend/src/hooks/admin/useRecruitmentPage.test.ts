@@ -424,6 +424,21 @@ describe('useRecruitmentPage', () => {
         expect(mockRevalidate).toHaveBeenCalled();
     });
 
+    it('onAccessRulesSubmit does not send a password the server would refuse', async () => {
+        const { result } = renderHook(() => useRecruitmentPage(), {
+            wrapper: AllTheProviders,
+        });
+        await act(async () => {
+            await result.current.onAccessRulesSubmit({
+                passwordEnabled: true,
+                accessPassword: 'é'.repeat(37),
+                startDate: '',
+                endDate: '',
+            });
+        });
+        expect(mockUpdateStudy).not.toHaveBeenCalled();
+    });
+
     it('onAccessRulesSubmit nulls access_password when password is disabled', async () => {
         const { result } = renderHook(() => useRecruitmentPage(), {
             wrapper: AllTheProviders,

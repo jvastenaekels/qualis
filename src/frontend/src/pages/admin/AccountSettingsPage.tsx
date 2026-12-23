@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { StudyPageHeader } from '@/components/admin/layout/StudyPageHeader';
 import { useTranslation } from 'react-i18next';
 import { parseApiErrorSync } from '@/lib/error-utils';
+import { isPasswordTooLong } from '@/lib/password';
 
 type Translator = (key: string, fallback: string) => string;
 
@@ -47,7 +48,14 @@ export function makePasswordSchema(t: Translator) {
             .min(1, t('admin.account.password.validation.required', 'Required')),
         new_password: z
             .string()
-            .min(8, t('admin.account.password.validation.min_length', 'Min 8 characters')),
+            .min(8, t('admin.account.password.validation.min_length', 'Min 8 characters'))
+            .refine(
+                (value) => !isPasswordTooLong(value),
+                t(
+                    'auth.password_too_long',
+                    'This password is too long: 72 characters at most, fewer with accents or emoji.'
+                )
+            ),
     });
 }
 

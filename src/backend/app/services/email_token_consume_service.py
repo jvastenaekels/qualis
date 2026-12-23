@@ -2,10 +2,7 @@
 # Copyright (C) 2025 Julien Vastenekels
 # Licensed under the GNU Affero General Public License v3.0 or later.
 
-"""Single-use JTI denylist for stateless JWTs that need consume-once.
-
-Currently used only by the 2FA-disable flow.
-"""
+"""Single-use denylist: e-mail and invitation links (their JTI), sign-in codes."""
 
 from datetime import datetime, timedelta, timezone
 

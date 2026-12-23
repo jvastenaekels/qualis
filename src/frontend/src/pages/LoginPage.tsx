@@ -14,7 +14,7 @@ import { Loader2, Lock, AtSign, ArrowRight, ShieldCheck, Info, ArrowLeft } from 
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { DemoAccountCard } from '@/components/auth/DemoAccountCard';
-import { parseApiErrorSync } from '@/lib/error-utils';
+import { parseApiErrorSync, resolveApiErrorKey } from '@/lib/error-utils';
 import { ApiError } from '@/api/client';
 
 type LoginStage = 'credentials' | 'two_factor';
@@ -137,7 +137,8 @@ const LoginPage = () => {
             await finishLogin(tokenResponse.access_token);
         } catch (error: unknown) {
             const message = parseApiErrorSync(error, t('auth.login.error_generic'));
-            toast.error(message);
+            const { key } = resolveApiErrorKey({ message });
+            toast.error(key ? t(key, message) : message);
             useAuthStore.setState({ token: null });
         } finally {
             setIsCredentialsPending(false);

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isPasswordTooLong } from '@/lib/password';
 import { passwordResetConfirmApiPasswordResetConfirmPost } from '@/api/generated';
 
 function useReferrerNoReferrer() {
@@ -45,6 +46,15 @@ export default function PasswordResetConfirmPage() {
         if (!token) return;
         if (pwd.length < 8) {
             setError(t('auth.password_reset.too_short', 'Password must be at least 8 characters.'));
+            return;
+        }
+        if (isPasswordTooLong(pwd)) {
+            setError(
+                t(
+                    'auth.password_too_long',
+                    'This password is too long: 72 characters at most, fewer with accents or emoji.'
+                )
+            );
             return;
         }
         if (pwd !== pwd2) {

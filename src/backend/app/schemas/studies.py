@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models import DistributionMode, StudyState
 
+from .common import NewPassword
 from .recruitment import RecruitmentLinkRead
 from .projects import ProjectBrief
 
@@ -315,7 +316,7 @@ class StudyUpdate(BaseModel):
     distribution_mode: DistributionMode | None = None
     translations: list[StudyTranslationCreate] | None = None
     statements: list[StatementUpdate] | None = None
-    access_password: str | None = None
+    access_password: NewPassword | None = None
     start_date: datetime | None = None
     end_date: datetime | None = None
     data_retention_months: int | None = Field(None, ge=1, le=240)

@@ -11,6 +11,8 @@
             "welcome_back": "Ravi de vous revoir !",
             "error_401": "E-mail ou mot de passe invalide",
             "error_generic": "Une erreur est survenue. Veuillez réessayer.",
+            "account_inactive": "Ce compte est désactivé. Contactez votre administrateur.",
+            "email_not_verified": "Confirmez d'abord votre adresse e-mail : ouvrez le lien que nous vous avons envoyé.",
             "reason_session_expired": "Votre session a expiré. Veuillez vous reconnecter.",
             "reason_auth_required": "Veuillez vous connecter pour continuer.",
             "forgot_password_link": "Mot de passe oublié ?",
@@ -40,6 +42,7 @@
                 "missing_token": "Aucun jeton dans l'URL."
             }
         },
+        "password_too_long": "Ce mot de passe est trop long : 72 caractères au plus, moins avec des accents ou des emojis.",
         "password_reset": {
             "request_title": "Réinitialiser votre mot de passe",
             "request_body": "Entrez votre adresse e-mail et nous vous enverrons un lien de réinitialisation.",

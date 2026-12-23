@@ -52,6 +52,8 @@ export function parseApiErrorSync(error: unknown, defaultMessage: string): strin
 
 export const ERROR_KEY: Record<string, string> = {
     OWNER_ROLE_IMMUTABLE: 'errors.owner_role_immutable',
+    account_inactive: 'auth.login.account_inactive',
+    email_not_verified: 'auth.login.email_not_verified',
 };
 
 export interface ApiErrorPayload {

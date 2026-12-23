@@ -52,6 +52,7 @@ import {
 import type { RecruitmentLinkRead, RecruitmentLinkType, StudyRead, StudyUpdate } from '@/api/model';
 import { AdminService } from '@/api/admin';
 import { parseApiErrorSync } from '@/lib/error-utils';
+import { isPasswordTooLong } from '@/lib/password';
 import { useAdminContext } from '@/hooks/useAdminContext';
 import { buildAccessRulesUpdate } from './useRecruitmentPage.helpers';
 
@@ -372,6 +373,15 @@ export function useRecruitmentPage(): RecruitmentPageApi {
             if (!slug) return;
             try {
                 const update = buildAccessRulesUpdate(data, { isSlugLocked });
+                if (isPasswordTooLong(String(update.access_password ?? ''))) {
+                    toast.error(
+                        t(
+                            'auth.password_too_long',
+                            'This password is too long: 72 characters at most, fewer with accents or emoji.'
+                        )
+                    );
+                    return;
+                }
                 await AdminService.updateStudy(slug, update as unknown as StudyUpdate);
 
                 toast.success(

@@ -11,6 +11,8 @@
             "welcome_back": "Welcome back!",
             "error_401": "Invalid email or password",
             "error_generic": "Something went wrong. Please try again.",
+            "account_inactive": "This account is deactivated. Contact your administrator.",
+            "email_not_verified": "Confirm your email address first: open the link we sent you.",
             "reason_session_expired": "Your session has expired. Please sign in again.",
             "reason_auth_required": "Please sign in to continue.",
             "forgot_password_link": "Forgot password?",
@@ -47,6 +49,7 @@
                 "missing_token": "No token in the URL."
             }
         },
+        "password_too_long": "This password is too long: 72 characters at most, fewer with accents or emoji.",
         "password_reset": {
             "request_title": "Reset your password",
             "request_body": "Enter your email and we'll send a reset link.",

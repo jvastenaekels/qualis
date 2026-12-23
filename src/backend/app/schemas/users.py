@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from .common import validate_non_empty_string
+from .common import NewPassword, validate_non_empty_string
 
 
 class UserBase(BaseModel):
@@ -23,7 +23,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     """Schema for creating a new user."""
 
-    password: str = Field(..., min_length=8)
+    password: NewPassword = Field(..., min_length=8)
     is_active: bool = True
     is_superuser: bool = False
     invitation_token: str | None = None
@@ -100,7 +100,7 @@ class PasswordChange(BaseModel):
     """Schema for changing password."""
 
     current_password: str
-    new_password: str = Field(..., min_length=8)
+    new_password: NewPassword = Field(..., min_length=8)
 
 
 class PasswordConfirm(BaseModel):

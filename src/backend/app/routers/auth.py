@@ -145,19 +145,37 @@ async def login_for_access_token(
             detail="email_not_verified",
         )
 
+    # Same place and same reason: only the holder of the password learns it.
+    # Without this the token is granted, then every request answers 401.
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="account_inactive"
+        )
+
     # 2.5 Check 2FA (TOTP authenticator app).
     if user.is_totp_enabled:
         if not x_totp_token:
             return Token(requires_2fa=True)
 
-        if not user.totp_secret or not verify_totp_token(
-            user.totp_secret, x_totp_token
-        ):
+        user_id = user.id
+        step = (
+            verify_totp_token(user.totp_secret, x_totp_token)
+            if user.totp_secret
+            else None
+        )
+        if step is not None:
+            # A code opens one session: read over a shoulder, it is already spent.
+            try:
+                await mark_jti_consumed(db, f"totp:{user_id}:{step}", purpose="totp")
+            except IntegrityError:
+                await db.rollback()
+                step = None
+        if step is None:
             log_admin_action(
-                actor_user_id=user.id,
+                actor_user_id=user_id,
                 action="twofa_login_failed",
                 resource="user",
-                resource_id=user.id,
+                resource_id=user_id,
             )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
