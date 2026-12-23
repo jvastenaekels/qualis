@@ -286,17 +286,18 @@ export default function DataPrivacyPage() {
     });
 
     // ── derived values ──────────────────────────────────────────────────────
-    // Use end-of-day for the actual API call timestamp.
-    const cutoffDt = new Date(cutoffDate);
-    cutoffDt.setHours(23, 59, 59, 999);
+    // Start of the chosen day, in the researcher's time zone: "strictly before this date".
+    // Empty while the field holds no usable date (cleared, or a year being typed).
+    const cutoffDt = new Date(`${cutoffDate}T00:00:00`);
+    const cutoff = Number.isNaN(cutoffDt.getTime()) ? '' : cutoffDt.toISOString();
 
     // Server-side preview: exact count of candidates that bulk anonymise
     // would touch for this cutoff. Replaces the year-bucketed estimate.
     const { data: previewData, isFetching: isPreviewFetching } =
         usePreviewAnonymiseCandidatesApiAdminStudiesSlugAnonymisePreviewGet(
             effectiveSlug,
-            { cutoff: cutoffDt.toISOString() },
-            { query: { enabled: !!effectiveSlug } }
+            { cutoff },
+            { query: { enabled: !!effectiveSlug && !!cutoff } }
         );
     const candidateCount = previewData?.candidates ?? 0;
 
@@ -630,7 +631,9 @@ export default function DataPrivacyPage() {
 
                         {/* Anonymise button */}
                         <Button
-                            disabled={candidateCount === 0 || anonymiseMutation.isPending}
+                            disabled={
+                                !cutoff || candidateCount === 0 || anonymiseMutation.isPending
+                            }
                             onClick={() => setConfirmOpen(true)}
                             variant="warning"
                             className="rounded-xl px-6 font-black active:scale-[0.98] transition-all shadow-sm disabled:opacity-50"
@@ -685,7 +688,7 @@ export default function DataPrivacyPage() {
                                 anonymiseMutation.mutate({
                                     slug: effectiveSlug,
                                     data: {
-                                        submitted_before: cutoffDt.toISOString(),
+                                        submitted_before: cutoff,
                                     },
                                 })
                             }

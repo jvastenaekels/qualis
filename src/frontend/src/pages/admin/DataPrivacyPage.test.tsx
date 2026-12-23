@@ -4,7 +4,7 @@
  * Licensed under the GNU Affero General Public License v3.0 or later.
  */
 
-import { renderWithProviders, screen, waitFor } from '@/test-utils/test-utils';
+import { fireEvent, renderWithProviders, screen, waitFor, within } from '@/test-utils/test-utils';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DataPrivacyPage from './DataPrivacyPage';
@@ -226,6 +226,54 @@ describe('DataPrivacyPage', () => {
                     }),
                 })
             );
+        });
+    });
+
+    describe('cutoff date', () => {
+        const mutate = vi.fn();
+        const lastPreview = () =>
+            mockPreviewHook.mock.lastCall as [
+                string,
+                { cutoff: string },
+                { query: { enabled: boolean } },
+            ];
+
+        beforeEach(() => {
+            mutate.mockReset();
+            mockInventoryHook.mockReturnValue({
+                data: mockInventory,
+                isLoading: false,
+                error: null,
+            });
+            mockAnonymiseMutation.mockReturnValue({ mutate, isPending: false });
+            mockPreviewHook.mockReturnValue({ data: { candidates: 3 }, isFetching: false });
+            renderWithProviders(<DataPrivacyPage />);
+        });
+
+        it('sends the start of the chosen day, so that day itself is kept', async () => {
+            const startOfDay = new Date('2026-06-01T00:00:00').toISOString();
+            fireEvent.change(screen.getByLabelText(/cutoff date/i), {
+                target: { value: '2026-06-01' },
+            });
+            expect(lastPreview()[1]).toEqual({ cutoff: startOfDay });
+
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: /^anonymise$/i }));
+            const dialog = await screen.findByRole('alertdialog');
+            await user.click(within(dialog).getByRole('button', { name: /anonymise/i }));
+
+            expect(mutate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({ submitted_before: startOfDay }),
+                })
+            );
+        });
+
+        it('survives an emptied field', () => {
+            fireEvent.change(screen.getByLabelText(/cutoff date/i), { target: { value: '' } });
+
+            expect(lastPreview()[2].query.enabled).toBe(false);
+            expect(screen.getByRole('button', { name: /^anonymise$/i })).toBeDisabled();
         });
     });
 
