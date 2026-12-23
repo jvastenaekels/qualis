@@ -88,6 +88,31 @@ describe('applyLanguageRestore', () => {
     });
 });
 
+describe('a language removed by mistake and put back', () => {
+    it('keeps the text typed since the last save, once', () => {
+        const draft = {
+            translations: [{ language_code: 'en' }],
+            statements: [
+                {
+                    code: 'S1',
+                    translations: [
+                        { language_code: 'en', text: 'One' },
+                        { language_code: 'fr', text: 'Un, retouché' },
+                    ],
+                },
+            ],
+        };
+        applyLanguageRestore(draft, 'fr', {
+            translations: [{ language_code: 'en' }, { language_code: 'fr' }],
+            statements: [{ code: 'S1', translations: [{ language_code: 'fr', text: 'Un' }] }],
+        });
+        expect(draft.statements[0]?.translations).toEqual([
+            { language_code: 'en', text: 'One' },
+            { language_code: 'fr', text: 'Un, retouché' },
+        ]);
+    });
+});
+
 describe('applyLanguageInit', () => {
     it('adds the language with empty fields when not present', () => {
         const draft = { translations: [], statements: [] };

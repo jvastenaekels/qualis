@@ -2,7 +2,7 @@ import pytest
 from httpx import AsyncClient
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Study
+from app.models import ConcourseItem, ConcourseItemTranslation, Study
 
 
 @pytest.mark.asyncio
@@ -110,3 +110,144 @@ async def test_update_study_same_timestamp_works(
         },
     )
     assert update_response.status_code == status.HTTP_200_OK
+
+
+def _statements(study: dict, **texts: str) -> list[dict]:
+    """The statements as the designer sends them back, some with another text."""
+    return [
+        {
+            "code": s["code"],
+            "translations": [
+                {"language_code": "en", "text": texts.get(s["code"], t["text"])}
+                for t in s["translations"]
+            ],
+        }
+        for s in study["statements"]
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "change", ["title", "statement text", "statement order", "import", "sync"]
+)
+async def test_every_content_change_reaches_the_edit_lock(
+    change, client, db, seed_study, seed_concourse_id, test_user, auth_token_factory
+):
+    """Whoever loaded the study before the change is told, whatever changed."""
+    headers = auth_token_factory(test_user)
+    url = f"/api/admin/studies/{seed_study.slug}"
+    item = ConcourseItem(
+        concourse_id=seed_concourse_id,
+        code="C1",
+        translations=[ConcourseItemTranslation(language_code="en", text="From C1")],
+    )
+    db.add(item)
+    await db.commit()
+    imported = {"concourse_id": seed_concourse_id, "item_ids": [item.id]}
+    if change == "sync":
+        await client.post(f"{url}/import-concourse", headers=headers, json=imported)
+        db.expire_all()  # The requests share this session: make them read the rows.
+
+    before = (await client.get(url, headers=headers)).json()
+    if change == "import":
+        response = await client.post(
+            f"{url}/import-concourse", headers=headers, json=imported
+        )
+    elif change == "sync":
+        linked = next(s for s in before["statements"] if s["code"] == "C1")
+        response = await client.post(
+            f"{url}/sync-statement/{linked['id']}", headers=headers
+        )
+    else:
+        texts = {"S1": "Reworded"} if change == "statement text" else {}
+        statements = _statements(before, **texts)
+        if change == "statement order":
+            statements.reverse()
+        title = {**before["translations"][0], "title": "Another title"}
+        response = await client.patch(
+            url,
+            headers=headers,
+            json={"translations": [title]}
+            if change == "title"
+            else {"statements": statements},
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["updated_at"] > before["updated_at"]
+
+    late = await client.patch(
+        url,
+        headers=headers,
+        json={"show_statement_codes": True, "last_updated_at": before["updated_at"]},
+    )
+    assert late.status_code == 409
+    state = late.json()["details"]["server_state"]
+    assert state["updated_at"] == response.json()["updated_at"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", ["S1", "NEW"])
+async def test_a_statement_code_used_twice_is_refused(
+    code, client, seed_study, test_user, auth_token_factory
+):
+    headers = auth_token_factory(test_user)
+    url = f"/api/admin/studies/{seed_study.slug}"
+    before = (await client.get(url, headers=headers)).json()
+    twice = {"code": code, "translations": [{"language_code": "en", "text": "x"}]}
+
+    response = await client.patch(
+        url,
+        headers=headers,
+        json={
+            "show_statement_codes": True,
+            "statements": [*_statements(before)[1:], twice, twice],
+        },
+    )
+    assert response.status_code == 400
+    assert code in response.json()["message"]
+    assert (await client.get(url, headers=headers)).json() == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("where", ["statements", "translations"])
+async def test_a_language_given_twice_is_refused(
+    where, client, seed_study, test_user, auth_token_factory
+):
+    headers = auth_token_factory(test_user)
+    url = f"/api/admin/studies/{seed_study.slug}"
+    before = (await client.get(url, headers=headers)).json()
+    if where == "statements":
+        content = _statements(before)
+        content[1]["translations"] += [{"language_code": "fr", "text": "x"}] * 2
+    else:
+        french = {**before["translations"][0], "language_code": "fr"}
+        content = [*before["translations"], french, french]
+
+    response = await client.patch(url, headers=headers, json={where: content})
+    assert response.status_code == 400
+    assert "fr" in response.json()["message"]
+    assert where == "translations" or "S2" in response.json()["message"]
+    assert (await client.get(url, headers=headers)).json() == before
+
+
+@pytest.mark.asyncio
+async def test_an_address_already_taken_is_refused(
+    client, db, seed_study, test_user, auth_token_factory
+):
+    headers = auth_token_factory(test_user)
+    db.add(
+        Study(
+            slug="taken-address",
+            project_id=seed_study.project_id,
+            grid_config=[],
+            presort_config={},
+            postsort_config={},
+        )
+    )
+    await db.commit()
+    url = f"/api/admin/studies/{seed_study.slug}"
+
+    response = await client.patch(url, headers=headers, json={"slug": "taken-address"})
+    assert response.status_code == 400
+    assert response.json()["message"] == "A study with this address already exists."
+    same = await client.patch(url, headers=headers, json={"slug": seed_study.slug})
+    assert same.status_code == 200

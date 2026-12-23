@@ -55,6 +55,7 @@ import ConditionOfInstructionEditor from '@/components/admin/designer/ConditionO
 import { GuidanceCard } from '@/components/admin/GuidanceCard';
 import { useImportConfig, useExportConfig } from '@/hooks/admin/useImportExportConfig';
 import { UnsavedChangesDialog } from '@/components/admin/designer/UnsavedChangesDialog';
+import { RestoreDraftDialog } from '@/components/admin/designer/RestoreDraftDialog';
 import { ActivateStudyDialog } from '@/components/admin/designer/ActivateStudyDialog';
 import { formatBackendError } from '@/utils/i18nHelpers';
 import { useTranslation } from 'react-i18next';
@@ -460,6 +461,11 @@ const StudyDesignPage = () => {
 
             <LanguageManagerModal isOpen={api.isLangModalOpen} onClose={api.closeLangModal} />
             <UnsavedChangesDialog blocker={api.blocker} />
+            <RestoreDraftDialog
+                isOpen={api.isBackupOffered}
+                onRestore={api.restoreBackup}
+                onDiscard={api.discardBackup}
+            />
 
             <Sheet open={memoOpen} onOpenChange={setMemoOpen}>
                 <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">

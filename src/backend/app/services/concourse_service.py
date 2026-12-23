@@ -689,6 +689,7 @@ class ConcourseService:
                     )
                 )
 
+        study.updated_at = func.now()  # The edit lock compares it.
         await db.commit()
 
         # Return refreshed study
@@ -822,23 +823,23 @@ class ConcourseService:
         if item is None:
             raise NotFoundError("Source concourse item has been deleted.")
 
-        # Replace translations
-        await db.execute(
-            delete(StatementTranslation).where(
-                StatementTranslation.statement_id == statement.id
-            )
-        )
+        # Language by language: the study may have translations the concourse lacks.
+        own = {t.language_code: t for t in statement.translations}
         for trans in item.translations:
-            db.add(
-                StatementTranslation(
-                    statement_id=statement.id,
-                    language_code=trans.language_code,
-                    text=trans.text,
+            if not trans.text.strip():
+                continue
+            if trans.language_code in own:
+                own[trans.language_code].text = trans.text
+            else:
+                statement.translations.append(
+                    StatementTranslation(
+                        language_code=trans.language_code, text=trans.text
+                    )
                 )
-            )
 
         # Update imported_at timestamp
         statement.source_imported_at = datetime.now(timezone.utc)
+        study.updated_at = func.now()  # The edit lock compares it.
         await db.commit()
 
         # Reload

@@ -47,9 +47,14 @@ import {
     useListStudyParticipantsApiAdminStudiesSlugParticipantsGet,
 } from '@/api/generated';
 import { customInstance } from '@/api/mutator';
-import { areStudiesEqual, projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
-import { DEFAULT_STUDY_CONTENT } from '@/constants/studyDefaults';
+import { projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
 import { useStudyPersistence } from '@/hooks/useStudyPersistence';
+import {
+    applyTranslationDefaults,
+    clearDraftBackup,
+    readDraftBackup,
+    resolveServerConflict,
+} from '@/hooks/useStudyPersistence.helpers';
 import { safeBrowserLocalStorage } from '@/store/safeStorage';
 import { useRoughSortLock } from './useRoughSortLock';
 
@@ -114,6 +119,10 @@ export interface StudyDesignPageApi {
     // Persistence
     save: () => Promise<void>;
     blocker: Blocker;
+    /** Work from an earlier visit was never saved: restore it or discard it. */
+    isBackupOffered: boolean;
+    restoreBackup: () => void;
+    discardBackup: () => void;
 
     // Permission / lock states
     isDirty: boolean;
@@ -171,48 +180,6 @@ export interface StudyDesignPageApi {
 // ────────────────────────────────────────────────────────────────
 // Pure helpers
 // ────────────────────────────────────────────────────────────────
-
-/**
- * Apply locale-specific defaults to translations missing key fields. Mutates
- * the input draft in place (caller deep-clones first).
- */
-export function applyTranslationDefaults(study: StudyRead): StudyRead {
-    const studyWithDefaults = JSON.parse(JSON.stringify(study)) as StudyRead;
-
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ports the page's defaults-application loop verbatim; cyclomatic complexity comes from independent field-by-field branches that are intentionally flat for legibility
-    studyWithDefaults.translations?.forEach((tr: StudyTranslationRead) => {
-        const defaults = DEFAULT_STUDY_CONTENT[tr.language_code] || DEFAULT_STUDY_CONTENT.en;
-        if (!defaults) return;
-
-        const fieldsToDefault = [
-            'instructions',
-            'consent_title',
-            'consent_description',
-            'pre_instruction',
-            'condition_of_instruction',
-        ] as const;
-
-        for (const field of fieldsToDefault) {
-            if (!tr[field] || tr[field]?.trim() === '') {
-                tr[field] = defaults[field];
-            }
-        }
-
-        if (!tr.methodology_tips || tr.methodology_tips.length === 0) {
-            if (defaults.methodology_tips) {
-                tr.methodology_tips = [...defaults.methodology_tips];
-            }
-        }
-
-        if (!tr.process_steps || tr.process_steps.length === 0) {
-            if (defaults.process_steps) {
-                tr.process_steps = [...defaults.process_steps];
-            }
-        }
-    });
-
-    return studyWithDefaults;
-}
 
 function buildChecklist(
     draft: StudyUpdate,
@@ -296,7 +263,8 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         syncStatus,
     } = useStudyDesigner();
 
-    const { save, blocker } = useStudyPersistence();
+    const [isBackupOffered, setIsBackupOffered] = useState(false);
+    const { save, blocker } = useStudyPersistence({ isOnHold: isBackupOffered });
 
     // ── Modal / dialog state ───────────────────────────────────────
     const [isLangModalOpen, setIsLangModalOpen] = useState(false);
@@ -319,6 +287,23 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [save]);
+
+    // ── Work left unsaved by an earlier visit ──────────────────────
+    const restoreBackup = useCallback(() => {
+        const backup = original && readDraftBackup(effectiveSlug, original);
+        setIsBackupOffered(false);
+        if (!backup) return;
+        useStudyDesigner.setState({ draft: backup.draft });
+        if (backup.warnings.length > 0) {
+            toast.info(
+                t('admin.study.save.synced_warnings', { fields: backup.warnings.join(', ') })
+            );
+        }
+    }, [effectiveSlug, original, t]);
+    const discardBackup = useCallback(() => {
+        clearDraftBackup(effectiveSlug);
+        setIsBackupOffered(false);
+    }, [effectiveSlug]);
 
     // ── Study fetch ────────────────────────────────────────────────
     const { data: study, isLoading } = useGetStudyApiAdminStudiesSlugGet(effectiveSlug, {
@@ -351,15 +336,19 @@ export function useStudyDesignPage(): StudyDesignPageApi {
     useEffect(() => {
         if (!study) return;
 
-        const studyWithDefaults = applyTranslationDefaults(study);
-        const currentDraft = useStudyDesigner.getState().draft;
+        const { draft: currentDraft, original: currentOriginal } = useStudyDesigner.getState();
 
-        if (!currentDraft || useStudyDesigner.getState().original?.id !== study.id) {
+        if (!currentDraft || currentOriginal?.id !== study.id) {
             // A different study must never inherit the previous study's draft.
-            setStudy(studyWithDefaults);
+            const loaded = applyTranslationDefaults(study);
+            setStudy(loaded);
             useStudyDesigner.setState({ syncStatus: 'synced', lastSavedAt: null });
+            setIsBackupOffered(readDraftBackup(study.slug, loaded) !== null);
             return;
         }
+
+        // Read before a save that has gone through since.
+        if (Date.parse(study.updated_at) < Date.parse(currentOriginal.updated_at)) return;
 
         // FORCE SYNC STATE: if server state changed (e.g. via "Manage Flow"),
         // update draft state immediately so the UI unlocks/locks correctly.
@@ -369,25 +358,25 @@ export function useStudyDesignPage(): StudyDesignPageApi {
             }));
         }
 
-        // Update original first
-        useStudyDesigner.getState().updateOriginal(study);
-
-        // Re-fetch draft in case we just updated it
-        const updatedDraft = useStudyDesigner.getState().draft;
-
-        // Check if draft has unsaved changes
-        const projectedUpdate = projectStudyToUpdate(study);
-        const draftHasChanges = !areStudiesEqual(updatedDraft, projectedUpdate);
-
-        // If draft has no real changes, sync it with the new data. This
-        // prevents false "unsaved changes" warnings.
-        if (!draftHasChanges) {
-            useStudyDesigner.setState({
-                draft: projectedUpdate,
-                syncStatus: 'synced',
-            });
+        if (study.updated_at === currentOriginal.updated_at) {
+            // Same content, maybe listed in another order: take only what moves without it.
+            const { state, participant_count } = study;
+            useStudyDesigner
+                .getState()
+                .updateOriginal({ ...currentOriginal, state, participant_count });
+            return;
         }
-        // Otherwise, keep the draft as-is (user has real unsaved changes).
+
+        const server = applyTranslationDefaults(study);
+        const resolution = resolveServerConflict(
+            useStudyDesigner.getState().draft ?? currentDraft,
+            projectStudyToUpdate(server),
+            projectStudyToUpdate(currentOriginal)
+        );
+        // The same text changed on both sides: keep the old date, so that saving is refused
+        // (409) and the person is told, instead of overwriting without a word.
+        if (resolution.kind !== 'merged' || resolution.warnings.length > 0) return;
+        useStudyDesigner.setState({ original: server, draft: resolution.merged });
     }, [study, setStudy]);
 
     // ── Derived: dirty / lock / validation ────────────────────────
@@ -575,6 +564,9 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         setActiveLocale,
         save,
         blocker,
+        isBackupOffered,
+        restoreBackup,
+        discardBackup,
         isDirty,
         isFullyReadOnly,
         isStructureLocked,

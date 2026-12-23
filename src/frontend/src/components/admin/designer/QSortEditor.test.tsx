@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { renderWithStore } from '@/test-utils/renderWithStore';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { toast } from 'sonner';
+import { useStudyDesigner } from '@/store/useStudyDesigner';
 import QSortEditor from './QSortEditor';
 
 vi.mock('sonner', () => ({
@@ -219,6 +221,43 @@ describe('QSortEditor', () => {
                 name: 'Reorder s1',
             });
             expect(dragHandle).toHaveClass('cursor-grab');
+        });
+
+        it('keeps the text written in a language the statement did not have', async () => {
+            const user = userEvent.setup();
+            const statement = {
+                code: 's1',
+                translations: [{ language_code: 'en', text: 'Existing Statement' }],
+            };
+            renderEditor({ activeLocale: 'fr', draft: { statements: [statement] } });
+
+            await user.click(screen.getByTitle(/click.to.edit/i));
+            await user.keyboard('Énoncé'); // The text field takes the focus.
+            await user.click(screen.getByRole('button', { name: 'Save s1' }));
+
+            expect(useStudyDesigner.getState().draft?.statements?.[0]?.translations).toEqual([
+                { language_code: 'en', text: 'Existing Statement' },
+                { language_code: 'fr', text: 'Énoncé' },
+            ]);
+        });
+
+        it('refuses a code that another statement has, and stays open', async () => {
+            const user = userEvent.setup();
+            const second = { code: 's2', translations: [{ language_code: 'en', text: 'Two' }] };
+            const statements = [...mockDraft.statements, second];
+            renderEditor({ draft: { statements } });
+
+            await user.click(screen.getByText('Two'));
+            const code = screen.getByDisplayValue('s2');
+            await user.clear(code);
+            await user.type(code, 's1');
+            await user.click(screen.getByRole('button', { name: 'Save s2' }));
+
+            expect(toast.error).toHaveBeenCalledWith(
+                'This code is already used by another statement.'
+            );
+            expect(screen.getByRole('button', { name: 'Save s2' })).toBeInTheDocument();
+            expect(useStudyDesigner.getState().draft?.statements).toEqual(statements);
         });
 
         it('names the save/cancel controls by the statement code being edited (Task 6.7c)', async () => {

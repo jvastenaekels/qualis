@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useStudyPersistence } from './useStudyPersistence';
 import { useStudyDesigner } from '@/store/useStudyDesigner';
-import { useUpdateStudyApiAdminStudiesSlugPatch } from '@/api/generated';
+import {
+    getGetStudyApiAdminStudiesSlugGetQueryKey,
+    useUpdateStudyApiAdminStudiesSlugPatch,
+} from '@/api/generated';
 import { toast } from 'sonner';
 import { useBlocker } from 'react-router-dom';
 
@@ -25,6 +28,8 @@ function restoreLocalStorage(): void {
 // Mock dependencies
 vi.mock('@/store/useStudyDesigner');
 vi.mock('@/api/generated');
+const cache = vi.hoisted(() => ({ setQueryData: vi.fn() }));
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => cache }));
 vi.mock('@/utils/mergeStudy', () => ({
     mergeStudyUpdates: vi.fn((draft, server) => ({
         success: true,
@@ -137,6 +142,20 @@ describe('useStudyPersistence', () => {
         expect(mockSetSyncStatus).toHaveBeenCalledWith('synced');
     });
 
+    it('the rest of the application sees the study as it was saved', async () => {
+        vi.mocked(getGetStudyApiAdminStudiesSlugGetQueryKey).mockReturnValue(['study'] as never);
+        mockStoreState({ draft: { slug: 'test-study' }, syncStatus: 'modified' });
+        const saved = { id: 1, slug: 'test-study', updated_at: '2026-01-02T00:00:00Z' };
+        mockMutateAsync.mockResolvedValue(saved);
+        const { result } = renderHook(() => useStudyPersistence());
+
+        await act(async () => {
+            await result.current.save();
+        });
+        expect(getGetStudyApiAdminStudiesSlugGetQueryKey).toHaveBeenCalledWith('test-study');
+        expect(cache.setQueryData).toHaveBeenCalledWith(['study'], saved);
+    });
+
     it('should keep a successful save synced when localStorage backup is unavailable', async () => {
         const draft = { slug: 'test-study', statements: [] };
         mockStoreState({ draft, syncStatus: 'modified' });
@@ -181,6 +200,23 @@ describe('useStudyPersistence', () => {
         expect(backup).toContain('"slug":"test-study"');
         expect(backup).toContain('"_study_id":"orig-id"');
         vi.useRealTimers();
+    });
+
+    it('backs up the last words before the request, and forgets them once saved', async () => {
+        const draft = { slug: 'test-study', statements: ['just typed'] };
+        mockStoreState({ draft, original: { id: 1, slug: 'test-study' }, syncStatus: 'modified' });
+        const backup = () => localStorage.getItem('qualis-draft-backup-test-study');
+        let during: string | null = null;
+        mockMutateAsync.mockImplementation(async () => {
+            during = backup();
+            return { id: 1, slug: 'test-study' };
+        });
+
+        const { result } = renderHook(() => useStudyPersistence());
+        await act(async () => result.current.save());
+
+        expect(during).toContain('just typed');
+        expect(backup()).toBeNull();
     });
 
     it('should handle 409 conflict and merge', async () => {
@@ -326,6 +362,12 @@ describe('useStudyPersistence', () => {
 
         it("reaches 'error' when the save fails for a generic reason", async () => {
             expect(await failASave(new Error('network down'))).toContain('error');
+        });
+
+        it('says why the server refused', async () => {
+            const why = 'Two statements have the same code: s1.';
+            await failASave({ status: 400, message: why });
+            expect(toast.error).toHaveBeenCalledWith(expect.anything(), { description: why });
         });
 
         it("reaches 'error' when a 409 cannot be merged", async () => {

@@ -42,6 +42,8 @@ export interface StudyDesignerState {
     activeLocale: string;
     syncStatus: SyncStatus;
     lastSavedAt: Date | null;
+    /** The study's texts in the languages turned off since it was opened, to give them back. */
+    removedTranslations: Record<string, StudyTranslationCreate>;
 
     // Actions
     setStudy: (study: StudyRead) => void;
@@ -60,16 +62,17 @@ export interface StudyDesignerState {
 }
 
 /**
- * Utility to project a full StudyRead object into a StudyUpdate object,
- * ensuring consistency between server state and designer draft.
+ * Utility to project a full StudyRead object into a StudyUpdate object, in the same
+ * normalised form as the draft: both can then be compared and merged.
  */
 export function projectStudyToUpdate(study: StudyRead): StudyUpdate {
-    return {
+    const update: StudyUpdate = {
         slug: study.slug,
         state: study.state,
         grid_config: study.grid_config,
-        presort_config: normalisePresortConfig(study.presort_config),
-        postsort_config: study.postsort_config,
+        // Copies: the questions are normalised in place below.
+        presort_config: structuredClone(study.presort_config),
+        postsort_config: structuredClone(study.postsort_config),
         default_language: study.default_language,
         show_statement_codes: study.show_statement_codes,
         randomize_statement_order: study.randomize_statement_order,
@@ -106,6 +109,8 @@ export function projectStudyToUpdate(study: StudyRead): StudyUpdate {
         })),
         last_updated_at: study.updated_at,
     };
+    normalizeStudyData(update);
+    return update;
 }
 
 /**
@@ -149,7 +154,8 @@ function normalizeLocalizedField(
     if (field && typeof field === 'object') {
         const localized = field as Record<string, string>;
         const sourceVal = localized[defaultLang] || (Object.values(localized)[0] ?? '') || '';
-        const result: Record<string, string> = {};
+        // A language that was removed keeps its text here: putting it back finds it again.
+        const result: Record<string, string> = { ...localized };
         for (const lang of availableLanguages) {
             result[lang] = localized[lang] || sourceVal;
         }
@@ -236,6 +242,12 @@ function normalizeStudyData(draft: StudyUpdate) {
     }
 }
 
+/** The questions are asked in the order of their keys, which the comparison below sorts. */
+const questionOrder = (study: StudyUpdate) => [
+    Object.keys(presortFields(study)),
+    Object.keys(postsortConfig(study)?.questions ?? {}),
+];
+
 /**
  * Compares two study objects by ignoring internal state fields.
  */
@@ -244,8 +256,8 @@ export function areStudiesEqual(a: StudyUpdate | null, b: StudyUpdate | null): b
     if (!a || !b) return false;
 
     // With stripInternalFields sorting keys, JSON.stringify becomes deterministic
-    const processedA = stripInternalFields(a);
-    const processedB = stripInternalFields(b);
+    const processedA = [stripInternalFields(a), questionOrder(a)];
+    const processedB = [stripInternalFields(b), questionOrder(b)];
 
     const jsonA = JSON.stringify(processedA);
     const jsonB = JSON.stringify(processedB);
@@ -264,14 +276,15 @@ export const useStudyDesigner = create<StudyDesignerState>((set) => ({
     activeLocale: 'en',
     syncStatus: 'synced',
     lastSavedAt: null,
+    removedTranslations: {},
 
     setStudy: (study: StudyRead) => {
         const draft = projectStudyToUpdate(study);
-        normalizeStudyData(draft);
         const firstLang = study.default_language || study.translations?.[0]?.language_code || 'en';
         set((state: StudyDesignerState) => ({
             original: study,
             draft,
+            removedTranslations: state.original?.id === study.id ? state.removedTranslations : {},
             // After a save the same study comes back: stay on the language being edited.
             activeLocale:
                 state.original?.id === study.id &&

@@ -22,21 +22,26 @@ interface LanguageManagerModalProps {
 
 const LanguageManagerModal = ({ isOpen, onClose }: LanguageManagerModalProps) => {
     const { t } = useTranslation();
-    const { draft, original, updateDraft } = useStudyDesigner();
+    const { draft, original, removedTranslations, updateDraft } = useStudyDesigner();
 
     if (!draft) return null;
 
     const activeLanguageCodes = (draft.translations || []).map((t) => t.language_code);
 
     const handleActivate = (langCode: string) => {
-        // Check if this language exists in the original (saved) study
-        // If so, restore it instead of copying from source.
-        const existingTranslation = original?.translations?.find(
-            (t) => t.language_code === langCode
-        );
+        // Give back the texts this language had: just before it was turned off, or else as saved.
+        const existingTranslation =
+            removedTranslations[langCode] ??
+            original?.translations?.find((t) => t.language_code === langCode);
 
         if (existingTranslation) {
-            updateDraft((d) => applyLanguageRestore(d, langCode, original));
+            const translations = [existingTranslation];
+            updateDraft((d) =>
+                applyLanguageRestore(d, langCode, {
+                    translations,
+                    statements: original?.statements,
+                })
+            );
             return;
         }
 
@@ -46,6 +51,12 @@ const LanguageManagerModal = ({ isOpen, onClose }: LanguageManagerModalProps) =>
     const handleDeactivate = (langCode: string) => {
         if (langCode === 'en' && activeLanguageCodes.length === 1) return; // Prevent last language removal
 
+        const removed = draft.translations?.find((t) => t.language_code === langCode);
+        if (removed) {
+            useStudyDesigner.setState({
+                removedTranslations: { ...removedTranslations, [langCode]: removed },
+            });
+        }
         updateDraft((d) => {
             // Remove the translation object entirely to disable the language
             d.translations = (d.translations || []).filter((t) => t.language_code !== langCode);

@@ -1292,6 +1292,12 @@
                 "required": "Required",
                 "reset_defaults": "Reset to defaults"
             },
+            "backup": {
+                "title": "Restore your unsaved changes?",
+                "description": "This browser kept changes to this study that were never saved. Restore them to check and save them, or discard them for good.",
+                "restore": "Restore",
+                "discard": "Discard"
+            },
             "unsaved_changes": {
                 "title": "Unsaved changes",
                 "description": "You have unsaved changes in your study design. If you leave now, these changes will be lost.",
@@ -1569,6 +1575,7 @@
                     "reset_codes": "Reset codes",
                     "confirm_reset_codes": "Are you sure you want to re-sequence all statement codes (s1, s2, s3...)?",
                     "codes_reset": "Statement codes re-sequenced",
+                    "code_taken": "This code is already used by another statement.",
                     "save_item": "Save {{code}}",
                     "cancel_edit": "Cancel editing {{code}}",
                     "reorder_item": "Reorder {{code}}"

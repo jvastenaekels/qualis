@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useStudyDesigner } from './useStudyDesigner';
-import type { StudyRead } from '@/api/model';
+import { areStudiesEqual, useStudyDesigner } from './useStudyDesigner';
+import type { StudyRead, StudyUpdate } from '@/api/model';
 
 const MOCK_STUDY: StudyRead = {
     id: 1,
@@ -188,5 +188,72 @@ describe('useStudyDesigner - setStudy keeps the edited language', () => {
         useStudyDesigner.getState().setActiveLocale('fi');
         useStudyDesigner.getState().setStudy(MOCK_STUDY);
         expect(useStudyDesigner.getState().activeLocale).toBe('en');
+    });
+});
+
+describe('useStudyDesigner - a language that is removed', () => {
+    const label = { en: 'Age', fr: 'Âge' };
+    const options = [{ value: 'y', label: { en: 'Young', fr: 'Jeune' } }];
+    const question = { type: 'select', label, placeholder: { en: 'Pick', fr: 'Choisir' }, options };
+    const study = {
+        ...MOCK_STUDY,
+        default_language: 'en',
+        translations: [
+            { language_code: 'en', title: 'Study' },
+            { language_code: 'fr', title: 'Étude' },
+        ],
+        presort_config: { enabled: true, fields: { age: question } },
+        postsort_config: { questions: { why: question } },
+    } as unknown as StudyRead;
+    const remove = (language: string) =>
+        useStudyDesigner.getState().updateDraft((d) => {
+            d.translations = d.translations?.filter((tr) => tr.language_code !== language);
+        });
+    const questions = () => {
+        const { presort_config, postsort_config } = useStudyDesigner.getState().draft as {
+            presort_config: { fields: { age: unknown } };
+            postsort_config: { questions: { why: unknown } };
+        };
+        return [presort_config.fields.age, postsort_config.questions.why];
+    };
+
+    it('keeps its version of the questions, for the day it comes back', () => {
+        useStudyDesigner.getState().setStudy(study);
+        remove('fr');
+        expect(questions()).toEqual([question, question]);
+    });
+
+    it('fills a language never used from the default one, as before', () => {
+        useStudyDesigner.getState().setStudy(study);
+        useStudyDesigner.getState().updateDraft((d) => {
+            d.translations?.push({ language_code: 'fi', title: '' } as never);
+        });
+        expect(questions()[0]).toMatchObject({
+            label: { en: 'Age', fr: 'Âge', fi: 'Age' },
+            options: [{ value: 'y', label: { fi: 'Young' } }],
+        });
+    });
+});
+
+describe('areStudiesEqual and the order of the questions', () => {
+    const age = { type: 'number', label: { en: 'Age' } };
+    const city = { type: 'text', label: { en: 'City' } };
+    const presort = (fields: object) =>
+        ({ presort_config: { enabled: true, fields } }) as unknown as StudyUpdate;
+    const postsort = (questions: object) =>
+        ({ postsort_config: { questions } }) as unknown as StudyUpdate;
+
+    it.each([
+        ['first', presort],
+        ['last', postsort],
+    ])('sees questions moved in the %s questionnaire', (_name, withQuestions) => {
+        const study = withQuestions({ age, city });
+        expect(areStudiesEqual(study, withQuestions({ city, age }))).toBe(false);
+        expect(areStudiesEqual(study, withQuestions({ age, city }))).toBe(true);
+    });
+
+    it('ignores the order of the settings inside a question', () => {
+        const settings = { label: { en: 'Age' }, type: 'number' };
+        expect(areStudiesEqual(presort({ age }), presort({ age: settings }))).toBe(true);
     });
 });

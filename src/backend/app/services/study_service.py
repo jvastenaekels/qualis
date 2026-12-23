@@ -12,6 +12,8 @@ Submission and data-export logic live in dedicated services:
 import hashlib
 import json
 import logging
+from collections import Counter
+from collections.abc import Iterable
 from typing import Any, cast
 from uuid import UUID
 
@@ -19,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import flag_modified
 
 from ..exceptions import ConflictError, NotFoundError, ValidationError
 from ..models import (
@@ -223,6 +226,8 @@ class StudyService:
             if study.updated_at > study_update.last_updated_at:
                 raise ConflictError("Study has been modified by another user.")
 
+        await StudyService._refuse_repeats(db, study, study_update)
+
         try:
             # Basic fields
             update_data = study_update.model_dump(exclude_unset=True)
@@ -234,6 +239,9 @@ class StudyService:
 
                     value = await get_password_hash_async(value)
                 setattr(study, field, value)
+                if field in ("presort_config", "postsort_config"):
+                    # Two dicts are equal whatever their order: say that it moved.
+                    flag_modified(study, field)
 
             # Grid config
             if study_update.grid_config is not None:
@@ -249,15 +257,54 @@ class StudyService:
             if study_update.statements is not None:
                 await StudyService._sync_statements(db, study, study_update.statements)
 
+            # Texts and statements live in other tables: the study's own row would not
+            # move, and the check above would miss them.
+            study.updated_at = func.now()
             await db.commit()
         except IntegrityError as e:
             await db.rollback()
             logger.error("Integrity check failed during study update: %s", e)
-            raise ConflictError(
-                "Database integrity check failed (possibly duplicate statement codes)"
+            # Not a ConflictError: the designer answers a 409 by merging and saving again.
+            raise ValidationError(
+                "The study could not be saved: a code, a language or the address "
+                "is already used."
             )
 
-        return await StudyService._get_study_or_raise(db, study.slug)
+        slug = study.slug
+        db.expire(study, ["statements"])  # Read them again, in their new order.
+        return await StudyService._get_study_or_raise(db, slug)
+
+    @staticmethod
+    async def _refuse_repeats(
+        db: AsyncSession, study: Study, study_update: StudyUpdate
+    ) -> None:
+        """Name what is there twice, before anything is written."""
+
+        def refuse(values: Iterable[str], message: str) -> None:
+            repeated = [value for value, n in Counter(values).items() if n > 1]
+            if repeated:
+                raise ValidationError(f"{message}: {', '.join(repeated)}.")
+
+        if study_update.slug and study_update.slug != study.slug:
+            taken = await db.scalar(
+                select(Study.id).where(Study.slug == study_update.slug)
+            )
+            if taken is not None:
+                raise ValidationError("A study with this address already exists.")
+        refuse(
+            (t.language_code for t in study_update.translations or []),
+            "The study has more than one text in",
+        )
+        statements = study_update.statements or []
+        refuse(
+            (s.code for s in statements),
+            "Two statements have the same code",
+        )
+        for statement in statements:
+            refuse(
+                (t.language_code for t in statement.translations),
+                f"Statement {statement.code} has more than one text in",
+            )
 
     @staticmethod
     def _sync_translations(study: Study, translations_in: list[Any]) -> None:

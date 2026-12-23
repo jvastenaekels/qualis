@@ -18,7 +18,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.limiter import limiter
-from app.models import Study
+from app.models import Study, StudyState
 from app.utils.security import get_password_hash
 
 
@@ -330,3 +330,50 @@ class TestConsentRequiresStudyPassword:
         )
         assert 400 <= resp.status_code < 500
         assert "consent has not been recorded" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_participants_get_the_statements_in_the_researchers_order(
+    client, db, seed_study, test_user, auth_token_factory
+):
+    headers = auth_token_factory(test_user)
+    url = f"/api/admin/studies/{seed_study.slug}"
+    study = (await client.get(url, headers=headers)).json()
+    moved = [
+        {
+            "code": s["code"],
+            "translations": [{"language_code": "en", "text": s["code"]}],
+        }
+        for s in reversed(study["statements"])
+    ]
+    order = [s["code"] for s in moved]
+
+    saved = await client.patch(url, headers=headers, json={"statements": moved})
+    # The designer goes on from this answer.
+    assert [s["code"] for s in saved.json()["statements"]] == order
+
+    seed_study.state = StudyState.active
+    await db.commit()
+    db.expire_all()  # The requests share this session: make them read the rows.
+    public = (await client.get(f"/api/study/{study['slug']}")).json()
+    assert [s["code"] for s in public["statements"]] == order
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("config", "questions"),
+    [("presort_config", "fields"), ("postsort_config", "questions")],
+)
+async def test_the_order_of_the_questions_is_saved(
+    config, questions, client, db, seed_study, test_user, auth_token_factory
+):
+    headers = auth_token_factory(test_user)
+    url = f"/api/admin/studies/{seed_study.slug}"
+    asked = {key: {"type": "text", "label": {"en": key}} for key in ("b", "a", "c")}
+
+    for order in (["b", "a", "c"], ["c", "b", "a"]):
+        body = {config: {questions: {key: asked[key] for key in order}}}
+        assert (await client.patch(url, headers=headers, json=body)).status_code == 200
+        db.expire_all()  # The requests share this session: make them read the rows.
+        study = (await client.get(url, headers=headers)).json()
+        assert list(study[config][questions]) == order

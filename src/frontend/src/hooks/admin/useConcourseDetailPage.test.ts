@@ -545,6 +545,61 @@ describe('useConcourseDetailPage', () => {
         expect(result.current.newLangCode).toBe('');
     });
 
+    it('saves a text under the language it was opened in', async () => {
+        const mutateAsync = vi.fn().mockResolvedValue({});
+        mockUpdateItemHook.mockReturnValue({ mutateAsync, isPending: false });
+        const { result } = renderHook(() => useConcourseDetailPage(), {
+            wrapper: AllTheProviders,
+        });
+        act(() => result.current.startEdit(mockItems[2]));
+        act(() => result.current.setActiveLocale('fr'));
+        await act(async () => result.current.saveEdit(mockItems[2]));
+        expect(mutateAsync.mock.calls[0][0].data.translations).toEqual([
+            { language_code: 'fr', text: 'Salut' },
+            { language_code: 'en', text: 'Hola' },
+        ]);
+    });
+
+    describe('a language that no statement has yet', () => {
+        const withFinnish = () => {
+            const mutateAsync = vi.fn().mockResolvedValue({});
+            mockUpdateItemHook.mockReturnValue({ mutateAsync, isPending: false });
+            const hook = renderHook(() => useConcourseDetailPage(), { wrapper: AllTheProviders });
+            act(() => hook.result.current.setNewLangCode('fi'));
+            act(() => hook.result.current.confirmAddLanguage());
+            return { ...hook, mutateAsync };
+        };
+        const sent = (mutateAsync: ReturnType<typeof vi.fn>) =>
+            mutateAsync.mock.calls[0]?.[0].data.translations;
+
+        it('stays selected, and is listed as missing everywhere', () => {
+            const { result } = withFinnish();
+            expect(result.current.activeLocale).toBe('fi');
+            expect(result.current.languages).toEqual(['en', 'fr', 'fi']);
+            expect(result.current.missingCountByLang.fi).toBe(3);
+            expect(result.current.commonLanguages.map((l) => l.code)).not.toContain('fi');
+        });
+
+        it('opens a statement with an empty text, and adds what is typed', async () => {
+            const { result, mutateAsync } = withFinnish();
+            act(() => result.current.startEdit(mockItems[0]));
+            expect(result.current.editText).toBe('');
+            act(() => result.current.setEditText('Hei maailma'));
+            await act(async () => result.current.saveEdit(mockItems[0]));
+            expect(sent(mutateAsync)).toEqual([
+                { language_code: 'en', text: 'Hello world' },
+                { language_code: 'fi', text: 'Hei maailma' },
+            ]);
+        });
+
+        it('adds no empty translation when nothing is typed', async () => {
+            const { result, mutateAsync } = withFinnish();
+            act(() => result.current.startEdit(mockItems[0]));
+            await act(async () => result.current.saveEdit(mockItems[0]));
+            expect(sent(mutateAsync)).toEqual([{ language_code: 'en', text: 'Hello world' }]);
+        });
+    });
+
     it('exportCsv produces a CSV blob and triggers a download', () => {
         const createObjectURL = vi.fn().mockReturnValue('blob:mock');
         const revokeObjectURL = vi.fn();

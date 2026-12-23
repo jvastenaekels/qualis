@@ -97,22 +97,126 @@ describe('mergeStudyUpdates', () => {
         expect(result.conflicts).toContain('grid_config');
     });
 
-    it('should detect conflict on array modifications (Statements) - Strict V1 Logic', () => {
-        // Currently we flag conflict if ANYONE touched statements while another touched them
-        const base = createBase({ statements: [] });
-        // @ts-expect-error
-        const local = createBase({
-            statements: [{ code: 'S1', translations: [] }],
+    describe('two people working on the statements', () => {
+        const card = (code: string, en: string, fr?: string) => ({
+            code,
+            translations: [
+                { language_code: 'en', text: en },
+                ...(fr === undefined ? [] : [{ language_code: 'fr', text: fr }]),
+            ],
         });
-        // @ts-expect-error
-        const server = createBase({
-            statements: [{ code: 'S2', translations: [] }],
+        const base = createBase({
+            statements: [card('s1', 'One', 'Un'), card('s2', 'Two', 'Deux')],
+        });
+        const merge = (local: StudyUpdate['statements'], server: StudyUpdate['statements']) =>
+            mergeStudyUpdates(
+                createBase({ statements: local }),
+                createBase({ statements: server }),
+                base,
+                'local-wins'
+            );
+
+        it('keeps both when they edit different statements, or different languages of one', () => {
+            const result = merge(
+                [card('s1', 'One!', 'Un'), card('s2', 'Two', 'Deux')],
+                [card('s1', 'One', 'Un !'), card('s2', 'Two!', 'Deux')]
+            );
+            expect(result.merged?.statements).toEqual([
+                card('s1', 'One!', 'Un !'),
+                card('s2', 'Two!', 'Deux'),
+            ]);
+            expect(result.warnings).toEqual([]);
         });
 
-        const result = mergeStudyUpdates(local, server, base);
+        it('names the text that both changed, and keeps the local one', () => {
+            const result = merge(
+                [card('s1', 'Mine', 'Un'), card('s2', 'Two', 'Deux')],
+                [card('s1', 'Theirs', 'Un'), card('s2', 'Two', 'Deux !')]
+            );
+            expect(result.merged?.statements).toEqual([
+                card('s1', 'Mine', 'Un'),
+                card('s2', 'Two', 'Deux !'),
+            ]);
+            expect(result.warnings).toEqual(['s1 (en)']);
+        });
 
-        // V1 logic is strict on arrays
-        expect(result.success).toBe(false);
-        expect(result.conflicts).toContain('statements');
+        it('keeps what each added and removed', () => {
+            const result = merge(
+                [card('s2', 'Two', 'Deux'), card('mine', 'M')],
+                [card('s1', 'One', 'Un'), card('s2', 'Two', 'Deux!'), card('imported', 'I')]
+            );
+            expect(result.merged?.statements?.map((s) => s.code)).toEqual([
+                's2',
+                'mine',
+                'imported',
+            ]);
+            expect(result.warnings).toEqual([]);
+        });
+
+        it('says so when one removed what the other rewrote', () => {
+            const result = merge(
+                [card('s2', 'Two', 'Deux'), card('s3', 'New')],
+                [card('s1', 'Rewritten', 'Un'), card('s2', 'Two', 'Deux')]
+            );
+            expect(result.merged?.statements?.map((s) => s.code)).toEqual(['s2', 's3']);
+            expect(result.warnings).toEqual(['s1']);
+        });
+
+        it('takes the order that changed', () => {
+            const [one, two] = [card('s1', 'One', 'Un'), card('s2', 'Two', 'Deux')];
+            const reworded = card('s1', 'One!', 'Un');
+            const codes = (r: ReturnType<typeof merge>) => r.merged?.statements?.map((s) => s.code);
+            expect(codes(merge([two, one], [reworded, two]))).toEqual(['s2', 's1']);
+            expect(codes(merge([reworded, two], [two, one]))).toEqual(['s2', 's1']);
+        });
+
+        it('never gives a text to another statement when one side renumbered the codes', () => {
+            const [one, two] = [card('s1', 'One', 'Un'), card('s2', 'Two', 'Deux')];
+            const translated = [card('s1', 'One', 'Premier'), two];
+            // Statement one removed or moved, then "Reset codes".
+            for (const renumbered of [
+                [card('s1', 'Two', 'Deux')],
+                [card('s1', 'Two', 'Deux'), card('s2', 'One', 'Un')],
+            ]) {
+                expect(merge(translated, renumbered)).toMatchObject({
+                    merged: { statements: translated },
+                    warnings: ['statements'],
+                });
+                expect(merge(renumbered, translated)).toMatchObject({
+                    merged: { statements: renumbered },
+                    warnings: ['statements'],
+                });
+                expect(merge([one, two], renumbered)).toMatchObject({
+                    merged: { statements: renumbered },
+                    warnings: [],
+                });
+            }
+        });
+
+        it('does not lose a statement whose code is there twice', () => {
+            const twice = [card('s1', 'One', 'Un'), card('s1', 'Again'), card('s2', 'Two', 'Deux')];
+            const result = merge(twice, [card('s1', 'Theirs', 'Un'), card('s2', 'Two', 'Deux')]);
+            expect(result.merged?.statements).toEqual(twice);
+            expect(result.warnings).toEqual(['statements']);
+        });
+    });
+
+    it('merges the texts of a study by language and by field', () => {
+        const texts = (language_code: string, title: string, description: string) => ({
+            language_code,
+            title,
+            description,
+        });
+        const of = (...translations: unknown[]) =>
+            createBase({ translations: translations as StudyUpdate['translations'] });
+        const result = mergeStudyUpdates(
+            of(texts('en', 'Mine', 'About'), texts('fr', 'Titre', 'À propos')),
+            of(texts('en', 'Title', 'Theirs'), texts('fr', 'Le leur', 'À propos')),
+            of(texts('en', 'Title', 'About'), texts('fr', 'Titre', 'À propos'))
+        );
+        expect(result.merged?.translations).toEqual([
+            texts('en', 'Mine', 'Theirs'),
+            texts('fr', 'Le leur', 'À propos'),
+        ]);
     });
 });
