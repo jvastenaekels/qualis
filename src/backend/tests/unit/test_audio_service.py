@@ -49,6 +49,22 @@ def test_sniff_mime_rejects_content_that_is_not_audio_with_400() -> None:
     assert "Invalid file type" in err.detail
 
 
+@pytest.mark.parametrize(
+    "header",
+    [
+        b"\x00\x00\x00\x1cftypiso5\x00\x00\x02\x00iso5iso6mp41",  # libmagic: video/mp4
+        b"\x00\x00\x00\x1cftypM4A \x00\x00\x02\x00M4A mp42isom",  # libmagic: audio/x-m4a
+    ],
+)
+def test_sniff_mime_accepts_what_safari_records(header: bytes) -> None:
+    assert sniff_mime(header + b"\x00" * 64) == "audio/mp4"
+
+
+def test_sniff_mime_still_refuses_other_media() -> None:
+    png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + b"\x00" * 64
+    assert _rejected(sniff_mime, png).status_code == 400
+
+
 def test_sniff_mime_returns_what_libmagic_detected_when_allowlisted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

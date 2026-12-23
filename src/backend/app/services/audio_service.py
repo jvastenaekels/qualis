@@ -52,6 +52,10 @@ def validate_question_key(question_key: str) -> None:
         raise AudioUploadRejected(400, "Invalid question_key format")
 
 
+# What libmagic calls the audio-only MP4 files Safari records.
+_MIME_ALIASES = {"video/mp4": "audio/mp4", "audio/x-m4a": "audio/mp4"}
+
+
 def sniff_mime(content: bytes) -> str:
     """Size cap, then the MIME type from magic bytes — never from the client.
 
@@ -63,7 +67,8 @@ def sniff_mime(content: bytes) -> str:
         raise AudioUploadRejected(
             413, f"File too large. Max: {settings.AUDIO_MAX_FILE_SIZE_MB}MB"
         )
-    mime: str = magic.from_buffer(content, mime=True)
+    detected: str = magic.from_buffer(content, mime=True)
+    mime = _MIME_ALIASES.get(detected, detected)
     if mime not in settings.AUDIO_ALLOWED_MIME_TYPES:
         allowed = ", ".join(settings.AUDIO_ALLOWED_MIME_TYPES)
         raise AudioUploadRejected(400, f"Invalid file type: {mime}. Allowed: {allowed}")

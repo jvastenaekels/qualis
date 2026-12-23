@@ -16,6 +16,7 @@ from unittest.mock import MagicMock
 from typing import Any
 import pytest
 
+from app.models import ParticipantStatus
 from app.services.export_service import ExportService
 
 
@@ -375,7 +376,10 @@ class TestQuestionnaireOptions:
             {"fields" if section == "presort" else "questions": {"choice": question}},
         )
         participant = MockParticipant([])
-        setattr(participant, f"{section}_answers", {"choice": answer})
+        if section == "presort":
+            participant.presort_answers = {"choice": answer}
+        else:
+            participant.postsort_answers = {"questions_answers": {"choice": answer}}
 
         rows = list(
             csv.DictReader(
@@ -405,6 +409,124 @@ class TestQuestionnaireOptions:
 
         assert "- Alpha: Alpha" in codebook
         assert "- b: Bêta" in codebook
+
+
+class TestFinalQuestionnaireInCsv:
+    """The answers as the survey really stores them, under ``questions_answers``."""
+
+    QUESTIONS = {
+        "q1": {
+            "type": "radio",
+            "label": {"en": "Agree"},
+            "options": [{"value": "yes", "label": {"en": "Yes, I do"}}],
+        },
+        "q2": {
+            "type": "checkbox",
+            "label": "Topics",
+            "options": [{"value": "a", "label": "Air"}, "b"],
+        },
+        "q3": {"type": "text_audio", "label": "Why"},
+    }
+
+    def _row(self, postsort_answers, recordings=()) -> dict[str, str]:
+        study = MockStudy([MockStatement(id=1, code="S1")])
+        study.postsort_config = {"questions": self.QUESTIONS}
+        participant = MockParticipant([MockQSortEntry(1, 0)])
+        participant.postsort_answers = postsort_answers
+        participant.audio_recordings = list(recordings)
+        content = ExportService.generate_csv(study, [participant])
+        return next(csv.DictReader(io.StringIO(content)))
+
+    def test_csv_has_the_final_questionnaire_answers(self):
+        row = self._row(
+            {
+                "questions_answers": {"q1": "yes", "q2": ["a", "b"], "q3": "=cmd"},
+                "missing_statement": "=cmd",
+                "general_comment": "ok",
+                "email": "p@example.org",
+                "interview_consent": True,
+                "newsletter_consent": False,
+            }
+        )
+
+        assert row["Post_Agree"] == "Yes, I do"
+        assert row["Post_Topics"] == "Air; b"
+        assert row["Post_Why"] == "'=cmd"
+        assert row["Missing_Statement"] == "'=cmd"
+        assert row["General_Comment"] == "ok"
+        assert row["Interview_Consent"] == "True"
+        assert row["Newsletter_Consent"] == "False"
+        assert not any("p@example.org" in cell for cell in row.values())
+
+    @pytest.mark.parametrize("answers", [{}, None, {"questions_answers": None}])
+    def test_csv_with_empty_postsort_answers(self, answers):
+        row = self._row(answers)
+
+        assert row["Post_Agree"] == row["Post_Topics"] == row["Post_Why"] == ""
+        assert row["Missing_Statement"] == row["Interview_Consent"] == ""
+
+    @pytest.mark.parametrize("unticked", [False, []])
+    def test_unticked_checkbox_exports_blank(self, unticked):
+        row = self._row({"questions_answers": {"q2": unticked}})
+
+        assert row["Post_Topics"] == ""
+
+    def test_question_audio_has_its_columns(self, monkeypatch):
+        from app.services import export_service as export_mod
+
+        monkeypatch.setattr(
+            export_mod.storage_service,
+            "generate_presigned_url",
+            MagicMock(return_value="https://audio.example/q3"),
+        )
+        recording = MagicMock(
+            question_key="question_q3",
+            s3_key="k",
+            duration_seconds=12.5,
+            file_size_bytes=2048,
+        )
+
+        row = self._row({}, [recording])
+
+        assert row["Post_Why_Audio_URL"] == "https://audio.example/q3"
+        assert row["Post_Why_Audio_Duration_Sec"] == "12.5"
+        assert row["Post_Why_Audio_FileSize_KB"] == "2.0"
+        assert "Post_Agree_Audio_URL" not in row
+
+    def test_r_kit_score_positions_are_unchanged(self):
+        """The R script reads scores by position: new columns only go at the end."""
+        study = MockStudy(
+            [MockStatement(id=i, code=f"S{i}", display_order=i) for i in (1, 2, 3)]
+        )
+        study.presort_config = {"fields": {"age": {"type": "number", "label": "Age"}}}
+        study.postsort_config = {"questions": self.QUESTIONS}
+
+        header = next(csv.reader(io.StringIO(ExportService.generate_csv(study, []))))
+
+        n_meta = 11
+        assert f"n_meta <- {n_meta}" in ExportService._generate_r_script(study)
+        assert header[n_meta : n_meta + 15 : 5] == ["S1", "S2", "S3"]
+
+
+def test_package_analysis_files_hold_completed_sorts_only():
+    study = MockStudy([MockStatement(id=1, code="S1")])
+    study.state = MagicMock(value="active")
+    study.participants = []
+    done, unfinished = (MockParticipant([MockQSortEntry(1, 0)]) for _ in range(2))
+    done.status = ParticipantStatus.completed
+    unfinished.status = ParticipantStatus.started
+
+    package = ExportService.generate_research_package(study, [done, unfinished])
+
+    with zipfile.ZipFile(io.BytesIO(package)) as zf:
+
+        def lines(name: str) -> list[str]:
+            return zf.read(name).decode().splitlines()
+
+        assert len(lines("data_all.csv")) == 1 + 2
+        assert len(lines("r_kit/q_data.csv")) == 1 + 1
+        assert len(lines("pqmethod/test-study.dat")) == 1 + 1
+        assert lines("pqmethod/test-study.ans")[1].endswith("  1")
 
 
 def test_r_kit_passes_statements_by_participants_to_analysis(tmp_path):

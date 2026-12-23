@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { AlertCircle, ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { SafeMarkdown } from '../SafeMarkdown';
 import { AudioRecorder } from '@/components/audio/AudioRecorder';
+import { CARD_COMMENT_MAX_LENGTH } from '@/constants/limits';
 import { useResponseStore } from '@/store/useResponseStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useSessionStore } from '@/store/useSessionStore';
@@ -223,7 +224,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
 
     const isCommentValid = (id: number) => {
         const comment = postsort.card_comments?.[id] || '';
-        const hasText = comment.length >= 2;
+        const hasText = comment.trim().length >= 2;
         const hasAudio = !!getAudioRecording(`card_${id}`);
         const isUploading = uploadingKeys.has(`card_${id}`);
         return hasText || hasAudio || isUploading; // Valid if text, audio, or upload in progress
@@ -392,6 +393,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                                 <div className="space-y-4">
                                     <Textarea
                                         id={`comment-${card.statementId}`}
+                                        maxLength={CARD_COMMENT_MAX_LENGTH}
                                         value={postsort.card_comments?.[card.statementId] || ''}
                                         onChange={(e) =>
                                             handleCommentChange(card.statementId, e.target.value)
@@ -587,6 +589,7 @@ export const Step1_Feedback: React.FC<Step1Props> = ({ onNext }) => {
                                     <div className="space-y-4">
                                         <Textarea
                                             value={postsort.card_comments[id]}
+                                            maxLength={CARD_COMMENT_MAX_LENGTH}
                                             onChange={(e) =>
                                                 handleCommentChange(id, e.target.value)
                                             }

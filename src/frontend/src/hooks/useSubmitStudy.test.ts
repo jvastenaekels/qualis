@@ -109,6 +109,27 @@ describe('useSubmitStudy', () => {
         });
     });
 
+    it('sends no blank comment and none longer than the server takes', async () => {
+        useResponseStore
+            .getState()
+            .setPostSortResponse('card_comments', { 1: '   ', 2: 'a'.repeat(2500) });
+        let qsort: { card_comment?: string }[] = [];
+        server.use(
+            http.post('/api/submit', async ({ request }) => {
+                qsort = ((await request.json()) as { qsort: typeof qsort }).qsort;
+                return HttpResponse.json({ success: true, confirmation_code: 'CONF123' });
+            })
+        );
+
+        const { result } = renderHook(() => useSubmitStudy(), { wrapper: AllTheProviders });
+        await act(async () => {
+            await result.current.submit();
+        });
+
+        expect(qsort[0]?.card_comment).toBeUndefined();
+        expect(qsort[1]?.card_comment).toHaveLength(2000);
+    });
+
     it('submits nothing in a tab that only the flag marks as a test', async () => {
         const submitted = vi.fn();
         server.use(

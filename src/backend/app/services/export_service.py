@@ -7,7 +7,7 @@ import zipfile
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from ..models import Participant, Study, Statement
+from ..models import Participant, ParticipantStatus, Statement, Study
 from ..schemas.memos import MemoRead
 from .storage_service import storage_service
 
@@ -76,6 +76,13 @@ class ExportService:
                 return ""
 
             q_config = config_dict.get(q_id, {})
+            if isinstance(value, list):
+                return "; ".join(
+                    get_value_label(config_dict, q_id, v, lang) for v in value
+                )
+            # Older sessions stored ``False`` for a checkbox question left empty.
+            if value is False and q_config.get("type") == "checkbox":
+                return ""
             options = q_config.get("options", [])
             if not options:
                 return str(value)
@@ -160,6 +167,28 @@ class ExportService:
                 ]
             )
 
+        # Added last: the R-Kit script reads the columns above by position.
+        audio_questions = [
+            k for k in postsort_keys if postsort_fields[k].get("type") == "text_audio"
+        ]
+        for k in audio_questions:
+            label = get_label(postsort_fields, k, header_lang)
+            header.extend(
+                [
+                    f"Post_{label}_Audio_URL",
+                    f"Post_{label}_Audio_Duration_Sec",
+                    f"Post_{label}_Audio_FileSize_KB",
+                ]
+            )
+        header.extend(
+            [
+                "Missing_Statement",
+                "General_Comment",
+                "Interview_Consent",
+                "Newsletter_Consent",
+            ]
+        )
+
         writer.writerow(header)
 
         # 3. Rows
@@ -218,6 +247,19 @@ class ExportService:
                         size_kb=round(audio_rec.file_size_bytes / 1024, 2),
                     )
 
+            def audio_cells(
+                key: str, recordings: dict[str, _AudioMapEntry] = audio_map
+            ) -> list[str]:
+                """URL, duration and size of one recording, blank without one."""
+                audio = recordings.get(key)
+                if not audio:
+                    return ["", "", ""]
+                return [
+                    audio["url"],
+                    str(audio["duration"]) if audio["duration"] else "",
+                    str(audio["size_kb"]),
+                ]
+
             # Build card comments map from qsort_entries
             comments_map = {
                 entry.statement_id: entry.card_comment or ""
@@ -238,37 +280,32 @@ class ExportService:
                 row.append(_csv_safe(comment))
 
                 # Audio (URL, Duration, FileSize)
-                audio_key = f"card_{s.id}"
-                audio_data = audio_map.get(audio_key)
-                if audio_data:
-                    row.append(str(audio_data["url"]))
-                    row.append(
-                        str(audio_data["duration"]) if audio_data["duration"] else ""
-                    )
-                    row.append(str(audio_data["size_kb"]))
-                else:
-                    row.extend(["", "", ""])  # No audio
+                row.extend(audio_cells(f"card_{s.id}"))
 
             # Postsort
+            postsort = p.postsort_answers or {}
+            questions_answers = postsort.get("questions_answers") or {}
             for k in postsort_keys:
-                val = p.postsort_answers.get(k)
+                val = questions_answers.get(k)
                 row.append(
                     _csv_safe(get_value_label(postsort_fields, k, val, header_lang))
                 )
 
             # Postsort Audio (missing_statement, etc.)
             if audio_enabled:
-                missing_audio = audio_map.get("missing_statement")
-                if missing_audio:
-                    row.append(str(missing_audio["url"]))
-                    row.append(
-                        str(missing_audio["duration"])
-                        if missing_audio["duration"]
-                        else ""
-                    )
-                    row.append(str(missing_audio["size_kb"]))
-                else:
-                    row.extend(["", "", ""])
+                row.extend(audio_cells("missing_statement"))
+
+            for k in audio_questions:
+                row.extend(audio_cells(f"question_{k}"))
+            # The e-mail address stays out: this file is made to be passed around.
+            for k in (
+                "missing_statement",
+                "general_comment",
+                "interview_consent",
+                "newsletter_consent",
+            ):
+                val = postsort.get(k)
+                row.append("" if val is None else _csv_safe(str(val)))
 
             writer.writerow(row)
 
@@ -403,6 +440,9 @@ class ExportService:
         """Generates a ZIP containing the complete research data package."""
         zip_buffer = io.BytesIO()
 
+        # Unfinished sorts stay in the raw data, not in the files made for analysis.
+        completed = [p for p in participants if p.status == ParticipantStatus.completed]
+
         # Sort statements for consistency
         sorted_statements = sorted(study.statements, key=lambda s: s.display_order)
 
@@ -432,15 +472,17 @@ class ExportService:
             )
             zip_file.writestr(
                 f"pqmethod/{study.slug}.dat",
-                ExportService._generate_dat(study, participants, sorted_statements),
+                ExportService._generate_dat(study, completed, sorted_statements),
             )
             zip_file.writestr(
                 f"pqmethod/{study.slug}.ans",
-                ExportService._generate_ans(study, participants),
+                ExportService._generate_ans(study, completed),
             )
 
             # 6. R-Kit
-            zip_file.writestr("r_kit/q_data.csv", csv_content)
+            zip_file.writestr(
+                "r_kit/q_data.csv", ExportService.generate_csv(study, completed)
+            )
             zip_file.writestr(
                 "r_kit/analysis.R", ExportService._generate_r_script(study)
             )

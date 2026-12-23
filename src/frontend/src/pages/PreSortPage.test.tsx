@@ -118,6 +118,55 @@ describe('PreSortPage', () => {
         await waitFor(() => expect(useSessionStore.getState().currentStep).toBe(3));
     });
 
+    describe('checkbox questions', () => {
+        const renderCheckbox = (
+            field: { required: boolean; options: string[] },
+            stored?: Record<string, unknown>
+        ) => {
+            useConfigStore.getState().setConfig({
+                ...mockConfig,
+                presort_config: { topics: { type: 'checkbox', label: 'Topics', ...field } },
+            } as unknown as import('../schemas/study').StudyConfig);
+            if (stored) {
+                useResponseStore.setState({ presort: stored as Record<string, string> });
+            }
+            renderWithProviders(<PreSortPage />);
+        };
+
+        const next = async () => {
+            const button = screen.getByRole('button');
+            await waitFor(() => expect(button).not.toBeDisabled());
+            fireEvent.click(button);
+            await waitFor(() => expect(useSessionStore.getState().currentStep).toBe(3));
+        };
+
+        it('submits with no box ticked on an optional question', async () => {
+            renderCheckbox({ required: false, options: ['a', 'b'] });
+            await next();
+            expect(useResponseStore.getState().presort).toEqual({ topics: [] });
+        });
+
+        it('submits with one box ticked out of two', async () => {
+            renderCheckbox({ required: true, options: ['a', 'b'] });
+            fireEvent.click(screen.getByLabelText('a'));
+            await next();
+            expect(useResponseStore.getState().presort).toEqual({ topics: ['a'] });
+        });
+
+        it('submits when the question has a single option', async () => {
+            renderCheckbox({ required: true, options: ['a'] });
+            fireEvent.click(screen.getByLabelText('a'));
+            await next();
+            expect(useResponseStore.getState().presort).toEqual({ topics: ['a'] });
+        });
+
+        it('recovers from a stored false', async () => {
+            renderCheckbox({ required: false, options: ['a', 'b'] }, { topics: false });
+            await next();
+            expect(useResponseStore.getState().presort).toEqual({ topics: [] });
+        });
+    });
+
     it('persists data when re-navigating', async () => {
         const { unmount } = renderWithProviders(<PreSortPage />);
 

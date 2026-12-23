@@ -21,8 +21,8 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
 from app.exceptions import ConcurrencyError, ValidationError
@@ -30,9 +30,12 @@ from app.models import (
     Participant,
     ParticipantStatus,
     QSortEntry,
+    RecruitmentLink,
+    RecruitmentLinkType,
     Study,
 )
 from app.schemas import QSortEntryInput, SubmissionInput
+from app.services.recruitment_service import RecruitmentService
 from app.services.submission_service import SubmissionService
 
 
@@ -418,3 +421,87 @@ async def test_record_consent_cuncurrency_error_raised_when_resume_code_exhauste
             consent_hash="hash",
             ip_address="127.0.0.1",
         )
+
+
+# ---------------------------------------------------------------------------
+# A row read before the lock must be read again under it
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_late_submit_sees_a_completed_row(db: AsyncSession, active_study: Study):
+    """A slow request that saw ``started`` must not write over a row that
+    another request completed in the meantime."""
+    session_token = uuid.uuid4()
+    db.add(
+        Participant(
+            study_id=active_study.id,
+            session_token=session_token,
+            language_used="en",
+            status=ParticipantStatus.started,
+            confirmation_code="CODE0001",
+            consented_at=datetime.now(timezone.utc),
+        )
+    )
+    await db.commit()
+
+    async with async_sessionmaker(db.bind, expire_on_commit=False)() as slow:
+        by_token = select(Participant).where(Participant.session_token == session_token)
+        seen = (await slow.execute(by_token)).scalar_one()
+        assert seen.status == ParticipantStatus.started
+
+        await db.execute(
+            update(Participant)
+            .where(Participant.session_token == session_token)
+            .values(
+                status=ParticipantStatus.completed, presort_answers={"age": 25}
+            )
+        )
+        await db.commit()
+
+        participant, created = await SubmissionService._find_or_create_participant(
+            slow,
+            SubmissionInput(
+                session_token=session_token,
+                study_slug=active_study.slug,
+                language_used="en",
+                status=ParticipantStatus.started,
+                qsort=[],
+            ),
+            active_study,
+            presort_answers={},
+            postsort_answers={},
+            confirmation_code="CODE0002",
+            hashed_ip="",
+            user_agent=None,
+        )
+
+    assert created is False
+    assert participant.status == ParticipantStatus.completed
+    assert participant.presort_answers == {"age": 25}
+
+
+@pytest.mark.asyncio
+async def test_two_people_cannot_share_the_last_place_of_a_link(
+    db: AsyncSession, active_study: Study
+):
+    db.add(
+        RecruitmentLink(
+            study_id=active_study.id,
+            type=RecruitmentLinkType.individual,
+            token="one-place",
+            capacity=1,
+        )
+    )
+    await db.commit()
+
+    async with async_sessionmaker(db.bind, expire_on_commit=False)() as slow:
+        seen = await RecruitmentService.validate_link_token(
+            slow, active_study.id, "one-place"
+        )
+        assert seen is not None
+
+        assert await RecruitmentService.increment_usage(db, seen.id) is True
+        await db.commit()
+
+        assert await RecruitmentService.increment_usage(slow, seen.id) is False

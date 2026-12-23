@@ -390,6 +390,9 @@ class SubmissionService:
             select(Participant)
             .where(Participant.session_token == data.session_token)
             .with_for_update()
+            # process_submission already read this row without the lock: without
+            # this, the session hands back that copy, not what is locked.
+            .execution_options(populate_existing=True)
         )
         participant_result = await db.execute(participant_stmt)
         participant = participant_result.scalar_one_or_none()

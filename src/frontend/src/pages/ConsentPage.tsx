@@ -47,7 +47,7 @@ const ConsentPage: React.FC = () => {
     const {
         register,
         handleSubmit,
-        formState: { errors, isValid },
+        formState: { errors, isValid, isSubmitting },
     } = useForm<ConsentForm>({
         resolver: zodResolver(consentSchema),
         defaultValues: { consent: hasConsented },
@@ -210,7 +210,7 @@ const ConsentPage: React.FC = () => {
                     <button
                         type="submit"
                         data-testid="consent-accept-btn"
-                        disabled={!isValid}
+                        disabled={!isValid || isSubmitting}
                         style={{ backgroundColor: 'var(--brand-accent)' }}
                         className="w-full sm:w-auto min-w-0 h-auto min-h-12 px-6 sm:px-8 py-3 text-white rounded-md font-bold text-base leading-tight hover:brightness-110 shadow-md flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >

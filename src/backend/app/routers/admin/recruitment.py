@@ -50,7 +50,6 @@ async def create_recruitment_links(
         count=count,
         name=data.name,
         capacity=data.capacity,
-        expires_in_days=90,  # Default expiration
     )
 
 

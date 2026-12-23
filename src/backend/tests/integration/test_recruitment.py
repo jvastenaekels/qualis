@@ -214,6 +214,28 @@ class TestRecruitment:
         assert denied.status_code == 403
         assert "recruitment link" in denied.text.lower()
 
+    async def test_new_link_has_no_expiry(
+        self,
+        client: AsyncClient,
+        db: AsyncSession,
+        test_user: User,
+        auth_token_factory,
+        study_factory,
+        project_factory,
+    ):
+        """Nothing in the interface shows an expiry date, so there must be none."""
+        ws = await project_factory(owner=test_user)
+        study = await study_factory(project=ws, owner=test_user)
+
+        response = await client.post(
+            f"/api/admin/recruitment/{study.slug}/links?count=1",
+            json={"type": "public"},
+            headers=auth_token_factory(test_user),
+        )
+
+        assert response.status_code == 200
+        assert response.json()[0]["expires_at"] is None
+
     async def test_expired_link_is_rejected(
         self,
         client: AsyncClient,

@@ -7,6 +7,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSubmitStudyApiSubmitPost } from '../api/generated';
 import type { SubmissionInput } from '../api/model';
+import { CARD_COMMENT_MAX_LENGTH } from '../constants/limits';
 import type { StudyConfig } from '../schemas/study';
 import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
@@ -52,7 +53,10 @@ function buildPayload(args: {
         return {
             statement_id: item.statementId,
             grid_score: score,
-            card_comment: postsort.card_comments[item.statementId] || undefined,
+            card_comment:
+                postsort.card_comments[item.statementId]
+                    ?.trim()
+                    .slice(0, CARD_COMMENT_MAX_LENGTH) || undefined,
         };
     });
 

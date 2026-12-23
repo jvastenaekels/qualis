@@ -160,4 +160,39 @@ describe('Step1_Feedback validation message', () => {
 
         expect(onNext).toHaveBeenCalled();
     });
+
+    it('does not take spaces for an answer', async () => {
+        const user = userEvent.setup();
+        const onNext = vi.fn();
+        render(<Step1_Feedback onNext={onNext} />);
+
+        for (const box of screen.getAllByRole('textbox')) {
+            await user.type(box, '   ');
+        }
+        await user.click(screen.getByTestId('postsort-step1-next-btn'));
+
+        expect(onNext).not.toHaveBeenCalled();
+        expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
+    });
+
+    it('stops typing at the length the server accepts', () => {
+        // biome-ignore lint/suspicious/noExplicitAny: partial study config
+        const config = useConfigStore.getState().config as any;
+        useConfigStore.setState({
+            config: {
+                ...config,
+                postsort_config: { ...config.postsort_config, allow_random_comments: true },
+                statements: [...config.statements, { id: 3, text: 'A middle card.' }],
+            },
+        });
+        useResponseStore.setState({
+            qsort: [...useResponseStore.getState().qsort, { statementId: 3, col: 1, row: 0 }],
+            postsort: { ...useResponseStore.getState().postsort, card_comments: { 3: 'x' } },
+        });
+        render(<Step1_Feedback onNext={vi.fn()} />);
+
+        const boxes = screen.getAllByRole('textbox');
+        expect(boxes).toHaveLength(3);
+        for (const box of boxes) expect(box).toHaveAttribute('maxlength', '2000');
+    });
 });

@@ -13,10 +13,22 @@ For the corresponding API endpoints (with rate limits and authorisation), see [`
 | **CSV (wide)** | Spreadsheet inspection, Excel / SPSS / Stata. | One row per non-discarded participant. |
 | **PQMethod ZIP** | PQMethod or Ken-Q desktop analysis. | `.sta` + `.dat` + `.ans` (PQMethod project-info file), completed participants only. |
 | **R-Kit ZIP** | R analysis with the `qmethod` package. | CSV + auto-generated R script. |
-| **Research package ZIP** | Archiving, journal submission, reproducibility. | All of the above + codebook + study metadata + audio metadata + memos (methodology + analysis trail). |
+| **Research package ZIP** | Archiving, journal submission, reproducibility. | All of the above + codebook + study metadata + audio metadata + memos (methodology + analysis trail). `data_all.csv` holds every non-discarded participant; the PQMethod and R files hold completed sorts only. |
 | **JSON dump** | Backups; bespoke pipelines. | Complete study + every participant placement. |
 
 Discarded participants are excluded from CSV / PQMethod / R-Kit / Package by default. To inspect them, use the JSON dump. (Test runs never reach the database, so they cannot appear in any export.)
+
+### Final questionnaire in the CSV
+
+Each question of the final questionnaire has a `Post_<label>` column. A checkbox question with several ticked options lists them separated by `; `, and a blank cell means no answer. Card comments sit next to each statement's score.
+
+The last columns of the file, in this order, are:
+
+- `Post_<label>_Audio_URL`, `_Audio_Duration_Sec` and `_Audio_FileSize_KB` for each question that accepts a recording (links are valid for 24 hours);
+- `Missing_Statement` and `General_Comment`;
+- `Interview_Consent` and `Newsletter_Consent` (`True`, `False`, or blank if the participant never touched the box).
+
+The contact e-mail address is **not** in the CSV, so that the file can be shared for analysis. It is in the JSON dump, and in the newsletter e-mail list you can download from the Data page. If you add an e-mail question of your own to a questionnaire, its answers are in the CSV like any other answer.
 
 ## Export the whole study
 
