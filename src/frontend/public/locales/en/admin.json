@@ -607,8 +607,7 @@
             "flags": {
                 "adjust": "Adjust flags",
                 "rerun": "Run again with these flags",
-                "cell": "{{participant}} defines factor {{factor}} (loading {{loading}})",
-                "loadings_changed": "The loadings are no longer the ones you flagged on. Check that each participant is still flagged on the right factor."
+                "cell": "{{participant}} defines factor {{factor}} (loading {{loading}})"
             },
             "no_flagged_participants": "No participants flagged for any factor. Try adjusting the number of factors or flagging method.",
             "empty_factor": "No sort defines this factor. Try fewer factors.",
@@ -727,8 +726,7 @@
                 "iterations_label": "Iterations (B)",
                 "helper": "Optional. Resamples Q-sorts B times to estimate percentile confidence intervals on factor scores.",
                 "running": "Running bootstrap…",
-                "se_column": "Mean SE (z)",
-                "tooltip": "Non-parametric bootstrap of Q-sorts (resampled with replacement); analysis is repeated B times to estimate 95% percentile CIs (2.5th–97.5th percentile) on z-scores. Resampling does not preserve participant identity, so each resample is auto-flagged even when the committed run used manual flagging."
+                "se_column": "Mean SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostics",

@@ -175,7 +175,7 @@ Eigenvalues with a Kaiser reference line at `λ = 1`. Source: `GET /api/admin/st
 
 A new analysis flags sorts automatically: significance at `1.96 / sqrt(n_statements)`, plus dominance (highest loading on a single factor).
 
-To flag by hand, open a result, go to **Overview → Loadings** and click **Adjust flags**. Click a loading to flag that participant on the factor, and again to remove the flag. **Run again with these flags** creates a new result with the same extraction, number of factors, rotation and bootstrap; the original is kept. Viewers cannot do this. The run is refused, with the participant's code, if a flagged participant has since been discarded. If the loadings have changed since the original result, for example because a response came in, a message asks you to check the flags.
+To flag by hand, open a result, go to **Overview → Loadings** and click **Adjust flags**. Click a loading to flag that participant on the factor, and again to remove the flag. **Run again with these flags** creates a new result with the same extraction, number of factors and rotation; the original is kept. There is no bootstrap for flags set by hand: it flags each resample automatically, so it would describe other factors. Viewers cannot do this. The run is refused, with the participant's code, if a flagged participant has since been discarded. If the loadings have changed since the original result, for example because a response came in, the new result carries a warning asking you to check the flags.
 
 ### Explorer panel
 

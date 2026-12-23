@@ -589,8 +589,7 @@
             "flags": {
                 "adjust": "Markeringen aanpassen",
                 "rerun": "Opnieuw uitvoeren met deze markeringen",
-                "cell": "{{participant}} definieert factor {{factor}} (lading {{loading}})",
-                "loadings_changed": "De ladingen zijn niet meer die waarop u hebt gemarkeerd. Controleer of elke deelnemer nog bij de juiste factor is gemarkeerd."
+                "cell": "{{participant}} definieert factor {{factor}} (lading {{loading}})"
             },
             "no_flagged_participants": "Geen deelnemers gemarkeerd voor een factor. Pas het aantal factoren of de markeringsmethode aan.",
             "empty_factor": "Geen enkele sortering definieert deze factor. Probeer het met minder factoren.",
@@ -708,8 +707,7 @@
                 "iterations_label": "Iteraties (B)",
                 "helper": "Optioneel. Steekproeft Q-sorteringen B keer opnieuw om betrouwbaarheidsintervallen voor factorscores te schatten.",
                 "running": "Bootstrap uitvoeren…",
-                "se_column": "Gemiddelde SE (z)",
-                "tooltip": "Niet-parametrische bootstrap van Q-sorteringen (met teruglegging; analyse B maal herhaald om 95%-BI's voor z-scores te schatten."
+                "se_column": "Gemiddelde SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostiek",

@@ -21204,7 +21204,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         (_, i) => i + 1
     ).map(() =>
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-            faker.number.float({ fractionDigits: 2 })
+            faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null])
         )
     ),
     manual_rotations: faker.helpers.arrayElement([

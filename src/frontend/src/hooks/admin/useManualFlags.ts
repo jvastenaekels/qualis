@@ -5,9 +5,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import type { AnalysisResult, AnalysisRunRead, ParticipantLoading } from '@/api/model';
+import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 import { MAX_BOOTSTRAP_ITERATIONS, useRunAnalysis } from './useRunAnalysis';
 
 export type ManualFlags = Record<number, number[]>;
@@ -25,27 +23,12 @@ export interface ManualFlagsApi {
     rerunWithFlags: () => void;
 }
 
-/** Flags were chosen on `before`: do its rows and columns still mean the same in `after`? */
-function sameLoadings(before: ParticipantLoading[], after: ParticipantLoading[]): boolean {
-    return (
-        before.length === after.length &&
-        before.every((p, i) => {
-            const now = after[i];
-            return (
-                p.db_id === now?.db_id &&
-                p.loadings.every((l, f) => Math.abs(l - (now.loadings[f] ?? Number.NaN)) < 0.01)
-            );
-        })
-    );
-}
-
 /** Flag sorts by hand on an existing result, then run it again with those flags. */
 export function useManualFlags(
     slug: string,
     run: AnalysisRunRead | null,
     onCommit: (runId: number) => void
 ): ManualFlagsApi {
-    const { t } = useTranslation();
     const { runAnalysis, isRunning } = useRunAnalysis(slug, onCommit);
     // Tied to its result, so that opening another one ends the edit.
     const [edit, setEdit] = useState<{ runId: number; flags: ManualFlags } | null>(null);
@@ -92,17 +75,9 @@ export function useManualFlags(
                     : null,
                 flagging: 'manual',
                 manual_flags: manualFlagsPayload,
+                flags_run_id: run.id,
             },
-            (result) => {
-                if (sameLoadings(participants, result.participants)) return;
-                toast.warning(
-                    t(
-                        'admin.analysis.flags.loadings_changed',
-                        'The loadings are no longer the ones you flagged on. Check that each participant is still flagged on the right factor.'
-                    ),
-                    { duration: 15000 }
-                );
-            }
+            () => setEdit(null)
         );
     };
 

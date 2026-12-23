@@ -1,7 +1,7 @@
-import { renderWithProviders, screen, within } from '@/test-utils/test-utils';
-import { describe, it, expect } from 'vitest';
+import { fireEvent, renderWithProviders, screen, within } from '@/test-utils/test-utils';
+import { describe, it, expect, vi } from 'vitest';
 import { FactorArraysView } from './FactorArraysView';
-import type { AnalysisResult } from '@/api/model';
+import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 
 // ── Fixture ────────────────────────────────────────────────────────────────────
 // 2 factors, 6 statements with varied factor_array scores so we can test
@@ -223,5 +223,28 @@ describe('FactorArraysView', () => {
         ).toBeInTheDocument();
         expect(screen.getByRole('table', { name: /Factor 1/ })).toBeInTheDocument();
         expect(screen.queryByRole('table', { name: /Factor 2/ })).not.toBeInTheDocument();
+    });
+
+    it('keeps the text being typed when the narratives are hidden, then shown again', () => {
+        const run = { id: 5, factor_notes: {} } as AnalysisRunRead;
+        const view = (shown: boolean) => (
+            <FactorArraysView
+                result={FIXTURE}
+                currentRun={run}
+                slug="demo"
+                showFactorNarratives={shown}
+                onToggleFactorNarratives={vi.fn()}
+            />
+        );
+        const { rerender } = renderWithProviders(view(true));
+        const [hint] = screen.getAllByText(/Add an interpretive narrative/i);
+        fireEvent.click(hint as HTMLElement);
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'not saved yet' } });
+
+        rerender(view(false));
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        rerender(view(true));
+
+        expect(screen.getByRole('textbox')).toHaveValue('not saved yet');
     });
 });

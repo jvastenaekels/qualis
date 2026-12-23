@@ -264,5 +264,12 @@ describe('generateAnalysisXlsx', () => {
         const se = getWorksheet(workbook, 'Factor Characteristics').getRow(8);
         expect(se.getCell(1).value).toBe('SE of Factor Scores');
         expect(se.getCell(3).value).toBeNull();
+        const correlations = getWorksheet(workbook, 'Correlation Matrix');
+        expect(['B2', 'C2', 'B3', 'C3'].map((c) => correlations.getCell(c).value)).toEqual([
+            1,
+            null,
+            null,
+            null,
+        ]);
     });
 });

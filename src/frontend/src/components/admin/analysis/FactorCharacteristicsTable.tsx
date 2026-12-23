@@ -256,15 +256,21 @@ export function FactorCharacteristicsTable({ result }: FactorCharacteristicsTabl
                                                 F{i + 1}
                                             </th>
                                             {row.map((val, j) => {
-                                                const v = val ?? 0;
+                                                // Older results hold 0 for a factor without scores.
+                                                const v =
+                                                    chars[i]?.n_flagged === 0 ||
+                                                    chars[j]?.n_flagged === 0
+                                                        ? null
+                                                        : val;
                                                 const isOffDiagonal = i !== j;
-                                                const isHigh = isOffDiagonal && Math.abs(v) > 0.5;
+                                                const isHigh =
+                                                    isOffDiagonal && Math.abs(v ?? 0) > 0.5;
                                                 return (
                                                     <td
                                                         key={j}
                                                         className={`text-right py-1.5 px-3 font-mono text-xs tabular-nums ${isHigh ? 'text-amber-700 bg-amber-50' : 'text-slate-600'}`}
                                                     >
-                                                        {isOffDiagonal ? v.toFixed(3) : '1.000'}
+                                                        {v?.toFixed(3) ?? '-'}
                                                         {isHigh && (
                                                             <span className="sr-only">
                                                                 {' '}

@@ -165,6 +165,10 @@ describe('FactorCharacteristicsTable', () => {
         const result = {
             ...FIXTURE,
             factor_characteristics: [first, { ...second, n_flagged: 0, se_factor_scores: se }],
+            correlation_matrix: [
+                [1, se],
+                [se, se ?? 1],
+            ],
             bootstrap: {
                 n_iterations: 100,
                 n_converged: 100,
@@ -183,5 +187,16 @@ describe('FactorCharacteristicsTable', () => {
             expect(cells[0]).toHaveTextContent(defined);
             expect(cells[1]).toHaveTextContent(/^-$/);
         }
+        // The correlation table is the last one: header, F1, F2.
+        const rows = screen.getAllByRole('row').slice(-2);
+        const correlations = rows.map((r) =>
+            within(r)
+                .getAllByRole('cell')
+                .map((c) => c.textContent)
+        );
+        expect(correlations).toEqual([
+            ['1.000', '-'],
+            ['-', '-'],
+        ]);
     });
 });

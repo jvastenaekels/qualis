@@ -137,19 +137,20 @@ export function FactorArraysView({
                             </TooltipProvider>
                         </div>
 
-                        {/* Per-factor interpretive narrative.
-                         *  Hidden via the per-analyst `showFactorNarratives`
-                         *  toggle for classical Q workflows. Already-saved
-                         *  narratives stay in the database when hidden. */}
-                        {showFactorNarratives && currentRun && slug && (
-                            <FactorNoteEditor
-                                key={currentRun.id}
-                                slug={slug}
-                                runId={currentRun.id}
-                                factorIndex={f}
-                                currentNote={noteForFactor}
-                                onUnsavedChange={onUnsavedChange}
-                            />
+                        {/* Per-factor interpretive narrative. Hidden, not removed, by the
+                         *  `showFactorNarratives` toggle (classical Q workflows), so that a
+                         *  text being typed survives it. */}
+                        {currentRun && slug && (
+                            <div hidden={!showFactorNarratives}>
+                                <FactorNoteEditor
+                                    key={currentRun.id}
+                                    slug={slug}
+                                    runId={currentRun.id}
+                                    factorIndex={f}
+                                    currentNote={noteForFactor}
+                                    onUnsavedChange={onUnsavedChange}
+                                />
+                            </div>
                         )}
                         {isEmpty ? (
                             <p className="text-sm text-slate-600">

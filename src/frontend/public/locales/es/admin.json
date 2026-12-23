@@ -589,8 +589,7 @@
             "flags": {
                 "adjust": "Ajustar los marcados",
                 "rerun": "Volver a ejecutar con estos marcados",
-                "cell": "{{participant}} define el factor {{factor}} (carga {{loading}})",
-                "loadings_changed": "Las cargas ya no son las que usó para marcar. Compruebe que cada participante sigue marcado en el factor correcto."
+                "cell": "{{participant}} define el factor {{factor}} (carga {{loading}})"
             },
             "no_flagged_participants": "No hay participantes marcados para ningún factor. Intente ajustar el número de factores o el método de marcado.",
             "empty_factor": "Ninguna clasificación define este factor. Pruebe con menos factores.",
@@ -708,8 +707,7 @@
                 "iterations_label": "Iteraciones (B)",
                 "helper": "Opcional. Remuestrea las clasificaciones Q B veces para estimar intervalos de confianza en las puntuaciones factoriales.",
                 "running": "Ejecutando bootstrap…",
-                "se_column": "Error típico medio (z)",
-                "tooltip": "Bootstrap no paramétrico de clasificaciones Q (remuestreo con reemplazo); el análisis se repite B veces para estimar IC del 95% en puntuaciones Z."
+                "se_column": "Error típico medio (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnósticos",

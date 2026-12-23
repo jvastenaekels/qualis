@@ -589,8 +589,7 @@
             "flags": {
                 "adjust": "Ajustar as assinalações",
                 "rerun": "Executar de novo com estas assinalações",
-                "cell": "{{participant}} define o fator {{factor}} (saturação {{loading}})",
-                "loadings_changed": "As saturações já não são aquelas em que se baseou para assinalar. Verifique se cada participante continua assinalado no fator certo."
+                "cell": "{{participant}} define o fator {{factor}} (saturação {{loading}})"
             },
             "no_flagged_participants": "Nenhum participante assinalado em qualquer fator. Tente ajustar o número de fatores ou o método de assinalação.",
             "empty_factor": "Nenhuma classificação define este fator. Tente com menos fatores.",
@@ -708,8 +707,7 @@
                 "iterations_label": "Iterações (B)",
                 "helper": "Opcional. Reamostras as classificações Q B vezes para estimar intervalos de confiança nas pontuações fatoriais.",
                 "running": "A executar bootstrap…",
-                "se_column": "EP médio (z)",
-                "tooltip": "Bootstrap não paramétrico de classificações Q (reamostradas com substituição); a análise é repetida B vezes para estimar ICs a 95% nos z-scores."
+                "se_column": "EP médio (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnósticos",

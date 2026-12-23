@@ -589,8 +589,7 @@
       "flags": {
           "adjust": "Zmień oznaczenia",
           "rerun": "Uruchom ponownie z tymi oznaczeniami",
-          "cell": "{{participant}} definiuje czynnik {{factor}} (ładunek {{loading}})",
-          "loadings_changed": "Ładunki nie są już tymi, na podstawie których dokonano oznaczeń. Sprawdź, czy każdy uczestnik jest nadal oznaczony przy właściwym czynniku."
+          "cell": "{{participant}} definiuje czynnik {{factor}} (ładunek {{loading}})"
       },
       "no_flagged_participants": "Żaden uczestnik nie jest oznaczony dla żadnego czynnika. Spróbuj dostosować liczbę czynników lub metodę oznaczania.",
       "empty_factor": "Żadne sortowanie nie definiuje tego czynnika. Spróbuj z mniejszą liczbą czynników.",
@@ -708,8 +707,7 @@
         "iterations_label": "Iteracje (B)",
         "helper": "Opcjonalnie. Próbkuje sortowania Q B razy, aby oszacować przedziały ufności dla wyników czynnikowych.",
         "running": "Trwa bootstrap…",
-        "se_column": "Średni błąd standardowy (z)",
-        "tooltip": "Nieparametryczny bootstrap sortowań Q (próbkowanie ze zwracaniem); analiza jest powtarzana B razy, aby oszacować 95% przedziały ufności dla wyników z."
+        "se_column": "Średni błąd standardowy (z)"
       },
       "explore": {
         "diagnostics_title": "Diagnostyka",

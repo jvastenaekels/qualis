@@ -516,8 +516,7 @@
             "flags": {
                 "adjust": "Muokkaa merkintöjä",
                 "rerun": "Suorita uudelleen näillä merkinnöillä",
-                "cell": "{{participant}} määrittää faktorin {{factor}} (lataus {{loading}})",
-                "loadings_changed": "Lataukset eivät ole enää samat, joiden perusteella teit merkinnät. Tarkista, että jokainen osallistuja on yhä merkitty oikealle faktorille."
+                "cell": "{{participant}} määrittää faktorin {{factor}} (lataus {{loading}})"
             },
             "no_flagged_participants": "Yhtään osallistujaa ei ole merkitty millekään faktorille. Kokeile muuttaa faktorien lukumäärää tai merkintämenetelmää.",
             "empty_factor": "Mikään lajittelu ei määritä tätä faktoria. Kokeile pienempää faktorien määrää.",
@@ -565,8 +564,7 @@
                 "iterations_label": "Iteraatiot (B)",
                 "helper": "Valinnainen. Ottaa Q-lajitteluista otokset B kertaa persentiililuottamusvälien arvioimiseksi faktoripisteille.",
                 "running": "Bootstrap käynnissä…",
-                "se_column": "Keskim. KV (z)",
-                "tooltip": "Q-lajittelujen ei-parametrinen bootstrap (otokset takaisinpalauttaen); analyysi toistetaan B kertaa 95 %:n persentiililuottamusvälien (2,5.–97,5. persentiili) arvioimiseksi z-arvoille. Uudelleenotanta ei säilytä osallistujien identiteettiä, joten jokainen uudelleenotos merkitään automaattisesti, vaikka tallennetussa ajossa olisi käytetty manuaalista merkintää."
+                "se_column": "Keskim. KV (z)"
             },
             "guide_loadings_title": "Faktorilatausten lukeminen",
             "guide_loadings_1": "Jokainen lataus on korrelaatio (-1 – +1) osallistujan ja faktorin (jaetun näkökulman) välillä.",

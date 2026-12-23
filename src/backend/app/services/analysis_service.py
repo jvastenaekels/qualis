@@ -796,7 +796,9 @@ def compute_factor_characteristics(
     # Factor correlation matrix (correlation between z-score columns)
     # Drop rows with any NaN to avoid silent NaN propagation in np.corrcoef
     valid_cols = [f for f in range(n_factors) if not np.all(np.isnan(z_scores[:, f]))]
-    full_cor = np.eye(n_factors)
+    # NaN for a factor without scores: 0 would read as a perfectly distinct viewpoint.
+    full_cor = np.full((n_factors, n_factors), np.nan)
+    full_cor[valid_cols, valid_cols] = 1.0
     if len(valid_cols) >= 2:
         subset = z_scores[:, valid_cols]
         valid_rows = ~np.any(np.isnan(subset), axis=1)

@@ -589,8 +589,7 @@
             "flags": {
                 "adjust": "Markierungen anpassen",
                 "rerun": "Mit diesen Markierungen erneut ausführen",
-                "cell": "{{participant}} definiert Faktor {{factor}} (Ladung {{loading}})",
-                "loadings_changed": "Die Ladungen sind nicht mehr die, auf denen Ihre Markierungen beruhen. Prüfen Sie, ob jeder Teilnehmer noch beim richtigen Faktor markiert ist."
+                "cell": "{{participant}} definiert Faktor {{factor}} (Ladung {{loading}})"
             },
             "no_flagged_participants": "Keine Teilnehmer für irgendeinen Faktor markiert. Versuchen Sie, die Anzahl der Faktoren oder die Markierungsmethode anzupassen.",
             "empty_factor": "Keine Sortierung definiert diesen Faktor. Versuchen Sie es mit weniger Faktoren.",
@@ -708,8 +707,7 @@
                 "iterations_label": "Iterationen (B)",
                 "helper": "Optional. Führt B-faches Resampling der Q-Sortierungen durch, um Konfidenzintervalle für Faktorwerte zu schätzen.",
                 "running": "Bootstrap läuft…",
-                "se_column": "Mittlerer SE (z)",
-                "tooltip": "Nicht-parametrischer Bootstrap der Q-Sortierungen (Resampling mit Zurücklegen); Analyse wird B-mal wiederholt, um 95 %-Konfidenzintervalle für Z-Werte zu schätzen."
+                "se_column": "Mittlerer SE (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostik",

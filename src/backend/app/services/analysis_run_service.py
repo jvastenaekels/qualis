@@ -144,6 +144,35 @@ async def _refuse_flags_on_absent_participants(
         )
 
 
+async def _warn_if_flags_were_chosen_on_other_loadings(
+    db: AsyncSession,
+    study_id: int,
+    body: AnalysisRequest,
+    data: Dataset,
+    result: AnalysisRunResult,
+) -> None:
+    """Factor 1 may not be the same factor once a response came in or left."""
+    if body.flagging != "manual" or body.flags_run_id is None:
+        return
+    before = await db.get(AnalysisRun, body.flags_run_id)
+    if before is None or before.study_id != study_id:
+        return
+    shown = {p["db_id"]: p["loadings"] for p in before.result["participants"]}
+    now = {
+        p["db_id"]: row
+        for p, row in zip(data["participants"], result["rotated_loadings"].tolist())
+    }
+    same = shown.keys() == now.keys() and all(
+        len(shown[i]) == len(now[i]) and np.allclose(shown[i], now[i], atol=0.01)
+        for i in now
+    )
+    if not same:
+        result["warnings"].append(
+            "The flags were chosen on an earlier result whose loadings differ from "
+            "these: check that each participant is still flagged on the right factor."
+        )
+
+
 def statement_text(stmt: StatementDumpRecord, lang: str) -> str:
     """Text in the study language, else the first translation, else the code."""
     for t in stmt["translations"]:
@@ -200,6 +229,12 @@ async def _run_bootstrap(
     persisted warnings (audit G3), so a failed bootstrap stays
     distinguishable from one never requested."""
     if body.bootstrap_iterations is None:
+        return None
+    if body.flagging == "manual":
+        result["warnings"].append(
+            "No bootstrap for flags set by hand: it flags each resample "
+            "automatically, so it would describe other factors than these."
+        )
         return None
     study = data["dump"].get("study", {})
     try:
@@ -304,7 +339,8 @@ def build_result(
             FactorCharacteristic(**c) for c in result["factor_characteristics"]
         ],
         correlation_matrix=[
-            [float(v) for v in row] for row in result["factor_correlation"]
+            [None if np.isnan(v) else float(v) for v in row]
+            for row in result["factor_correlation"]
         ],
         manual_rotations=list(body.manual_rotations) if body.manual_rotations else [],
         bootstrap=bootstrap,
@@ -348,6 +384,7 @@ async def run_and_persist(
     except (ValueError, np.linalg.LinAlgError) as exc:
         raise AnalysisInputError(str(exc)) from exc
 
+    await _warn_if_flags_were_chosen_on_other_loadings(db, study.id, body, data, result)
     bootstrap = await _run_bootstrap(body, data, result, manual_rotations, study.slug)
     analysis_result = build_result(
         body, data, result, bootstrap, study.default_language or "en"

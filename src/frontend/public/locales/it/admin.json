@@ -589,8 +589,7 @@
             "flags": {
                 "adjust": "Modifica le segnalazioni",
                 "rerun": "Riesegui con queste segnalazioni",
-                "cell": "{{participant}} definisce il fattore {{factor}} (saturazione {{loading}})",
-                "loadings_changed": "Le saturazioni non sono più quelle su cui ha fatto le segnalazioni. Verifichi che ogni partecipante sia ancora segnalato sul fattore giusto."
+                "cell": "{{participant}} definisce il fattore {{factor}} (saturazione {{loading}})"
             },
             "no_flagged_participants": "Nessun partecipante segnalato per alcun fattore. Provi a modificare il numero di fattori o il metodo di segnalazione.",
             "empty_factor": "Nessuna classificazione definisce questo fattore. Provi con meno fattori.",
@@ -708,8 +707,7 @@
                 "iterations_label": "Iterazioni (B)",
                 "helper": "Facoltativo. Ricampiona le classificazioni Q B volte per stimare gli intervalli di confidenza sui punteggi fattoriali.",
                 "running": "Esecuzione bootstrap…",
-                "se_column": "SE medio (z)",
-                "tooltip": "Bootstrap non parametrico delle classificazioni Q (ricampionate con rimpiazzo); l'analisi viene ripetuta B volte per stimare gli IC al 95% sugli z-score."
+                "se_column": "SE medio (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostica",

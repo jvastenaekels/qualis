@@ -202,9 +202,10 @@ export async function generateAnalysisXlsx(
         '',
         ...Array.from({ length: nf }, (_, f) => `F${f + 1}`),
     ];
-    const corrRows: (string | number)[][] = result.correlation_matrix.map((row, i) => [
+    // Older results hold 0 for a factor without scores.
+    const corrRows: SheetCell[][] = result.correlation_matrix.map((row, i) => [
         `F${i + 1}`,
-        ...row.map((v) => v ?? 0),
+        ...row.map((v, j) => (chars[i]?.n_flagged === 0 || chars[j]?.n_flagged === 0 ? null : v)),
     ]);
     const wsCorr = makeSheet('Correlation Matrix', [corrHeader, ...corrRows]);
     freezeHeaderRow(wsCorr);

@@ -33,8 +33,8 @@ export interface AnalysisResult {
     distinguishing: StatementClassification[];
     consensus: StatementClassification[];
     factor_characteristics: FactorCharacteristic[];
-    /** Between-factor correlation matrix: n_factors x n_factors */
-    correlation_matrix: number[][];
+    /** Between-factor correlation matrix: n_factors x n_factors. None for a factor without defining sorts. */
+    correlation_matrix: (number | null)[][];
     /** The judgmental rotations applied to produce this result, in list order. Empty for 'varimax' or 'none' rotation. */
     manual_rotations?: ManualRotation[];
     /** Bootstrap stability output (Zabala & Pascual 2016). Set only when the request opted in via `bootstrap_iterations`. */

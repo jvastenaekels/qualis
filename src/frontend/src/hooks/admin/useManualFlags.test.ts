@@ -11,7 +11,7 @@ const { mockMutate, mockListRuns } = vi.hoisted(() => ({
 }));
 
 vi.mock('sonner', () => ({
-    toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+    toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock('@/api/generated', () => ({
@@ -104,11 +104,13 @@ describe('useManualFlags', () => {
                 manual_rotations: [{ factor_a: 1, factor_b: 2, angle_deg: -15 }],
                 bootstrap_iterations: 500,
                 flagging: 'manual',
+                flags_run_id: 42,
                 manual_flags: { 2: 2, 3: 1 },
             },
         });
         await waitFor(() => expect(onCommit).toHaveBeenCalledWith(43));
-        expect(toast.warning).not.toHaveBeenCalled();
+        // Reopened to compare, the first result shows its own flags again.
+        expect(result.current.isEditingFlags).toBe(false);
     });
 
     it('sends no rotation list when the result has none', () => {
@@ -135,26 +137,6 @@ describe('useManualFlags', () => {
         act(() => result.current.rerunWithFlags());
 
         expect(mockMutate.mock.calls[0][0].data.bootstrap_iterations).toBe(2000);
-    });
-
-    it.each([
-        [
-            'a response was added',
-            [...participants, { db_id: 4, label: 'P4', loadings: [0.1, 0.1] }],
-        ],
-        [
-            'the factors swapped',
-            participants.map((p) => ({ ...p, loadings: [...p.loadings].reverse() })),
-        ],
-    ])('warns that the flags may point at another factor when %s', (_name, after) => {
-        mockMutate.mockImplementation((_vars, options) =>
-            options.onSuccess({ n_factors: 2, participants: after })
-        );
-        const { result } = renderFlags();
-        act(() => result.current.startEditingFlags());
-        act(() => result.current.rerunWithFlags());
-
-        expect(toast.warning).toHaveBeenCalled();
     });
 
     it('keeps the flags when the analysis is refused', () => {

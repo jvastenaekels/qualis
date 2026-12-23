@@ -7149,6 +7149,18 @@
             "title": "Manual Flags",
             "description": "Manual participant-to-factor assignments (participant_db_id \u2192 factor_number, 1-indexed)"
           },
+          "flags_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags Run Id",
+            "description": "The run whose loadings the manual flags were chosen on. The result carries a warning when its own loadings differ."
+          },
           "manual_rotations": {
             "anyOf": [
               {
@@ -7287,13 +7299,20 @@
           "correlation_matrix": {
             "items": {
               "items": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "type": "array"
             },
             "type": "array",
             "title": "Correlation Matrix",
-            "description": "Between-factor correlation matrix: n_factors x n_factors"
+            "description": "Between-factor correlation matrix: n_factors x n_factors. None for a factor without defining sorts."
           },
           "manual_rotations": {
             "items": {

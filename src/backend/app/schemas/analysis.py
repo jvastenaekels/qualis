@@ -63,6 +63,11 @@ class AnalysisRequest(BaseModel):
         None,
         description="Manual participant-to-factor assignments (participant_db_id → factor_number, 1-indexed)",
     )
+    flags_run_id: int | None = Field(
+        None,
+        description="The run whose loadings the manual flags were chosen on. The "
+        "result carries a warning when its own loadings differ.",
+    )
     manual_rotations: list[ManualRotation] | None = Field(
         None,
         description="Sequence of judgmental rotations to apply (only used when "
@@ -243,8 +248,9 @@ class AnalysisResult(BaseModel):
     distinguishing: list[StatementClassification]
     consensus: list[StatementClassification]
     factor_characteristics: list[FactorCharacteristic]
-    correlation_matrix: list[list[float]] = Field(
-        description="Between-factor correlation matrix: n_factors x n_factors"
+    correlation_matrix: list[list[float | None]] = Field(
+        description="Between-factor correlation matrix: n_factors x n_factors. "
+        "None for a factor without defining sorts."
     )
     manual_rotations: list[ManualRotation] = Field(
         default_factory=list,

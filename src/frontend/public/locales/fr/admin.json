@@ -498,8 +498,7 @@
             "flags": {
                 "adjust": "Ajuster les marquages",
                 "rerun": "Relancer avec ces marquages",
-                "cell": "{{participant}} définit le facteur {{factor}} (saturation {{loading}})",
-                "loadings_changed": "Les saturations ne sont plus celles sur lesquelles vous avez marqué. Vérifiez que chaque participant est toujours marqué sur le bon facteur."
+                "cell": "{{participant}} définit le facteur {{factor}} (saturation {{loading}})"
             },
             "no_flagged_participants": "Aucun participant marqué pour un facteur. Essayez d'ajuster le nombre de facteurs ou la méthode de marquage.",
             "empty_factor": "Aucun tri ne définit ce facteur. Essayez avec moins de facteurs.",
@@ -617,8 +616,7 @@
                 "iterations_label": "Itérations (B)",
                 "helper": "Optionnel. Rééchantillonne les Q-sorts B fois pour estimer des intervalles de confiance sur les scores factoriels.",
                 "running": "Bootstrap en cours…",
-                "se_column": "Erreur-type moyenne (z)",
-                "tooltip": "Bootstrap non paramétrique des Q-sorts (rééchantillonnés avec remise) ; l'analyse est répétée B fois pour estimer les IC à 95 % des z-scores."
+                "se_column": "Erreur-type moyenne (z)"
             },
             "explore": {
                 "diagnostics_title": "Diagnostics",

@@ -322,7 +322,7 @@ describe('useInterpretPhase', () => {
                         code: 'S10',
                         text: 'Statement ten',
                         // F1 z = 0.5 → Δz = baseZ(1.5) - compareZ(0.5) = 1.0
-                        z_scores: [0.5, 0.0],
+                        z_scores: [0.5, -0.3],
                         factor_arrays: [1, 0],
                     },
                     {
@@ -330,7 +330,7 @@ describe('useInterpretPhase', () => {
                         code: 'S11',
                         text: 'Statement eleven',
                         // F1 z = -2.0 → Δz = baseZ(-1.2) - compareZ(-2.0) = 0.8
-                        z_scores: [-2.0, 0.0],
+                        z_scores: [-2.0, 0.9],
                         factor_arrays: [-3, 0],
                     },
                 ],
