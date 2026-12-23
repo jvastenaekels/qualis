@@ -689,6 +689,7 @@ class ConcourseService:
                     )
                 )
 
+        study.updated_at = func.now()  # The edit lock compares it.
         await db.commit()
 
         # Return refreshed study
@@ -839,6 +840,7 @@ class ConcourseService:
 
         # Update imported_at timestamp
         statement.source_imported_at = datetime.now(timezone.utc)
+        study.updated_at = func.now()  # The edit lock compares it.
         await db.commit()
 
         # Reload
