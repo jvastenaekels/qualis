@@ -517,6 +517,7 @@
             "manual": "Manuaalinen",
             "manual_flag_hint": "Napsauta lataussolua merkitäksesi/poistaaksesi osallistujan merkinnän kyseiselle faktorille. Suorita analyysi uudelleen päivittääksesi tulokset.",
             "no_flagged_participants": "Yhtään osallistujaa ei ole merkitty millekään faktorille. Kokeile muuttaa faktorien lukumäärää tai merkintämenetelmää.",
+            "empty_factor": "Mikään lajittelu ei määritä tätä faktoria. Kokeile pienempää faktorien määrää.",
             "no_statement_scores": "Väittämäpisteitä ei saatavilla. Varmista, että osallistujia on merkitty vähintään yhdelle faktorille.",
             "no_characteristics": "Faktorien ominaisuustietoja ei saatavilla.",
             "export": "Vie",

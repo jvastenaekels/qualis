@@ -11,7 +11,7 @@ import { FactorCanvas } from './FactorCanvas';
 import type { InterpretPhaseApi } from '@/hooks/admin/useInterpretPhase';
 import type { ParticipantAudioRecording } from '@/api/model/participantAudioRecording';
 import type { ParticipantCardComment } from '@/api/model/participantCardComment';
-import type { AnalysisRunSummary } from '@/api/model';
+import type { AnalysisResult, AnalysisRunSummary, FactorCharacteristic } from '@/api/model';
 
 // ── Hoisted mocks for the generated API hooks ─────────────────────────────────
 const { mockAudiosHook, mockCommentsHook, mockUpdateHook, mockListRunsKey } = vi.hoisted(() => ({
@@ -172,6 +172,33 @@ describe('FactorCanvas', () => {
         const chips = screen.getAllByRole('tab');
         expect(chips).toHaveLength(3);
         expect(chips[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    // A result saved before scores could be null holds zeros for an empty factor.
+    it.each([null, 0])('says that no sort defines the factor (score %s)', (score) => {
+        const interpret = buildInterpret({ activeFactor: 2, flaggedParticipants: [] });
+        const result = interpret.run?.result as unknown as AnalysisResult;
+        result.factor_characteristics = [{ n_flagged: 1 }, { n_flagged: 0 }, { n_flagged: 1 }].map(
+            (c) => c as FactorCharacteristic
+        );
+        for (const s of result.statement_scores) {
+            s.z_scores[1] = null;
+            s.factor_arrays[1] = score;
+        }
+
+        renderWithProviders(
+            <FactorCanvas
+                slug="s"
+                interpret={interpret}
+                onFocusChange={vi.fn()}
+                {...compareDefaults()}
+            />
+        );
+
+        expect(
+            screen.getByText('No sort defines this factor. Try fewer factors.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText('S07')).not.toBeInTheDocument();
     });
 
     it('calls onFocusChange when a different chip is clicked', () => {

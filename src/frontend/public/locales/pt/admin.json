@@ -590,6 +590,7 @@
             "manual": "Manual",
             "manual_flag_hint": "Clique numa célula de saturação para assinalar/desassinalar um participante nesse fator. Execute novamente a análise para atualizar os resultados.",
             "no_flagged_participants": "Nenhum participante assinalado em qualquer fator. Tente ajustar o número de fatores ou o método de assinalação.",
+            "empty_factor": "Nenhuma classificação define este fator. Tente com menos fatores.",
             "no_statement_scores": "Nenhuma pontuação de afirmação disponível. Certifique-se de que os participantes estão assinalados em pelo menos um fator.",
             "no_characteristics": "Nenhuma característica fatorial disponível.",
             "export": "Exportar",

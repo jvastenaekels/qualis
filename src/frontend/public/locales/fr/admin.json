@@ -499,6 +499,7 @@
             "manual": "Manuel",
             "manual_flag_hint": "Cliquez sur une cellule de saturation pour marquer/démarquer un participant pour ce facteur. Relancez l'analyse pour mettre à jour les résultats.",
             "no_flagged_participants": "Aucun participant marqué pour un facteur. Essayez d'ajuster le nombre de facteurs ou la méthode de marquage.",
+            "empty_factor": "Aucun tri ne définit ce facteur. Essayez avec moins de facteurs.",
             "no_statement_scores": "Aucun score d'énoncé disponible. Assurez-vous que des participants sont marqués pour au moins un facteur.",
             "no_characteristics": "Aucune caractéristique factorielle disponible.",
             "export": "Exporter",

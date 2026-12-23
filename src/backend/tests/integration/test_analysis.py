@@ -3,6 +3,7 @@
 import pytest
 from datetime import datetime, timezone
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.models import (
     Participant,
@@ -194,6 +195,46 @@ class TestAnalysisRun:
         assert len(data["statement_scores"]) == 4
         assert len(data["factor_characteristics"]) == 2
 
+    async def test_empty_factor_has_no_scores(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+        db,
+        _make_analysis_study,
+    ):
+        study = await _make_analysis_study(db, seed_study)
+        headers = auth_token_factory(test_user)
+        person = await db.scalar(
+            select(Participant.id).where(Participant.study_id == study.id).limit(1)
+        )
+
+        response = await client.post(
+            f"/api/admin/studies/{study.slug}/analysis/run",
+            json={
+                "n_factors": 2,
+                "flagging": "manual",
+                "manual_flags": {str(person): 1},
+            },
+            headers=headers,
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        for statement in data["statement_scores"]:
+            assert None not in (statement["z_scores"][0], statement["factor_arrays"][0])
+            assert statement["z_scores"][1] is None
+            assert statement["factor_arrays"][1] is None
+        defined, empty = data["factor_characteristics"]
+        assert defined["se_factor_scores"] > 0
+        assert empty["se_factor_scores"] is None
+        assert data["warnings"] == [
+            "Factor 2 has no defining sorts: it has no factor array, z-scores or "
+            "standard error."
+        ]
+        assert data["consensus"] == []
+
     async def test_run_too_many_factors(
         self,
         client: AsyncClient,
@@ -364,9 +405,7 @@ class TestAnalysisRunJudgmental:
                 "n_factors": 2,
                 "rotation": "judgmental",
                 "flagging": "auto",
-                "manual_rotations": [
-                    {"factor_a": 1, "factor_b": 4, "angle_deg": 30.0}
-                ],
+                "manual_rotations": [{"factor_a": 1, "factor_b": 4, "angle_deg": 30.0}],
             },
             headers=headers,
         )
@@ -417,9 +456,7 @@ class TestAnalysisRunJudgmental:
                 "n_factors": 2,
                 "rotation": "varimax",
                 "flagging": "auto",
-                "manual_rotations": [
-                    {"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}
-                ],
+                "manual_rotations": [{"factor_a": 1, "factor_b": 2, "angle_deg": 30.0}],
             },
             headers=headers,
         )
@@ -668,10 +705,7 @@ class TestAnalysisRunHistory:
             headers=headers,
         )
         assert patch_response.status_code == 200
-        assert (
-            patch_response.json()["notes"]
-            == "final analysis used in submission"
-        )
+        assert patch_response.json()["notes"] == "final analysis used in submission"
 
     async def test_patch_run_factor_notes_persists_and_validates(
         self,
@@ -1022,9 +1056,7 @@ class TestAnalysisRunHistory:
 
         # Attach a comment so the endpoint has something to potentially leak.
         entry_result = await db.execute(
-            sel(QSortEntry)
-            .where(QSortEntry.participant_id == first_p)
-            .limit(1)
+            sel(QSortEntry).where(QSortEntry.participant_id == first_p).limit(1)
         )
         entry = entry_result.scalar_one()
         entry.card_comment = "in-study rationale"

@@ -9078,9 +9078,16 @@
             "title": "Composite Reliability"
           },
           "se_factor_scores": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Se Factor Scores",
-            "description": "Standard error of factor scores"
+            "description": "Standard error of factor scores; null when no sort defines the factor"
           }
         },
         "type": "object",
@@ -11299,7 +11306,14 @@
           },
           "factor_arrays": {
             "items": {
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "type": "array",
             "title": "Factor Arrays"
@@ -11433,7 +11447,14 @@
           },
           "factor_arrays": {
             "items": {
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "type": "array",
             "title": "Factor Arrays"

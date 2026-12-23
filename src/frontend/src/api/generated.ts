@@ -21132,7 +21132,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         factor_arrays: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1
-        ).map(() => faker.number.int()),
+        ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
     })),
     distinguishing: Array.from(
         { length: faker.number.int({ min: 1, max: 10 }) },
@@ -21148,7 +21148,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         factor_arrays: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1
-        ).map(() => faker.number.int()),
+        ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
         significance: faker.helpers.arrayElement([
             {
                 [faker.string.alphanumeric(5)]: faker.string.alpha({
@@ -21172,7 +21172,7 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
             factor_arrays: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
                 (_, i) => i + 1
-            ).map(() => faker.number.int()),
+            ).map(() => faker.helpers.arrayElement([faker.number.int(), null])),
             significance: faker.helpers.arrayElement([
                 {
                     [faker.string.alphanumeric(5)]: faker.string.alpha({
@@ -21194,7 +21194,10 @@ export const getRunFactorAnalysisApiAdminStudiesSlugAnalysisRunPostResponseMock 
         n_flagged: faker.number.int(),
         avg_rel_coef: faker.number.float({ fractionDigits: 2 }),
         composite_reliability: faker.number.float({ fractionDigits: 2 }),
-        se_factor_scores: faker.number.float({ fractionDigits: 2 }),
+        se_factor_scores: faker.helpers.arrayElement([
+            faker.number.float({ fractionDigits: 2 }),
+            null,
+        ]),
     })),
     correlation_matrix: Array.from(
         { length: faker.number.int({ min: 1, max: 10 }) },

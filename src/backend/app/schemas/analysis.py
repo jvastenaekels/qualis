@@ -145,7 +145,7 @@ class StatementScore(BaseModel):
     code: str
     text: str
     z_scores: list[float | None]
-    factor_arrays: list[int]
+    factor_arrays: list[int | None]
 
 
 class StatementClassification(BaseModel):
@@ -155,7 +155,7 @@ class StatementClassification(BaseModel):
     code: str
     text: str
     z_scores: list[float | None]
-    factor_arrays: list[int]
+    factor_arrays: list[int | None]
     significance: dict[str, str] = Field(
         default_factory=dict,
         description="Pairwise significance levels, e.g. {'1-2': 'p<0.05', '1-3': 'p<0.01'}",
@@ -172,7 +172,9 @@ class FactorCharacteristic(BaseModel):
     n_flagged: int
     avg_rel_coef: float = Field(description="Average reliability coefficient")
     composite_reliability: float
-    se_factor_scores: float = Field(description="Standard error of factor scores")
+    se_factor_scores: float | None = Field(
+        description="Standard error of factor scores; null when no sort defines the factor"
+    )
 
 
 class BootstrapStatementStability(BaseModel):

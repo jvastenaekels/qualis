@@ -590,6 +590,7 @@
             "manual": "Handmatig",
             "manual_flag_hint": "Klik op een ladingscel om een deelnemer voor die factor te markeren of de markering te verwijderen. Voer de analyse opnieuw uit om resultaten bij te werken.",
             "no_flagged_participants": "Geen deelnemers gemarkeerd voor een factor. Pas het aantal factoren of de markeringsmethode aan.",
+            "empty_factor": "Geen enkele sortering definieert deze factor. Probeer het met minder factoren.",
             "no_statement_scores": "Geen stellingscores beschikbaar. Zorg dat deelnemers gemarkeerd zijn voor minimaal één factor.",
             "no_characteristics": "Geen factorkenmerken beschikbaar.",
             "export": "Exporteren",

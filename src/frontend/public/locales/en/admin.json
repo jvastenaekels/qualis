@@ -608,6 +608,7 @@
             "manual": "Manual",
             "manual_flag_hint": "Click a loading cell to flag/unflag a participant for that factor. Re-run analysis to update results.",
             "no_flagged_participants": "No participants flagged for any factor. Try adjusting the number of factors or flagging method.",
+            "empty_factor": "No sort defines this factor. Try fewer factors.",
             "no_statement_scores": "No statement scores available. Ensure participants are flagged for at least one factor.",
             "no_characteristics": "No factor characteristics available.",
             "export": "Export",

@@ -1,4 +1,4 @@
-import { renderWithProviders, screen } from '@/test-utils/test-utils';
+import { renderWithProviders, screen, within } from '@/test-utils/test-utils';
 import { describe, it, expect } from 'vitest';
 import { FactorCharacteristicsTable } from './FactorCharacteristicsTable';
 import type { AnalysisResult } from '@/api/model';
@@ -157,5 +157,31 @@ describe('FactorCharacteristicsTable', () => {
         // N = 8 | 10 statements
         expect(screen.getByText(/N = 8/i)).toBeInTheDocument();
         expect(screen.getByText(/10/i)).toBeInTheDocument();
+    });
+
+    // Saved results hold 0 where new ones hold null; both mean "not computed".
+    it.each([null, 0])('shows no standard error for an empty factor (%s)', (se) => {
+        const [first, second] = FIXTURE.factor_characteristics;
+        const result = {
+            ...FIXTURE,
+            factor_characteristics: [first, { ...second, n_flagged: 0, se_factor_scores: se }],
+            bootstrap: {
+                n_iterations: 100,
+                n_converged: 100,
+                statements: [],
+                factor_mean_se: [0.2, 0],
+            },
+        } as AnalysisResult;
+
+        renderWithProviders(<FactorCharacteristicsTable result={result} />);
+
+        for (const [name, defined] of [
+            [/SE of factor scores/, /^0\.387/],
+            [/Mean SE \(z\)/, /^0\.200/],
+        ] as const) {
+            const cells = within(screen.getByRole('row', { name })).getAllByRole('cell');
+            expect(cells[0]).toHaveTextContent(defined);
+            expect(cells[1]).toHaveTextContent(/^-$/);
+        }
     });
 });

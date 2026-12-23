@@ -106,6 +106,7 @@ export function FactorCanvas({
     }
 
     const definingSorts = interpret.flaggedParticipants.length;
+    const isEmpty = result.factor_characteristics[interpret.activeFactor - 1]?.n_flagged === 0;
     const factorKey = String(interpret.activeFactor);
     const factorNotes = run.factor_notes as
         | { [key: string]: string | undefined }
@@ -145,61 +146,70 @@ export function FactorCanvas({
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <ul className="space-y-1 text-sm">
-                        {topStatements.map((s) => {
-                            const delta = interpret.deltaByStatement?.get(s.statement_id);
-                            const isLargeDelta =
-                                delta !== undefined && Math.abs(delta) >= DELTA_Z_HIGHLIGHT;
-                            return (
-                                <li key={s.statement_id} className="flex items-center gap-2">
-                                    <span
-                                        className={
-                                            s.z >= 0
-                                                ? 'text-emerald-700 font-mono'
-                                                : 'text-rose-700 font-mono'
-                                        }
-                                    >
-                                        {s.z >= 0 ? '+' : ''}
-                                        {s.z.toFixed(2)}
-                                    </span>
-                                    {delta !== undefined && (
+                    {isEmpty ? (
+                        <p className="text-sm text-slate-600">
+                            {t(
+                                'admin.analysis.empty_factor',
+                                'No sort defines this factor. Try fewer factors.'
+                            )}
+                        </p>
+                    ) : (
+                        <ul className="space-y-1 text-sm">
+                            {topStatements.map((s) => {
+                                const delta = interpret.deltaByStatement?.get(s.statement_id);
+                                const isLargeDelta =
+                                    delta !== undefined && Math.abs(delta) >= DELTA_Z_HIGHLIGHT;
+                                return (
+                                    <li key={s.statement_id} className="flex items-center gap-2">
                                         <span
                                             className={
-                                                isLargeDelta
-                                                    ? 'text-2xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono'
-                                                    : 'text-2xs text-slate-500 font-mono'
+                                                s.z >= 0
+                                                    ? 'text-emerald-700 font-mono'
+                                                    : 'text-rose-700 font-mono'
                                             }
-                                            role="img"
-                                            aria-label={t(
-                                                'admin.analysis.compare.delta_z_aria',
-                                                'Δz {{delta}} vs compare run',
-                                                { delta: delta.toFixed(2) }
-                                            )}
                                         >
-                                            Δ{delta >= 0 ? '+' : ''}
-                                            {delta.toFixed(2)}
+                                            {s.z >= 0 ? '+' : ''}
+                                            {s.z.toFixed(2)}
                                         </span>
-                                    )}
-                                    <span className="font-mono font-bold">{s.code}</span>
-                                    <span className="text-slate-700 truncate flex-1">
-                                        “{s.text}”
-                                    </span>
-                                    {s.isDistinguishing && (
-                                        <span
-                                            className="text-2xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
-                                            role="img"
-                                            aria-label={t(
-                                                'admin.analysis.distinguishing_legend',
-                                                'Distinguishing statement'
-                                            )}
-                                        >
-                                            D
+                                        {delta !== undefined && (
+                                            <span
+                                                className={
+                                                    isLargeDelta
+                                                        ? 'text-2xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono'
+                                                        : 'text-2xs text-slate-500 font-mono'
+                                                }
+                                                role="img"
+                                                aria-label={t(
+                                                    'admin.analysis.compare.delta_z_aria',
+                                                    'Δz {{delta}} vs compare run',
+                                                    { delta: delta.toFixed(2) }
+                                                )}
+                                            >
+                                                Δ{delta >= 0 ? '+' : ''}
+                                                {delta.toFixed(2)}
+                                            </span>
+                                        )}
+                                        <span className="font-mono font-bold">{s.code}</span>
+                                        <span className="text-slate-700 truncate flex-1">
+                                            “{s.text}”
                                         </span>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                        {s.isDistinguishing && (
+                                            <span
+                                                className="text-2xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
+                                                role="img"
+                                                aria-label={t(
+                                                    'admin.analysis.distinguishing_legend',
+                                                    'Distinguishing statement'
+                                                )}
+                                            >
+                                                D
+                                            </span>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </CardContent>
             </Card>
 

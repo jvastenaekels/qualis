@@ -590,6 +590,7 @@
             "manual": "Manual",
             "manual_flag_hint": "Haga clic en una celda de carga para marcar/desmarcar un participante para ese factor. Vuelva a ejecutar el análisis para actualizar los resultados.",
             "no_flagged_participants": "No hay participantes marcados para ningún factor. Intente ajustar el número de factores o el método de marcado.",
+            "empty_factor": "Ninguna clasificación define este factor. Pruebe con menos factores.",
             "no_statement_scores": "No hay puntuaciones de enunciados disponibles. Asegúrese de que los participantes estén marcados para al menos un factor.",
             "no_characteristics": "No hay características de factores disponibles.",
             "export": "Exportar",

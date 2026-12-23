@@ -71,7 +71,7 @@ class StatementPayload(TypedDict):
     code: str
     text: str
     z_scores: list[float | None]
-    factor_arrays: list[int]
+    factor_arrays: list[int | None]
 
 
 async def load_dataset(db: AsyncSession, study_id: int) -> Dataset:
@@ -137,16 +137,19 @@ def statement_payload(
     lang: str,
 ) -> StatementPayload:
     """One statement's identity, scores and array values — the part that
-    statement_scores, distinguishing and consensus entries have in common."""
+    statement_scores, distinguishing and consensus entries have in common.
+    A factor without defining sorts has neither score nor array value."""
+    empty = np.isnan(z_scores[s_idx])
     return {
         "statement_id": stmt["id"],
         "code": stmt["code"],
         "text": statement_text(stmt, lang),
         "z_scores": [
-            float(z_scores[s_idx, f]) if not np.isnan(z_scores[s_idx, f]) else None
-            for f in range(n_factors)
+            None if empty[f] else float(z_scores[s_idx, f]) for f in range(n_factors)
         ],
-        "factor_arrays": [int(factor_arrays[s_idx, f]) for f in range(n_factors)],
+        "factor_arrays": [
+            None if empty[f] else int(factor_arrays[s_idx, f]) for f in range(n_factors)
+        ],
     }
 
 

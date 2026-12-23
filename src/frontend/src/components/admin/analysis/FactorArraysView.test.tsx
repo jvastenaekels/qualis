@@ -203,4 +203,25 @@ describe('FactorArraysView', () => {
         const whiteCards = container.querySelectorAll('.bg-white');
         expect(whiteCards.length).toBeGreaterThan(0);
     });
+
+    it('shows no grid for a factor that no sort defines', () => {
+        const [first, second] = FIXTURE.factor_characteristics;
+        const result = {
+            ...FIXTURE,
+            factor_characteristics: [first, { ...second, n_flagged: 0 }],
+            statement_scores: FIXTURE.statement_scores.map((s) => ({
+                ...s,
+                z_scores: [s.z_scores[0], null],
+                factor_arrays: [s.factor_arrays[0], null],
+            })),
+        } as AnalysisResult;
+
+        renderWithProviders(<FactorArraysView result={result} />);
+
+        expect(
+            screen.getByText('No sort defines this factor. Try fewer factors.')
+        ).toBeInTheDocument();
+        expect(screen.getByRole('table', { name: /Factor 1/ })).toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: /Factor 2/ })).not.toBeInTheDocument();
+    });
 });

@@ -590,6 +590,7 @@
             "manual": "Manuale",
             "manual_flag_hint": "Clicchi su una cella di saturazione per segnalare/desegnalare un partecipante per quel fattore. Riesegua l'analisi per aggiornare i risultati.",
             "no_flagged_participants": "Nessun partecipante segnalato per alcun fattore. Provi a modificare il numero di fattori o il metodo di segnalazione.",
+            "empty_factor": "Nessuna classificazione definisce questo fattore. Provi con meno fattori.",
             "no_statement_scores": "Nessun punteggio delle affermazioni disponibile. Assicuri che i partecipanti siano segnalati per almeno un fattore.",
             "no_characteristics": "Nessuna caratteristica fattoriale disponibile.",
             "export": "Esporta",

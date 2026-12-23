@@ -590,6 +590,7 @@
             "manual": "Manuell",
             "manual_flag_hint": "Klicken Sie auf eine Ladungszelle, um einen Teilnehmer für diesen Faktor zu markieren/zu entmarkieren. Führen Sie die Analyse erneut aus, um die Ergebnisse zu aktualisieren.",
             "no_flagged_participants": "Keine Teilnehmer für irgendeinen Faktor markiert. Versuchen Sie, die Anzahl der Faktoren oder die Markierungsmethode anzupassen.",
+            "empty_factor": "Keine Sortierung definiert diesen Faktor. Versuchen Sie es mit weniger Faktoren.",
             "no_statement_scores": "Keine Aussagenwerte verfügbar. Stellen Sie sicher, dass Teilnehmer für mindestens einen Faktor markiert sind.",
             "no_characteristics": "Keine Faktoreigenschaften verfügbar.",
             "export": "Exportieren",

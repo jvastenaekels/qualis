@@ -164,7 +164,7 @@ export async function generateAnalysisXlsx(
     // 6. Factor Characteristics — per-row formats
     const chars = result.factor_characteristics;
     const charHeader: (string | number)[] = ['Metric', ...chars.map((c) => `F${c.factor}`)];
-    const charMetrics: { label: string; values: number[]; fmt: string }[] = [
+    const charMetrics: { label: string; values: (number | null)[]; fmt: string }[] = [
         { label: 'Eigenvalue', values: chars.map((c) => c.eigenvalue), fmt: '0.000' },
         {
             label: 'Variance Explained (%)',
@@ -189,10 +189,7 @@ export async function generateAnalysisXlsx(
             fmt: '0.000',
         },
     ];
-    const charData: (string | number)[][] = [
-        charHeader,
-        ...charMetrics.map((m) => [m.label, ...m.values]),
-    ];
+    const charData: SheetCell[][] = [charHeader, ...charMetrics.map((m) => [m.label, ...m.values])];
     const wsChars = makeSheet('Factor Characteristics', charData);
     freezeHeaderRow(wsChars);
     for (let i = 0; i < charMetrics.length; i++) {

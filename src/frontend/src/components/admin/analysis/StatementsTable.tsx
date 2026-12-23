@@ -251,7 +251,7 @@ export function StatementsTable({ result }: StatementsTableProps) {
                                                 {z === null
                                                     ? '-'
                                                     : `${z > 0 ? '+' : ''}${z.toFixed(2)}`}
-                                                {stab && (
+                                                {z !== null && stab && (
                                                     <span className="text-slate-500 font-normal">
                                                         {' '}
                                                         ±{stab.z_se.toFixed(2)}
@@ -265,7 +265,7 @@ export function StatementsTable({ result }: StatementsTableProps) {
                                             key={`a${f}`}
                                             className="text-right py-1.5 px-2 font-mono text-xs tabular-nums text-slate-600"
                                         >
-                                            {a > 0 ? `+${a}` : a}
+                                            {a === null ? '-' : a > 0 ? `+${a}` : a}
                                         </td>
                                     ))}
                                     <td className="text-center py-1.5 px-2">

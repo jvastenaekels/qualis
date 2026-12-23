@@ -834,9 +834,9 @@ class TestClassifyWithNaN:
         )
         sed = np.array([[0.0, 0.3], [0.3, 0.0]])
         dist, cons = classify_statements(z_scores, sed, n_factors=2)
-        # All statements should be consensus since no valid pair comparisons
-        assert len(dist) == 0
-        assert len(cons) == 4
+        # Nothing was compared, so there is nothing to agree or differ on.
+        assert dist == []
+        assert cons == []
 
 
 class TestClassifyWithNonFiniteSED:
@@ -913,8 +913,8 @@ class TestClassifyWithNonFiniteSED:
         z_scores = np.array([[2.5, -2.5]])
         chars, _, sed = compute_factor_characteristics(loadings, flagged, z_scores)
         # Both factors' SE are non-finite (NaN) because ddof=1 needs >= 2 values.
-        assert not np.isfinite(chars[0]["se_factor_scores"])
-        assert not np.isfinite(chars[1]["se_factor_scores"])
+        assert chars[0]["se_factor_scores"] is None
+        assert chars[1]["se_factor_scores"] is None
         # The cross-factor SED is therefore non-finite too.
         assert not np.isfinite(sed[0, 1])
         dist, cons = classify_statements(z_scores, sed, n_factors=2)
@@ -1077,6 +1077,40 @@ class TestGridConfigDistribution:
         # so they may differ in sign from the raw extraction output.
         # Just check the shape is preserved.
         assert result["rotated_loadings"].shape == result["unrotated_loadings"].shape
+
+
+class TestEmptyFactor:
+    """A factor that no sort defines is an absence, not a series of zeros."""
+
+    @pytest.mark.parametrize("defining", [[0, 1], []])
+    def test_statement_is_not_consensus_without_a_comparison(self, dataset, defining):
+        """One factor defined, then none: nothing to compare with either way."""
+        flags = np.zeros((8, 2), dtype=bool)
+        flags[defining, 0] = True
+
+        result = run_analysis(
+            dataset, n_factors=2, flagging="manual", manual_flags_matrix=flags
+        )
+
+        assert result["distinguishing"] == []
+        assert result["consensus"] == []
+
+    def test_a_single_factor_has_no_consensus(self, dataset):
+        result = run_analysis(dataset, n_factors=1)
+
+        assert result["factor_characteristics"][0]["n_flagged"] == 8
+        assert result["consensus"] == []
+
+    def test_the_other_factors_are_still_compared(self, dataset):
+        flags = np.zeros((8, 3), dtype=bool)
+        flags[:4, 0] = True
+        flags[4:, 1] = True
+
+        result = run_analysis(
+            dataset, n_factors=3, flagging="manual", manual_flags_matrix=flags
+        )
+
+        assert len(result["distinguishing"]) + len(result["consensus"]) == 9
 
 
 class TestStandardizeFactorSigns:

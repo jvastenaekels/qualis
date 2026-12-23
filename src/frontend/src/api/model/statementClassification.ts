@@ -14,7 +14,7 @@ export interface StatementClassification {
     code: string;
     text: string;
     z_scores: (number | null)[];
-    factor_arrays: number[];
+    factor_arrays: (number | null)[];
     /** Pairwise significance levels, e.g. {'1-2': 'p<0.05', '1-3': 'p<0.01'} */
     significance?: StatementClassificationSignificance;
 }

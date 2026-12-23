@@ -590,6 +590,7 @@
       "manual": "Ręczny",
       "manual_flag_hint": "Kliknij komórkę ładunku, aby oznaczyć/odznaczyć uczestnika dla danego czynnika. Uruchom ponownie analizę, aby zaktualizować wyniki.",
       "no_flagged_participants": "Żaden uczestnik nie jest oznaczony dla żadnego czynnika. Spróbuj dostosować liczbę czynników lub metodę oznaczania.",
+      "empty_factor": "Żadne sortowanie nie definiuje tego czynnika. Spróbuj z mniejszą liczbą czynników.",
       "no_statement_scores": "Brak dostępnych wyników stwierdzeń. Upewnij się, że uczestnicy są oznaczeni dla co najmniej jednego czynnika.",
       "no_characteristics": "Brak dostępnych charakterystyk czynników.",
       "export": "Eksportuj",
