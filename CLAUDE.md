@@ -129,7 +129,7 @@ Inside a strict module: every function declares its return type, no implicit `An
 - Generate: `make migration-new` (auto-generates from model changes)
 - **Always review generated migrations** — auto-generation against a blank or out-of-sync DB will include unrelated tables. The migration must only contain the intended schema change.
 - Migrations run automatically on deploy via the `Procfile` `postdeploy` process (`python scripts/postdeploy.py`), which invokes `scripts/migrate.py` (alembic upgrade) then `init_db.py --skip-migrations`
-- Migration chain (37 migrations as of 2026-09-17, head `1d82a52cfe76`):
+- Migration chain (39 migrations as of 2026-12-23, head `a7c3e91d5f20`):
   `initial_schema` → `rename_randomize_statements_to_randomize_statement_order`
   → `remove_consent_buttons` → `add_pre_instruction`
   → `add_is_test_run_to_participants` → `add_audio_recordings_table`
@@ -150,6 +150,7 @@ Inside a strict module: every function declares its return type, no implicit `An
   → `add_pending_email_column` → `add_last_login_at`
   → `remove_email_otp_2fa_channel` → `add_hot_foreign_key_indexes`
   → `normalise_presort_config_shape` → `normalise_postsort_config_shape`
+  → `add_draft_revision` → `clear_hidden_link_expiry`
 - Run `alembic history` (in `src/backend/`) for the canonical chain — this list will drift if not updated when new migrations are added.
 - PostgreSQL DDL is transactional: a failed migration rolls back entirely, leaving `alembic_version` unchanged
 

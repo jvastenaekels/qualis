@@ -2,7 +2,7 @@
 
 import secrets
 import string
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from sqlalchemy import select
@@ -26,13 +26,8 @@ class RecruitmentService:
         count: int = 1,
         name: Optional[str] = None,
         capacity: Optional[int] = None,
-        expires_in_days: Optional[int] = None,
     ) -> List[RecruitmentLink]:
         """Create one or more recruitment links for a study."""
-        expires_at = None
-        if expires_in_days:
-            expires_at = datetime.now(timezone.utc) + timedelta(days=expires_in_days)
-
         links = []
         for _ in range(count):
             link = RecruitmentLink(
@@ -41,7 +36,6 @@ class RecruitmentService:
                 token=RecruitmentService._generate_token(),
                 name=name,
                 capacity=capacity if type != RecruitmentLinkType.public else None,
-                expires_at=expires_at,
             )
             db.add(link)
             links.append(link)
