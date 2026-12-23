@@ -1,11 +1,11 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { useStudyDesigner, projectStudyToUpdate } from '@/store/useStudyDesigner';
+import { areStudiesEqual, useStudyDesigner, projectStudyToUpdate } from '@/store/useStudyDesigner';
 import {
+    applyTranslationDefaults,
     clearDraftBackup,
     hasUnsavedWork,
-    isDraftInSync,
     resolveServerConflict,
     writeDraftBackup,
 } from './useStudyPersistence.helpers';
@@ -22,8 +22,11 @@ import { safeBrowserLocalStorage } from '@/store/safeStorage';
 /**
  * Custom hook that monitors the study designer draft and provides
  * manual persistence to the backend.
+ *
+ * `isOnHold`: an earlier backup is being offered. Until the person answers, nothing is saved
+ * and the backup is left alone.
  */
-export function useStudyPersistence() {
+export function useStudyPersistence({ isOnHold = false } = {}) {
     const { t } = useTranslation();
     const { projectSlug, studySlug } = useParams<{ projectSlug: string; studySlug: string }>();
     const effectiveSlug = studySlug || projectSlug;
@@ -42,12 +45,9 @@ export function useStudyPersistence() {
     const updateMutation = useUpdateStudyApiAdminStudiesSlugPatch();
     const queryClient = useQueryClient();
 
-    // Track the last draft we successfully sent to avoid redundant saves
-    const lastSavedDraftRef = useRef<string | null>(null);
     const activeSlugRef = useRef(effectiveSlug);
 
     useEffect(() => {
-        lastSavedDraftRef.current = null;
         activeSlugRef.current = effectiveSlug;
     }, [effectiveSlug]);
 
@@ -75,15 +75,9 @@ export function useStudyPersistence() {
     // Route changes render once before the selected study initializes.
     const isCurrentStudy = !!effectiveSlug && (!original || original.slug === effectiveSlug);
     useEffect(() => {
-        if (!draft || !isCurrentStudy) return;
+        if (!draft || !isCurrentStudy || isOnHold) return;
 
-        const synced = isDraftInSync(
-            draft,
-            original ? projectStudyToUpdate(original) : null,
-            lastSavedDraftRef.current
-        );
-
-        if (synced) {
+        if (areStudiesEqual(draft, original && projectStudyToUpdate(original))) {
             if (syncStatus !== 'synced' && syncStatus !== 'saving') {
                 setSyncStatus('synced');
                 clearDraftBackup(effectiveSlug);
@@ -110,12 +104,12 @@ export function useStudyPersistence() {
         }, 1000);
 
         return () => clearTimeout(backupTimer);
-    }, [draft, effectiveSlug, original, setSyncStatus, syncStatus, isCurrentStudy]);
+    }, [draft, effectiveSlug, original, setSyncStatus, syncStatus, isCurrentStudy, isOnHold]);
 
     // Applies a resolved 409 conflict to local state.
     const applyConflict = useCallback(
         (apiError: ApiError & { details: { server_state: StudyRead } }) => {
-            const serverRead = apiError.details.server_state;
+            const serverRead = applyTranslationDefaults(apiError.details.server_state);
             const serverUpdate = projectStudyToUpdate(serverRead);
             const originalUpdate = original ? projectStudyToUpdate(original) : null;
             const resolution = resolveServerConflict(
@@ -142,7 +136,6 @@ export function useStudyPersistence() {
                     });
                     Object.assign(d, resolution.merged);
                 });
-                lastSavedDraftRef.current = null;
                 setSyncStatus('modified');
                 return true;
             }
@@ -186,15 +179,22 @@ export function useStudyPersistence() {
             } else {
                 console.error('Save failed:', error);
                 setSyncStatus('error');
-                toast.error(t('admin.study.save.error', 'Failed to save changes'));
+                toast.error(t('admin.study.save.error', 'Failed to save changes'), {
+                    // Only the server's own words say what to correct.
+                    description: apiError?.status ? apiError.message : undefined,
+                });
             }
         },
         [applyConflict, setSyncStatus, t]
     );
 
+    // Ctrl+S reaches this even when the button is disabled. The server refuses a study that
+    // is no longer a draft.
+    const canSave = isCurrentStudy && !isOnHold && (draft?.state ?? 'draft') === 'draft';
+
     // 5. Manual Save Function
     const save = useCallback(async () => {
-        if (!draft || !isCurrentStudy || syncStatus === 'saving') return;
+        if (!draft || !canSave || syncStatus === 'saving') return;
 
         const draftJson = JSON.stringify(draft);
 
@@ -219,7 +219,6 @@ export function useStudyPersistence() {
             if (activeSlugRef.current !== effectiveSlug || current.original?.id !== original?.id)
                 return;
 
-            lastSavedDraftRef.current = draftJson;
             setLastSavedAt(new Date());
             if (current.draft && JSON.stringify(current.draft) !== draftJson) {
                 // Rebase edits made during the request on the acknowledged snapshot.
@@ -256,7 +255,7 @@ export function useStudyPersistence() {
         draft,
         original,
         effectiveSlug,
-        isCurrentStudy,
+        canSave,
         syncStatus,
         setSyncStatus,
         updateMutation,

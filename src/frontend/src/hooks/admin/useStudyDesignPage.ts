@@ -48,9 +48,9 @@ import {
 } from '@/api/generated';
 import { customInstance } from '@/api/mutator';
 import { projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
-import { DEFAULT_STUDY_CONTENT } from '@/constants/studyDefaults';
 import { useStudyPersistence } from '@/hooks/useStudyPersistence';
 import {
+    applyTranslationDefaults,
     clearDraftBackup,
     readDraftBackup,
     resolveServerConflict,
@@ -181,48 +181,6 @@ export interface StudyDesignPageApi {
 // Pure helpers
 // ────────────────────────────────────────────────────────────────
 
-/**
- * Apply locale-specific defaults to translations missing key fields. Mutates
- * the input draft in place (caller deep-clones first).
- */
-export function applyTranslationDefaults(study: StudyRead): StudyRead {
-    const studyWithDefaults = JSON.parse(JSON.stringify(study)) as StudyRead;
-
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ports the page's defaults-application loop verbatim; cyclomatic complexity comes from independent field-by-field branches that are intentionally flat for legibility
-    studyWithDefaults.translations?.forEach((tr: StudyTranslationRead) => {
-        const defaults = DEFAULT_STUDY_CONTENT[tr.language_code] || DEFAULT_STUDY_CONTENT.en;
-        if (!defaults) return;
-
-        const fieldsToDefault = [
-            'instructions',
-            'consent_title',
-            'consent_description',
-            'pre_instruction',
-            'condition_of_instruction',
-        ] as const;
-
-        for (const field of fieldsToDefault) {
-            if (!tr[field] || tr[field]?.trim() === '') {
-                tr[field] = defaults[field];
-            }
-        }
-
-        if (!tr.methodology_tips || tr.methodology_tips.length === 0) {
-            if (defaults.methodology_tips) {
-                tr.methodology_tips = [...defaults.methodology_tips];
-            }
-        }
-
-        if (!tr.process_steps || tr.process_steps.length === 0) {
-            if (defaults.process_steps) {
-                tr.process_steps = [...defaults.process_steps];
-            }
-        }
-    });
-
-    return studyWithDefaults;
-}
-
 function buildChecklist(
     draft: StudyUpdate,
     currentTranslation: StudyTranslationRead | undefined,
@@ -305,7 +263,8 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         syncStatus,
     } = useStudyDesigner();
 
-    const { save, blocker } = useStudyPersistence();
+    const [isBackupOffered, setIsBackupOffered] = useState(false);
+    const { save, blocker } = useStudyPersistence({ isOnHold: isBackupOffered });
 
     // ── Modal / dialog state ───────────────────────────────────────
     const [isLangModalOpen, setIsLangModalOpen] = useState(false);
@@ -330,7 +289,6 @@ export function useStudyDesignPage(): StudyDesignPageApi {
     }, [save]);
 
     // ── Work left unsaved by an earlier visit ──────────────────────
-    const [isBackupOffered, setIsBackupOffered] = useState(false);
     const restoreBackup = useCallback(() => {
         const backup = original && readDraftBackup(effectiveSlug, original);
         setIsBackupOffered(false);
@@ -401,10 +359,11 @@ export function useStudyDesignPage(): StudyDesignPageApi {
         }
 
         if (study.updated_at === currentOriginal.updated_at) {
-            // Same content. Only what is counted beside it moved: the participants.
+            // Same content, maybe listed in another order: take only what moves without it.
+            const { state, participant_count } = study;
             useStudyDesigner
                 .getState()
-                .updateOriginal({ ...study, translations: currentOriginal.translations });
+                .updateOriginal({ ...currentOriginal, state, participant_count });
             return;
         }
 

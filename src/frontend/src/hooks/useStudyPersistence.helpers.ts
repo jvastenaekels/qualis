@@ -1,6 +1,7 @@
 import { areStudiesEqual, projectStudyToUpdate, type SyncStatus } from '@/store/useStudyDesigner';
 import { safeBrowserLocalStorage } from '@/store/safeStorage';
-import type { StudyRead, StudyUpdate } from '@/api/model';
+import { DEFAULT_STUDY_CONTENT } from '@/constants/studyDefaults';
+import type { StudyRead, StudyTranslationRead, StudyUpdate } from '@/api/model';
 import { mergeStudyUpdates, type MergeStudyResult } from '@/utils/mergeStudy';
 
 type MergeFn = (
@@ -35,6 +36,48 @@ export function resolveServerConflict(
         };
     }
     return { kind: 'hard-conflict' };
+}
+
+/**
+ * Apply locale-specific defaults to translations missing key fields. Mutates
+ * the input draft in place (caller deep-clones first).
+ */
+export function applyTranslationDefaults(study: StudyRead): StudyRead {
+    const studyWithDefaults = JSON.parse(JSON.stringify(study)) as StudyRead;
+
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ports the page's defaults-application loop verbatim; cyclomatic complexity comes from independent field-by-field branches that are intentionally flat for legibility
+    studyWithDefaults.translations?.forEach((tr: StudyTranslationRead) => {
+        const defaults = DEFAULT_STUDY_CONTENT[tr.language_code] || DEFAULT_STUDY_CONTENT.en;
+        if (!defaults) return;
+
+        const fieldsToDefault = [
+            'instructions',
+            'consent_title',
+            'consent_description',
+            'pre_instruction',
+            'condition_of_instruction',
+        ] as const;
+
+        for (const field of fieldsToDefault) {
+            if (!tr[field] || tr[field]?.trim() === '') {
+                tr[field] = defaults[field];
+            }
+        }
+
+        if (!tr.methodology_tips || tr.methodology_tips.length === 0) {
+            if (defaults.methodology_tips) {
+                tr.methodology_tips = [...defaults.methodology_tips];
+            }
+        }
+
+        if (!tr.process_steps || tr.process_steps.length === 0) {
+            if (defaults.process_steps) {
+                tr.process_steps = [...defaults.process_steps];
+            }
+        }
+    });
+
+    return studyWithDefaults;
 }
 
 const backupKey = (slug: string) => `qualis-draft-backup-${slug}`;
@@ -77,23 +120,6 @@ export function readDraftBackup(
     } catch {
         return null; // Damaged: there is nothing to give back.
     }
-}
-
-/**
- * Returns true when the draft is in sync with either the original server state
- * (already projected to StudyUpdate by the caller) or the last successfully
- * saved draft snapshot.
- */
-export function isDraftInSync(
-    draft: StudyUpdate,
-    original: StudyUpdate | null,
-    lastSavedDraftJson: string | null
-): boolean {
-    if (areStudiesEqual(draft, original)) return true;
-    if (lastSavedDraftJson) {
-        return areStudiesEqual(draft, JSON.parse(lastSavedDraftJson) as StudyUpdate);
-    }
-    return false;
 }
 
 /**

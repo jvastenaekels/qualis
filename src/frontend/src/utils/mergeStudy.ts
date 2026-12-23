@@ -1,4 +1,4 @@
-import type { StudyTranslationCreate, StudyUpdate } from '@/api/model';
+import type { StatementCreate, StudyTranslationCreate, StudyUpdate } from '@/api/model';
 
 type ResolutionStrategy = 'manual' | 'local-wins' | 'server-wins';
 
@@ -90,6 +90,8 @@ interface EntryRules<T> {
     /** What the person reads when both sides changed this entry. */
     nameOf: (key: string) => string;
     mergeEntry?: (mine: T, base: T, theirs: T) => T;
+    /** False when a key no longer names the same entry: the list is then one value. */
+    areKeysStable?: boolean;
 }
 
 /**
@@ -101,7 +103,7 @@ interface EntryRules<T> {
  */
 function mergeList<T>(
     fieldName: string,
-    { keyOf, nameOf, mergeEntry }: EntryRules<T>,
+    { keyOf, nameOf, mergeEntry, areKeysStable = true }: EntryRules<T>,
     [local, baseline, server]: [List<T>, List<T>, List<T>],
     strategy: ResolutionStrategy,
     acc: MergeAccumulator
@@ -114,7 +116,7 @@ function mergeList<T>(
     const oneSideChanged = same(local, baseline) || same(server, baseline) || same(local, server);
     const hasRepeatedKey =
         mine.size !== (local?.length ?? 0) || theirs.size !== (server?.length ?? 0);
-    if (oneSideChanged || hasRepeatedKey) {
+    if (oneSideChanged || hasRepeatedKey || !areKeysStable) {
         const { take } = resolveField(fieldName, local, baseline, server, strategy, acc);
         return take === 'server' ? server : local;
     }
@@ -130,6 +132,23 @@ function mergeList<T>(
         const { take } = resolveField(nameOf(key), m, b, s, strategy, acc);
         return (take === 'server' ? s : m) ?? [];
     });
+}
+
+/** Whether a code now holds a text that belonged to another one ("Reset codes" does this). */
+function isRenumbered(statements: List<StatementCreate>, baseline: List<StatementCreate>): boolean {
+    const codesOf = new Map<string, string[]>();
+    const textsOf = (statement: StatementCreate) =>
+        statement.translations
+            .filter((tr) => tr.text.trim())
+            .map((tr) => JSON.stringify([tr.language_code, tr.text]));
+    for (const statement of baseline ?? []) {
+        for (const text of textsOf(statement)) {
+            codesOf.set(text, [...(codesOf.get(text) ?? []), statement.code]);
+        }
+    }
+    return (statements ?? []).some((statement) =>
+        textsOf(statement).some((text) => codesOf.get(text)?.includes(statement.code) === false)
+    );
 }
 
 /** The texts of a study in one language, field by field. */
@@ -188,6 +207,9 @@ export function mergeStudyUpdates(
     merged.statements = mergeList(
         'statements',
         {
+            areKeysStable:
+                !isRenumbered(local.statements, baseline.statements) &&
+                !isRenumbered(server.statements, baseline.statements),
             keyOf: (statement) => statement.code,
             nameOf: (code) => code,
             mergeEntry: (mine, base, theirs) => ({

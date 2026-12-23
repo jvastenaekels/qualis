@@ -364,6 +364,12 @@ describe('useStudyPersistence', () => {
             expect(await failASave(new Error('network down'))).toContain('error');
         });
 
+        it('says why the server refused', async () => {
+            const why = 'Two statements have the same code: s1.';
+            await failASave({ status: 400, message: why });
+            expect(toast.error).toHaveBeenCalledWith(expect.anything(), { description: why });
+        });
+
         it("reaches 'error' when a 409 cannot be merged", async () => {
             const { resolveServerConflict } = await import('./useStudyPersistence.helpers');
             const spy = vi

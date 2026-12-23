@@ -545,6 +545,21 @@ describe('useConcourseDetailPage', () => {
         expect(result.current.newLangCode).toBe('');
     });
 
+    it('saves a text under the language it was opened in', async () => {
+        const mutateAsync = vi.fn().mockResolvedValue({});
+        mockUpdateItemHook.mockReturnValue({ mutateAsync, isPending: false });
+        const { result } = renderHook(() => useConcourseDetailPage(), {
+            wrapper: AllTheProviders,
+        });
+        act(() => result.current.startEdit(mockItems[2]));
+        act(() => result.current.setActiveLocale('fr'));
+        await act(async () => result.current.saveEdit(mockItems[2]));
+        expect(mutateAsync.mock.calls[0][0].data.translations).toEqual([
+            { language_code: 'fr', text: 'Salut' },
+            { language_code: 'en', text: 'Hola' },
+        ]);
+    });
+
     describe('a language that no statement has yet', () => {
         const withFinnish = () => {
             const mutateAsync = vi.fn().mockResolvedValue({});

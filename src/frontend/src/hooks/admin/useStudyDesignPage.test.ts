@@ -16,7 +16,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllTheProviders } from '@/test-utils/test-utils';
-import { applyTranslationDefaults, DESIGN_STEPS, useStudyDesignPage } from './useStudyDesignPage';
+import { applyTranslationDefaults } from '@/hooks/useStudyPersistence.helpers';
+import { DESIGN_STEPS, useStudyDesignPage } from './useStudyDesignPage';
 import type { StudyRead, StudyUpdate } from '@/api/model';
 import { useStudyDesigner } from '@/store/useStudyDesigner';
 import { toast } from 'sonner';
@@ -140,6 +141,7 @@ const fakeTab = { focus: vi.fn() } as unknown as Window;
 describe('useStudyDesignPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        localStorage.clear();
         mockUseParams.mockReturnValue({
             projectSlug: 'my-project',
             studySlug: 'test-study',
@@ -460,6 +462,66 @@ describe('useStudyDesignPage', () => {
             expect(result.current.syncStatus).toBe('modified');
         });
 
+        it('the same version read in another order changes nothing', () => {
+            const both = (translations: { language_code: string; text: string }[]) =>
+                theirs({ statements: [{ code: 's1', translations }] } as Partial<StudyRead>);
+            const en = { language_code: 'en', text: 'One' };
+            const fr = { language_code: 'fr', text: 'Un' };
+            const { result, readAgain } = openDesigner();
+            readAgain(both([en, fr]));
+            readAgain(both([fr, en]));
+            expect(result.current.syncStatus).toBe('synced');
+        });
+
+        it('typing again what one saved before is a change, once someone replaced it', async () => {
+            const saved = theirs(titled('Mine'));
+            mockUpdateMutation.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue(saved) });
+            const { result, readAgain } = openDesigner();
+            const retitle = (title: string) =>
+                act(() =>
+                    useStudyDesigner.getState().updateTranslation('en', (tr) => {
+                        tr.title = title;
+                    })
+                );
+            retitle('Mine');
+            await act(async () => result.current.save());
+            readAgain(theirs(titled('Theirs'), '2026-01-03T00:00:00Z'));
+            expect(result.current.currentTranslation?.title).toBe('Theirs');
+
+            retitle('Mine');
+            expect(result.current.syncStatus).toBe('modified');
+        });
+
+        it('a refused save does not empty the texts filled in by default', async () => {
+            const mutateAsync = vi.fn().mockRejectedValue({
+                status: 409,
+                details: {
+                    server_state: theirs({
+                        translations: [
+                            { ...mockStudy.translations[0], title: 'Theirs', consent_title: '' },
+                        ],
+                    } as Partial<StudyRead>),
+                },
+            });
+            mockUpdateMutation.mockReturnValue({ mutateAsync });
+            const noConsent = {
+                translations: [{ ...mockStudy.translations[0], consent_title: '' }],
+            };
+            mockStudyQuery.mockReturnValue(
+                makeStudyQueryResult({ data: { ...mockStudy, ...noConsent } as StudyRead })
+            );
+            const { result } = renderHook(() => useStudyDesignPage(), {
+                wrapper: AllTheProviders,
+            });
+            const byDefault = result.current.currentTranslation?.consent_title;
+            expect(byDefault).toBeTruthy();
+            reword('s1', 'My wording');
+            await act(async () => result.current.save());
+
+            expect(result.current.currentTranslation?.title).toBe('Theirs');
+            expect(result.current.currentTranslation?.consent_title).toBe(byDefault);
+        });
+
         it('a text left empty on purpose does not come back after the save', async () => {
             const emptied = theirs({
                 translations: [{ ...mockStudy.translations[0], consent_title: '' }],
@@ -500,9 +562,6 @@ describe('useStudyDesignPage', () => {
             useStudyDesigner.setState({ draft: null, original: null, syncStatus: 'synced' });
         };
 
-        beforeEach(() => localStorage.clear());
-        afterEach(() => localStorage.clear());
-
         it('is offered, and comes back when restored', () => {
             leaveUnsaved();
             const { result } = open(mockStudy);
@@ -513,6 +572,37 @@ describe('useStudyDesignPage', () => {
             expect(result.current.isBackupOffered).toBe(false);
             expect(result.current.currentTranslation?.title).toBe('My title');
             expect(result.current.syncStatus).toBe('modified');
+        });
+
+        it('stays safe until the question is answered', async () => {
+            leaveUnsaved();
+            const kept = localStorage.getItem(BACKUP);
+            const mutateAsync = vi.fn().mockResolvedValue(mockStudy);
+            mockUpdateMutation.mockReturnValue({ mutateAsync });
+            vi.useFakeTimers();
+            const { result } = open(mockStudy);
+            await act(async () => result.current.save()); // Ctrl+S works behind the window.
+            retitle('Written by the page itself');
+            act(() => vi.advanceTimersByTime(1000));
+            vi.useRealTimers();
+
+            expect(mutateAsync).not.toHaveBeenCalled();
+            expect(localStorage.getItem(BACKUP)).toBe(kept);
+            act(() => result.current.restoreBackup());
+            expect(result.current.currentTranslation?.title).toBe('My title');
+        });
+
+        it('waits for the study to be a draft again', async () => {
+            leaveUnsaved();
+            const mutateAsync = vi.fn().mockRejectedValue({ status: 400, message: 'Refused' });
+            mockUpdateMutation.mockReturnValue({ mutateAsync });
+            const { result, unmount } = open({ ...mockStudy, state: 'active' } as StudyRead);
+            await act(async () => result.current.save());
+            expect(mutateAsync).not.toHaveBeenCalled();
+            unmount();
+            useStudyDesigner.setState({ draft: null, original: null, syncStatus: 'synced' });
+
+            expect(open(mockStudy).result.current.isBackupOffered).toBe(true);
         });
 
         it('is forgotten when discarded', () => {

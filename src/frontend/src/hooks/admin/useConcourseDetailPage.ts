@@ -338,6 +338,7 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
     const [editingItem, setEditingItem] = useState<number | null>(null);
     const [editCode, setEditCode] = useState('');
     const [editText, setEditText] = useState('');
+    const [editLocale, setEditLocale] = useState('');
     const [editSource, setEditSource] = useState('');
     const [editChangeNote, setEditChangeNote] = useState('');
     const [editTagIds, setEditTagIds] = useState<number[]>([]);
@@ -594,6 +595,7 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
     const startEdit = useCallback(
         (item: ConcourseItemRead) => {
             setEditingItem(item.id);
+            setEditLocale(activeLocale); // The tabs can change before the save.
             setEditCode(item.code);
             setEditText(
                 item.translations?.find((tr) => tr.language_code === activeLocale)?.text ?? ''
@@ -610,14 +612,14 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
             try {
                 const text = editText.trim();
                 const isTranslated = item.translations?.some(
-                    (tr) => tr.language_code === activeLocale
+                    (tr) => tr.language_code === editLocale
                 );
                 const mergedTranslations = [
                     ...(item.translations ?? [])
-                        .filter((tr) => tr.language_code !== activeLocale)
+                        .filter((tr) => tr.language_code !== editLocale)
                         .map((tr) => ({ language_code: tr.language_code, text: tr.text })),
                     // Left empty, a missing translation stays missing.
-                    ...(text || isTranslated ? [{ language_code: activeLocale, text }] : []),
+                    ...(text || isTranslated ? [{ language_code: editLocale, text }] : []),
                 ];
                 await updateItemMutation.mutateAsync({
                     concourseId: id,
@@ -648,7 +650,7 @@ export function useConcourseDetailPage(): ConcourseDetailPageApi {
             }
         },
         [
-            activeLocale,
+            editLocale,
             editText,
             editCode,
             editSource,

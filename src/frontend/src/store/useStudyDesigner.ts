@@ -42,6 +42,8 @@ export interface StudyDesignerState {
     activeLocale: string;
     syncStatus: SyncStatus;
     lastSavedAt: Date | null;
+    /** The study's texts in the languages turned off since it was opened, to give them back. */
+    removedTranslations: Record<string, StudyTranslationCreate>;
 
     // Actions
     setStudy: (study: StudyRead) => void;
@@ -274,6 +276,7 @@ export const useStudyDesigner = create<StudyDesignerState>((set) => ({
     activeLocale: 'en',
     syncStatus: 'synced',
     lastSavedAt: null,
+    removedTranslations: {},
 
     setStudy: (study: StudyRead) => {
         const draft = projectStudyToUpdate(study);
@@ -281,6 +284,7 @@ export const useStudyDesigner = create<StudyDesignerState>((set) => ({
         set((state: StudyDesignerState) => ({
             original: study,
             draft,
+            removedTranslations: state.original?.id === study.id ? state.removedTranslations : {},
             // After a save the same study comes back: stay on the language being edited.
             activeLocale:
                 state.original?.id === study.id &&

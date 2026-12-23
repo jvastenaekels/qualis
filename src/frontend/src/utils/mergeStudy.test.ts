@@ -170,6 +170,29 @@ describe('mergeStudyUpdates', () => {
             expect(codes(merge([reworded, two], [two, one]))).toEqual(['s2', 's1']);
         });
 
+        it('never gives a text to another statement when one side renumbered the codes', () => {
+            const [one, two] = [card('s1', 'One', 'Un'), card('s2', 'Two', 'Deux')];
+            const translated = [card('s1', 'One', 'Premier'), two];
+            // Statement one removed or moved, then "Reset codes".
+            for (const renumbered of [
+                [card('s1', 'Two', 'Deux')],
+                [card('s1', 'Two', 'Deux'), card('s2', 'One', 'Un')],
+            ]) {
+                expect(merge(translated, renumbered)).toMatchObject({
+                    merged: { statements: translated },
+                    warnings: ['statements'],
+                });
+                expect(merge(renumbered, translated)).toMatchObject({
+                    merged: { statements: renumbered },
+                    warnings: ['statements'],
+                });
+                expect(merge([one, two], renumbered)).toMatchObject({
+                    merged: { statements: renumbered },
+                    warnings: [],
+                });
+            }
+        });
+
         it('does not lose a statement whose code is there twice', () => {
             const twice = [card('s1', 'One', 'Un'), card('s1', 'Again'), card('s2', 'Two', 'Deux')];
             const result = merge(twice, [card('s1', 'Theirs', 'Un'), card('s2', 'Two', 'Deux')]);
