@@ -13,6 +13,8 @@ import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { isPilotSession } from '../utils/pilotMode';
+import { postsortConfig, presortFields } from '../utils/studyConfig';
+import { visibleAnswers } from '../utils/visibilityEvaluator';
 
 const MAX_RETRIES = 3;
 const INITIAL_DELAY_MS = 1000;
@@ -45,7 +47,11 @@ function buildPayload(args: {
     status: SubmitStatus;
     presort: Record<string, string | number | boolean>;
     qsort: QSortItem[];
-    postsort: { card_comments: Record<number, string>; [k: string]: unknown };
+    postsort: {
+        card_comments: Record<number, string>;
+        questions_answers: Record<string, unknown>;
+        [k: string]: unknown;
+    };
 }): SubmissionInput {
     const { config, sessionToken, sessionLanguage, status, presort, qsort, postsort } = args;
 
@@ -66,9 +72,16 @@ function buildPayload(args: {
         study_slug: config.slug,
         language_used: sessionLanguage || 'en',
         status,
-        presort_answers: presort,
+        // An answer to a question hidden since stays on the device, in case it shows again.
+        presort_answers: visibleAnswers(presortFields(config), presort),
         qsort: qsortPayload,
-        postsort_answers: { ...postsort },
+        postsort_answers: {
+            ...postsort,
+            questions_answers: visibleAnswers(
+                postsortConfig(config)?.questions ?? {},
+                postsort.questions_answers
+            ),
+        },
     };
 }
 

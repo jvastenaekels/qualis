@@ -130,6 +130,43 @@ describe('useSubmitStudy', () => {
         expect(qsort[1]?.card_comment).toHaveLength(2000);
     });
 
+    it('sends no answer to a question hidden since, and keeps it on the device', async () => {
+        const questions = {
+            car: { type: 'text', label: 'Car' },
+            brand: {
+                type: 'text',
+                label: 'Brand',
+                visibility_condition: { depends_on: 'car', operator: 'equals', value: 'yes' },
+            },
+        };
+        useConfigStore.getState().setConfig({
+            ...mockConfig,
+            presort_config: { enabled: true, fields: questions },
+            postsort_config: { questions },
+        } as unknown as StudyConfig);
+        const answers = { car: 'no', brand: 'X' };
+        useResponseStore.getState().setPresortResponse(answers);
+        useResponseStore.setState((state) => ({
+            postsort: { ...state.postsort, questions_answers: answers },
+        }));
+        let sent: Record<string, unknown> = {};
+        server.use(
+            http.post('/api/submit', async ({ request }) => {
+                sent = (await request.json()) as typeof sent;
+                return HttpResponse.json({ detail: 'Bad Request' }, { status: 400 });
+            })
+        );
+
+        const { result } = renderHook(() => useSubmitStudy(), { wrapper: AllTheProviders });
+        await act(async () => {
+            await result.current.submit();
+        });
+
+        expect(sent.presort_answers).toEqual({ car: 'no' });
+        expect(sent.postsort_answers).toMatchObject({ questions_answers: { car: 'no' } });
+        expect(useResponseStore.getState().presort).toEqual(answers);
+    });
+
     it('submits nothing in a tab that only the flag marks as a test', async () => {
         const submitted = vi.fn();
         server.use(

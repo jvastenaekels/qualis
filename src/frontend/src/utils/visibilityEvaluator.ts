@@ -25,29 +25,44 @@ function evaluateEmpty(operator: Operator, actualValue: unknown, targetValue: un
     return false;
 }
 
+/** Every way of writing an option: its value, and its label in each language. */
+// biome-ignore lint/suspicious/noExplicitAny: dynamic option type
+function optionNames(option: any): string[] {
+    if (typeof option !== 'object' || option === null) return [String(option)];
+    const { value, label } = option;
+    const labels = label && typeof label === 'object' ? Object.values(label) : [label];
+    return [value, ...labels].filter((name) => name !== undefined && name !== null).map(String);
+}
+
 /**
- * Standard scalar/array comparison.
- * Returns true|false for terminal operators (contains/greater_than/less_than/not_equals),
- * and 'fallback' for `equals` when the strict comparison failed (caller may try
- * the localized-label fallback).
+ * Whether the answer and the condition name the same option. Either may use its value or a label:
+ * conditions were written with both, and so were answers.
  */
+function sameOption(question: QuestionsConfig | undefined, actual: string, target: string) {
+    if (actual === target) return true;
+    if (!Array.isArray(question?.options)) return false;
+    const names = question.options.map(optionNames).find((all) => all.includes(target));
+    return names?.includes(actual) ?? false;
+}
+
 function compareValues(
     operator: Operator,
     actualValue: unknown,
-    targetValue: unknown
-): boolean | 'fallback' {
-    const actualStr = String(actualValue);
+    targetValue: unknown,
+    question: QuestionsConfig | undefined
+): boolean {
     const targetStr = String(targetValue);
+    const isTarget = (value: unknown) => sameOption(question, String(value), targetStr);
 
     switch (operator) {
         case 'equals':
-            return actualStr === targetStr ? true : 'fallback';
+            return isTarget(actualValue);
         case 'not_equals':
-            return actualStr !== targetStr;
+            return !isTarget(actualValue);
         case 'contains':
-            if (Array.isArray(actualValue)) return actualValue.includes(targetValue);
-            if (typeof actualValue === 'string') return actualValue.includes(targetStr);
-            return false;
+            if (Array.isArray(actualValue)) return actualValue.some(isTarget);
+            if (typeof actualValue !== 'string') return false;
+            return actualValue.includes(targetStr) || isTarget(actualValue);
         case 'greater_than':
             return Number(actualValue) > Number(targetValue);
         case 'less_than':
@@ -58,70 +73,42 @@ function compareValues(
 }
 
 /**
- * Fallback for `equals` when the strict comparison failed.
- *
- * Handles two scenarios where condition target and submitted value disagree on
- * value-vs-label representation of the same option:
- *  A) Config has internal id ("yes_val") but user submitted localized label ("Oui").
- *  B) Config has localized value ("Kyllä") but condition references the English label ("Yes").
- *
- * Returns true iff condition.value and the submitted value resolve to the same option.
- */
-function matchLocalizedOption(
-    questionsConfig: QuestionsConfig | undefined,
-    dependsOn: string,
-    targetValue: unknown,
-    actualValue: unknown
-): boolean {
-    if (!questionsConfig || typeof targetValue !== 'string' || typeof actualValue !== 'string') {
-        return false;
-    }
-    const question = questionsConfig[dependsOn];
-    if (!question || !Array.isArray(question.options)) return false;
-
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic option type
-    const optionMatchesValue = (opt: any, candidate: string): boolean => {
-        const optVal = typeof opt === 'string' ? opt : opt.value;
-        if (String(optVal) === candidate) return true;
-        if (typeof opt === 'object' && opt.label) {
-            return Object.values(opt.label).some((l) => String(l) === candidate);
-        }
-        return false;
-    };
-
-    const targetOption = question.options.find(
-        // biome-ignore lint/suspicious/noExplicitAny: dynamic option type
-        (opt: any) => optionMatchesValue(opt, String(targetValue))
-    );
-    if (!targetOption) return false;
-
-    return optionMatchesValue(targetOption, String(actualValue));
-}
-
-/**
  * Evaluates a visibility condition against current form values.
  *
  * @param condition The visibility condition to check
  * @param values The current form values
- * @param questionsConfig Optional configuration of all questions to resolve localized options
+ * @param questionsConfig All the questions, to resolve options and hidden questions
  * @returns true if the condition is met, false otherwise
  */
 export function evaluateVisibilityCondition(
     condition: VisibilityCondition | undefined,
     values: FormValues,
-    questionsConfig?: QuestionsConfig
+    questionsConfig: QuestionsConfig = {}
 ): boolean {
     if (!condition) return true;
 
-    const actualValue = values[condition.depends_on];
+    // The answer to a question that is itself hidden counts as no answer. Each question is
+    // looked at once, so two questions that depend on each other do not loop.
+    const { [condition.depends_on]: question, ...others } = questionsConfig;
+    const isAsked = evaluateVisibilityCondition(question?.visibility_condition, values, others);
+    const actualValue = isAsked ? values[condition.depends_on] : undefined;
     const targetValue = condition.value;
 
     if (actualValue === undefined || actualValue === null || actualValue === '') {
         return evaluateEmpty(condition.operator, actualValue, targetValue);
     }
 
-    const result = compareValues(condition.operator, actualValue, targetValue);
-    if (result !== 'fallback') return result;
+    return compareValues(condition.operator, actualValue, targetValue, question);
+}
 
-    return matchLocalizedOption(questionsConfig, condition.depends_on, targetValue, actualValue);
+/** The answers without those to questions that are hidden, given the other answers. */
+export function visibleAnswers<T>(
+    questions: QuestionsConfig,
+    values: Record<string, T>
+): Record<string, T> {
+    return Object.fromEntries(
+        Object.entries(values).filter(([key]) =>
+            evaluateVisibilityCondition(questions[key]?.visibility_condition, values, questions)
+        )
+    );
 }

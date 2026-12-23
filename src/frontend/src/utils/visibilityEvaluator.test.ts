@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateVisibilityCondition } from './visibilityEvaluator';
+import { evaluateVisibilityCondition, visibleAnswers } from './visibilityEvaluator';
 
 describe('evaluateVisibilityCondition', () => {
     it('should return true when values match exactly', () => {
@@ -89,5 +89,80 @@ describe('evaluateVisibilityCondition', () => {
         );
 
         expect(result).toBe(true);
+    });
+});
+
+describe('a condition names an option by its identifier or by any of its labels', () => {
+    const questions = {
+        q1: {
+            type: 'radio',
+            options: [
+                { value: 'opt_1', label: { en: 'Yes', fr: 'Oui' } },
+                { value: 'opt_2', label: 'No' },
+            ],
+        },
+    };
+    const met = (operator: 'equals' | 'not_equals' | 'contains', value: string, q1: unknown) =>
+        evaluateVisibilityCondition({ depends_on: 'q1', operator, value }, { q1 }, questions);
+
+    it.each([
+        ['Yes', 'opt_1'],
+        ['opt_1', 'Oui'],
+        ['Oui', 'Yes'],
+        ['No', 'opt_2'],
+    ])('%s is the answer %s', (condition, answer) => {
+        expect(met('equals', condition, answer)).toBe(true);
+        expect(met('not_equals', condition, answer)).toBe(false);
+        expect(met('contains', condition, answer)).toBe(true);
+        expect(met('contains', condition, ['other', answer])).toBe(true);
+    });
+
+    it('another option is another answer', () => {
+        expect(met('equals', 'Yes', 'opt_2')).toBe(false);
+        expect(met('not_equals', 'Yes', 'opt_2')).toBe(true);
+        expect(met('contains', 'Yes', 'opt_2')).toBe(false);
+        expect(met('contains', 'Yes', ['opt_2'])).toBe(false);
+        expect(met('contains', 'Yes', [])).toBe(false);
+    });
+
+    it('a free text still contains a word', () => {
+        expect(
+            evaluateVisibilityCondition(
+                { depends_on: 'why', operator: 'contains', value: 'Yes' },
+                { why: 'Yes, often' },
+                { why: { type: 'text' } }
+            )
+        ).toBe(true);
+    });
+});
+
+describe('visibleAnswers', () => {
+    const when = (depends_on: string, value: string) => ({
+        visibility_condition: { depends_on, operator: 'equals' as const, value },
+    });
+
+    it('leaves out the answer to a question hidden since', () => {
+        const fields = { car: {}, brand: when('car', 'yes') };
+        expect(visibleAnswers(fields, { car: 'yes', brand: 'X' })).toEqual({
+            car: 'yes',
+            brand: 'X',
+        });
+        expect(visibleAnswers(fields, { car: 'no', brand: 'X' })).toEqual({ car: 'no' });
+    });
+
+    it('a hidden question no longer shows the questions that depend on it', () => {
+        const fields = {
+            car: {},
+            electric: when('car', 'yes'),
+            range: when('electric', 'yes'),
+        };
+        expect(visibleAnswers(fields, { car: 'no', electric: 'yes', range: '300' })).toEqual({
+            car: 'no',
+        });
+    });
+
+    it('survives two questions that depend on each other', () => {
+        const fields = { a: when('b', 'yes'), b: when('a', 'yes') };
+        expect(visibleAnswers(fields, { a: 'yes', b: 'yes' })).toEqual({ a: 'yes', b: 'yes' });
     });
 });
