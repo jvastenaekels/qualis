@@ -1040,6 +1040,15 @@ def _distribution_from_grid_config(
     return np.sort(np.array(dist, dtype=np.int64))
 
 
+def mean_sort_distribution(dataset: NDArray[np.float64]) -> NDArray[np.int64]:
+    """Return the average shape of the sorts (one column each), one score per statement.
+
+    A free grid offers more places than there are statements, so the shape has
+    to come from what participants did.
+    """
+    return np.rint(np.sort(dataset, axis=0).mean(axis=1)).astype(np.int64)
+
+
 def _factor_array_distribution(
     dataset: NDArray[np.float64],
     grid_config: list[dict[str, object]] | None,

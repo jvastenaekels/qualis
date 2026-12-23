@@ -18,6 +18,10 @@ For the corresponding API endpoints (with rate limits and authorisation), see [`
 
 Discarded participants are excluded from CSV / PQMethod / R-Kit / Package by default. To inspect them, use the JSON dump. (Test runs never reach the database, so they cannot appear in any export.)
 
+### PQMethod files
+
+Each line of the `.dat` starts with the participant code shown on the Data page. The format only holds scores from -6 to 13: a wider grid needs the CSV or the R-Kit. A study with a free distribution declares the average shape of its sorts.
+
 ### Final questionnaire in the CSV
 
 Each question of the final questionnaire has a `Post_<label>` column. A checkbox question with several ticked options lists them separated by `; `, and a blank cell means no answer. Card comments sit next to each statement's score.

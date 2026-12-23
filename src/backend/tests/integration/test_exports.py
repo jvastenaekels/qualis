@@ -399,8 +399,8 @@ class TestExports:
         assert "discarded-only-comment" not in data_csv
         assert str(drop_token) not in r_data_csv
         assert "discarded-only-comment" not in r_data_csv
-        # Header + one kept participant line only.
-        assert len([line for line in pqmethod_dat.splitlines() if line.strip()]) == 2
+        # Two header lines + one kept participant line only.
+        assert len(pqmethod_dat.splitlines()) == 3
 
     async def test_export_participant_csv_not_found(
         self,
@@ -615,6 +615,30 @@ class TestExports:
         assert [p["id"] for p in dump["participants"]] == codes
         sorts = await StudyDataService.get_study_sort_data(db, study_id)
         assert [p["id"] for p in sorts["participants"]] == codes
+
+    async def test_pqmethod_export_says_when_the_grid_does_not_fit(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        project_factory,
+        study_factory,
+        auth_token_factory,
+        db,
+    ):
+        study = await study_factory(
+            project=await project_factory(owner=test_user), owner=test_user
+        )
+        study.grid_config = [{"score": v, "capacity": 1} for v in (-7, 7)]
+        await db.commit()
+        url = f"/api/admin/studies/{study.slug}/export"
+        headers = auth_token_factory(test_user)
+
+        refused = await client.get(f"{url}/pqmethod", headers=headers)
+        package = await client.get(f"{url}/package", headers=headers)
+
+        assert refused.status_code == 400
+        assert "-6 to 13" in refused.text
+        assert package.status_code == 200
 
     async def test_export_unauthorized(
         self, client: AsyncClient, user_factory, seed_study: Study, auth_token_factory

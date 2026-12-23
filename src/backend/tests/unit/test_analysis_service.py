@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.services.analysis_service import (
+    mean_sort_distribution,
     align_factors_to_reference,
     apply_judgmental_rotations,
     apply_manual_flags,
@@ -1416,7 +1417,8 @@ class TestBootstrapStability:
             rng_seed=7,
         )
         z_mean = {
-            (e["statement_idx"], e["factor"] - 1): e["z_mean"] for e in res["statements"]
+            (e["statement_idx"], e["factor"] - 1): e["z_mean"]
+            for e in res["statements"]
         }
         # For each factor, the statement with the strongest reference loading
         # must keep its sign in the bootstrap mean, and the magnitude must not
@@ -1669,3 +1671,10 @@ def test_compute_preview_range_consistency_with_run_analysis(sample_dump):
     )
     assert rows[0]["n_distinguishing"] == len(real["distinguishing"])
     assert rows[0]["n_consensus"] == len(real["consensus"])
+
+
+def test_mean_sort_distribution() -> None:
+    """Each sort is ordered, then averaged rank by rank (0.5 rounds to even)."""
+    dataset = np.array([[0, 1], [0, 2], [3, 3]], dtype=np.float64)
+
+    assert mean_sort_distribution(dataset).tolist() == [0, 1, 3]

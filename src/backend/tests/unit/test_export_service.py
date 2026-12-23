@@ -16,7 +16,8 @@ from unittest.mock import MagicMock
 from typing import Any
 import pytest
 
-from app.models import ParticipantStatus
+from app.exceptions import ValidationError
+from app.models import DistributionMode, ParticipantStatus
 from app.services.export_service import ExportService
 
 
@@ -76,6 +77,7 @@ class MockStudy:
         self.presort_config: dict[str, Any] = {}
         self.postsort_config: dict[str, Any] = {}
         self.default_language = "en"
+        self.distribution_mode = DistributionMode.forced
         self.grid_config = [
             {"score": -1, "capacity": 1},
             {"score": 0, "capacity": 2},
@@ -127,32 +129,8 @@ class TestRosettaStone:
             study, [participant], sorted_statements
         )
 
-        # Assert: Verify the scores are in ID-sorted order
-        lines = dat_content.strip().split("\n")
-        assert len(lines) == 2  # Header + 1 participant
-
-        # Header format: "slug    1  3" (slug padded to 8, n_users 3chars, n_items 3chars)
-        header = lines[0]
-        assert "test-stu" in header  # First 8 chars of slug
-
-        # Data line: "      1  0-1 1" (PID + scores in order: ID 50=0, ID 100=-1, ID 200=1)
-        data_line = lines[1]
-        # Extract scores (after 8-char PID)
-        scores_section = data_line[8:]
-
-        # Expected order: ID 50 (score 0) -> ID 100 (score -1) -> ID 200 (score 1)
-        # Format is " {score}" for positive, "-{score}" for negative
-        assert " 0" in scores_section  # Score for ID 50
-        assert "-1" in scores_section  # Score for ID 100
-        assert " 1" in scores_section  # Score for ID 200
-
-        # Verify order: 0 comes before -1 which comes before 1
-        pos_0 = scores_section.find(" 0")
-        pos_neg1 = scores_section.find("-1")
-        pos_1 = scores_section.rfind(" 1")  # Use rfind to get the last " 1"
-        assert pos_0 < pos_neg1 < pos_1, (
-            f"Scores not in definition order: 0@{pos_0}, -1@{pos_neg1}, 1@{pos_1}"
-        )
+        # Two header lines, a ten-character code, then two characters per score.
+        assert dat_content.splitlines()[2][10:] == " 0-1 1"
 
     def test_sta_file_uses_statement_definition_order(self):
         """
@@ -293,7 +271,7 @@ class TestSymmetry:
 
 
 class TestExportHardening:
-    """Audit Wave F — CSV formula injection (F1), .dat width (F2), audio sentinel (F3)."""
+    """Audit Wave F — CSV formula injection (F1), .dat layout (F2), audio sentinel (F3)."""
 
     def test_f1_free_text_formula_neutralized_but_scores_not(self):
         statements = [MockStatement(id=1, code="s1", display_order=0)]
@@ -309,28 +287,70 @@ class TestExportHardening:
         # The negative Q-sort score is a number, NOT escaped — stays analysable.
         assert "'-1" not in csv_content
 
-    def test_f2_dat_uses_constant_3char_field_for_double_digit_scores(self):
-        statements = [
-            MockStatement(id=1, code="s1", display_order=0),
-            MockStatement(id=2, code="s2", display_order=1),
-            MockStatement(id=3, code="s3", display_order=2),
+    @staticmethod
+    def _dat(scores: list[list[int]], study: MockStudy) -> list[str]:
+        participants = [
+            MockParticipant(
+                [MockQSortEntry(s.id, v) for s, v in zip(study.statements, sort)]
+            )
+            for sort in scores
         ]
-        entries = [
-            MockQSortEntry(statement_id=1, grid_score=10),
-            MockQSortEntry(statement_id=2, grid_score=-10),
-            MockQSortEntry(statement_id=3, grid_score=1),
-        ]
-        participant = MockParticipant(entries)
-        study = MockStudy(statements)
-        sorted_statements = sorted(statements, key=lambda s: s.display_order)
+        return ExportService._generate_dat(
+            study, participants, study.statements
+        ).splitlines()
 
-        dat = ExportService._generate_dat(study, [participant], sorted_statements)
-        scores_section = dat.strip().split("\n")[1][8:]  # after the 8-char PID
+    def test_dat_matches_the_pqmethod_layout(self):
+        """The layout R's import.pqmethod and Ken-Q read, column by column."""
+        study = MockStudy(
+            [MockStatement(id=i, code=f"s{i}", display_order=i) for i in range(4)],
+            slug="bilingual",
+        )
 
-        # Constant 3-char field per score keeps PQMethod's column offsets aligned
-        # even at the +-10 extremes (which the old 2-char format broke).
-        assert scores_section == " 10-10  1"
-        assert len(scores_section) == 9
+        lines = self._dat([[-1, 0, 0, 1], [0, 0, 1, -1]], study)
+
+        assert lines[0] == "  0  2  4 bilingual"
+        assert lines[1] == " -1  1" + "  0" * 5 + "  1  2  1" + "  0" * 12
+        assert lines[2:] == ["TEST-SES  -1 0 0 1", "TEST-SES   0 0 1-1"]
+
+    def test_dat_keeps_two_characters_per_score(self):
+        study = MockStudy([MockStatement(id=i, code=f"s{i}") for i in range(3)])
+        study.grid_config = [{"score": v, "capacity": 1} for v in (-6, 1, 10)]
+
+        assert self._dat([[10, -6, 1]], study)[2][10:] == "10-6 1"
+
+    def test_dat_refuses_a_score_pqmethod_cannot_store(self):
+        study = MockStudy([MockStatement(id=i, code=f"s{i}") for i in range(2)])
+        study.grid_config = [{"score": v, "capacity": 1} for v in (-7, 7)]
+
+        with pytest.raises(ValidationError, match="-6 to 13"):
+            self._dat([[-7, 7]], study)
+
+    @pytest.mark.parametrize("sorts", [[[0, 0, 0, 1], [0, 0, 1, 1]], []])
+    def test_dat_of_a_free_study_counts_each_statement_once(self, sorts):
+        """A free grid offers more places than there are statements."""
+        study = MockStudy([MockStatement(id=i, code=f"s{i}") for i in range(4)])
+        study.distribution_mode = DistributionMode.free
+        study.grid_config = [{"score": v, "capacity": 4} for v in (-1, 0, 1)]
+
+        shape = self._dat(sorts, study)[1]
+        counts = [int(shape[i : i + 3]) for i in range(6, len(shape), 3)]
+
+        assert shape[:6] == " -1  1"
+        assert len(counts) == 20
+        assert sum(counts) == (4 if sorts else 0)
+
+    def test_package_survives_a_grid_pqmethod_cannot_store(self):
+        study = MockStudy([MockStatement(id=i, code=f"s{i}") for i in range(2)])
+        study.grid_config = [{"score": v, "capacity": 1} for v in (-7, 7)]
+        study.state = MagicMock(value="active")
+        study.participants = []
+
+        with zipfile.ZipFile(
+            io.BytesIO(ExportService.generate_research_package(study, []))
+        ) as zf:
+            assert "pqmethod/test-study.dat" not in zf.namelist()
+            assert "-6 to 13" in zf.read("pqmethod/README.txt").decode()
+            assert "r_kit/q_data.csv" in zf.namelist()
 
     def test_f3_audio_url_failure_emits_sentinel_not_blank(self, monkeypatch):
         from app.services import export_service as export_mod
@@ -525,7 +545,7 @@ def test_package_analysis_files_hold_completed_sorts_only():
 
         assert len(lines("data_all.csv")) == 1 + 2
         assert len(lines("r_kit/q_data.csv")) == 1 + 1
-        assert len(lines("pqmethod/test-study.dat")) == 1 + 1
+        assert len(lines("pqmethod/test-study.dat")) == 2 + 1
         assert lines("pqmethod/test-study.ans")[1].endswith("  1")
 
 

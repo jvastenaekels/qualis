@@ -7,14 +7,27 @@ import zipfile
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from ..models import Participant, ParticipantStatus, Statement, Study
+import numpy as np
+
+from ..exceptions import ValidationError
+from ..models import (
+    DistributionMode,
+    Participant,
+    ParticipantStatus,
+    Statement,
+    Study,
+)
 from ..schemas.memos import MemoRead
+from .analysis_service import _distribution_from_grid_config, mean_sort_distribution
 from .storage_service import storage_service
 
 if TYPE_CHECKING:
     from ..types.wire import StudyDump
 
 logger = logging.getLogger(__name__)
+
+# The scores the second line of a PQMethod .dat has a column for.
+_DAT_SCORES = range(-6, 14)
 
 
 class _AudioMapEntry(TypedDict):
@@ -470,10 +483,13 @@ class ExportService:
                 f"pqmethod/{study.slug}.sta",
                 ExportService._generate_sta(study, sorted_statements),
             )
-            zip_file.writestr(
-                f"pqmethod/{study.slug}.dat",
-                ExportService._generate_dat(study, completed, sorted_statements),
-            )
+            try:
+                zip_file.writestr(
+                    f"pqmethod/{study.slug}.dat",
+                    ExportService._generate_dat(study, completed, sorted_statements),
+                )
+            except ValidationError as e:
+                zip_file.writestr("pqmethod/README.txt", e.message)
             zip_file.writestr(
                 f"pqmethod/{study.slug}.ans",
                 ExportService._generate_ans(study, completed),
@@ -633,28 +649,21 @@ class ExportService:
         participants: list[Participant],
         sorted_statements: list[Statement],
     ) -> str:
-        """Generates .dat file content (Fixed width data matrix)."""
-        # Line 1: StudyName (8), N_Users(3), N_Items(3)
-        # PQMethod is extremely rigid about these widths
-        study_id = study.slug[:8].ljust(8)
-        n_users = str(len(participants)).rjust(3)
-        n_items = str(len(study.statements)).rjust(3)
+        """Generates .dat file content, in the fixed columns PQMethod defines.
 
-        header = f"{study_id}{n_users}{n_items}\n"
+        Line 1: "  0", sorts (3), statements (3), title. Line 2: lowest and highest
+        score (3 each), then how many statements each score from -6 to 13 takes
+        (3 each). Then one line per sort: a name (10) and two characters per score.
+        R's import.pqmethod and Ken-Q read the same layout.
 
-        body_lines = []
+        shortcut: 999 sorts at most, the width of the field; PQMethod stops earlier.
+        """
+        rows: list[list[int]] = []
         for p in participants:
-            # The code shown in the interface, so a line leads back to a person.
-            pid = str(p.session_token)[:8].upper()
-
-            # Mapping
             scores_map = {
                 entry.statement_id: entry.grid_score for entry in p.qsort_entries
             }
-
-            # PQMethod often expects 2-digit scores (e.g. " 1", "-1", " 0")
-            # or sometimes even more compressed.
-            scores_str = ""
+            row: list[int] = []
             for s in sorted_statements:
                 score = scores_map.get(s.id)
                 if score is None:
@@ -664,15 +673,38 @@ class ExportService:
                         s.id,
                     )
                     score = 0
-                # Fixed 3-char field per score so PQMethod's column-offset parse
-                # stays aligned across the full +-10 grid_score range (audit F2):
-                # the old 2-char format produced a 3-char field for |score| >= 10,
-                # silently shifting every subsequent column.
-                scores_str += f"{score:>3d}"
+                row.append(score)
+            rows.append(row)
 
-            body_lines.append(f"{pid}{scores_str}")
+        grid_scores = [int(column["score"]) for column in study.grid_config]
+        used = grid_scores + [score for row in rows for score in row]
+        if (
+            min(used, default=0) < _DAT_SCORES[0]
+            or max(used, default=0) > (_DAT_SCORES[-1])
+        ):
+            raise ValidationError(
+                "The PQMethod format only holds scores from "
+                f"{_DAT_SCORES[0]} to {_DAT_SCORES[-1]}, and this study goes from "
+                f"{min(used)} to {max(used)}. Use the CSV or the R-Kit instead."
+            )
 
-        return header + "\n".join(body_lines)
+        if study.distribution_mode != DistributionMode.free:
+            shape = _distribution_from_grid_config(study.grid_config).tolist()
+        elif rows:
+            shape = mean_sort_distribution(np.array(rows, dtype=np.float64).T).tolist()
+        else:
+            shape = []
+
+        lines = [
+            f"  0{len(rows):3d}{len(sorted_statements):3d} {study.slug[:60]}",
+            f"{min(grid_scores, default=0):3d}{max(grid_scores, default=0):3d}"
+            + "".join(f"{shape.count(score):3d}" for score in _DAT_SCORES),
+        ]
+        for p, row in zip(participants, rows):
+            # The code shown in the interface, so a line leads back to a person.
+            code = str(p.session_token)[:8].upper()
+            lines.append(f"{code:10}" + "".join(f"{score:2d}" for score in row))
+        return "\n".join(lines)
 
     @staticmethod
     def _generate_r_script(study: Study) -> str:

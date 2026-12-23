@@ -330,8 +330,8 @@ class TestBulkExportsIncludeAnonymisedRows:
         # Header line + N_Users in the header should report 2 (both
         # active + anonymised).
         header_line = dat_content.splitlines()[0]
-        # Header format: "{slug:8}{n_users:3}{n_items:3}".
-        n_users_field = header_line[8:11].strip()
+        # Header format: "  0{n_users:3}{n_items:3} {title}".
+        n_users_field = header_line[3:6].strip()
         assert n_users_field == "2", (
             f"Expected 2 users (active + anonymised) in PQM header, got {header_line!r}"
         )
