@@ -550,6 +550,21 @@ class TestAnalysisRunBootstrap:
         assert len(runs) == 1
         assert runs[0]["bootstrap_iterations"] == 200
 
+    async def test_bootstrap_too_long_for_the_platform_is_refused(
+        self,
+        client: AsyncClient,
+        test_user: User,
+        seed_study: Study,
+        auth_token_factory,
+    ):
+        response = await client.post(
+            f"/api/admin/studies/{seed_study.slug}/analysis/run",
+            json={"n_factors": 2, "bootstrap_iterations": 2001},
+            headers=auth_token_factory(test_user),
+        )
+        assert response.status_code == 422
+        assert "2000" in response.text
+
     async def test_bootstrap_omitted_keeps_regular_response(
         self,
         client: AsyncClient,

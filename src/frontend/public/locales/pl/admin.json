@@ -718,6 +718,7 @@
         "map": "MAP Velicera",
         "advisory": "Wyłącznie orientacyjne. Decyzja o liczbie czynników w metodologii Q zależy też od interpretowalności i stabilności (Watts i Stenner 2012).",
         "preview_range_title": "Podgląd zakresu",
+        "preview_range_error": "Nie udało się obliczyć podglądu. Nadal można uruchomić analizę.",
         "preview_range_disabled": "Podgląd zakresu obsługuje tylko PCA + varimax. Ekstrakcja centroidów i rotacja ekspercka są zależne od ścieżki; zatwierdź rzeczywisty przebieg, aby sprawdzić.",
         "select_k": "{{k}} czynników",
         "empty_factor": "Pusty czynnik (nadmierna faktoryzacja)",

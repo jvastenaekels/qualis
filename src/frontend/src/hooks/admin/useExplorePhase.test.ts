@@ -693,6 +693,26 @@ describe('useExplorePhase', () => {
             expect(result.current.canPreviewRange).toBe(true);
         });
 
+        it('reports a failed preview until it is retried or the settings change', async () => {
+            mockPreviewRangeMutation.mockReturnValue({
+                mutateAsync: vi.fn().mockRejectedValue(new Error('down')),
+                isPending: false,
+            });
+            const { result } = renderHook(() => useExplorePhase('test-slug', vi.fn()), {
+                wrapper: AllTheProviders,
+            });
+            const fail = () => act(() => result.current.handlePreviewRange([2]));
+
+            await fail();
+            expect(result.current.previewError).toBe(true);
+            act(() => result.current.retryPreview());
+            expect(result.current.previewError).toBe(false);
+
+            await fail();
+            act(() => result.current.setRotation('none'));
+            expect(result.current.previewError).toBe(false);
+        });
+
         it('handlePreviewRange is a no-op when canPreviewRange is false', async () => {
             const mutateAsync = vi.fn();
             mockPreviewRangeMutation.mockReturnValue({

@@ -718,6 +718,7 @@
                 "map": "Velicers MAP",
                 "advisory": "Nur beratend. Die Faktorenanzahl in der Q-Methode hängt auch von Interpretierbarkeit und Stabilität ab (Watts & Stenner 2012).",
                 "preview_range_title": "Vorschaubereich",
+                "preview_range_error": "Die Vorschau konnte nicht berechnet werden. Sie können die Analyse trotzdem ausführen.",
                 "preview_range_disabled": "Vorschaubereich unterstützt nur PCA + Varimax. Zentroid-Extraktion und urteilsbasierte Rotation sind pfadabhängig; führen Sie einen echten Lauf durch, um zu prüfen.",
                 "select_k": "{{k}} Faktoren",
                 "empty_factor": "Leerer Faktor (Über-Faktorisierung)",

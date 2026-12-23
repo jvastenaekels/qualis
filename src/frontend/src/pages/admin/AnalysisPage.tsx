@@ -60,6 +60,7 @@ import { FactorVoicesPanel } from '@/components/admin/analysis/FactorVoicesPanel
 import { FactorCanvas } from '@/components/admin/analysis/FactorCanvas';
 import { useUnsavedNotes } from '@/hooks/admin/useUnsavedNotes';
 import { useManualFlags, type ManualFlagsApi } from '@/hooks/admin/useManualFlags';
+import { MAX_BOOTSTRAP_ITERATIONS } from '@/hooks/admin/useRunAnalysis';
 import { usePermission } from '@/hooks/usePermission';
 import { typedNumber, useExplorePhase, type ExplorePhaseApi } from '@/hooks/admin/useExplorePhase';
 import { useInterpretPhase, type InterpretPhaseApi } from '@/hooks/admin/useInterpretPhase';
@@ -733,12 +734,15 @@ function ExploreShell({ slug, explore, t, onSelectHistoricalRun }: ExploreShellP
                                                         id="bootstrap-iterations"
                                                         type="number"
                                                         min={100}
-                                                        max={5000}
+                                                        max={MAX_BOOTSTRAP_ITERATIONS}
                                                         step={100}
                                                         value={explore.bootstrapIterations}
                                                         onChange={(e) =>
                                                             explore.setBootstrapIterations(
-                                                                Number(e.target.value)
+                                                                Math.min(
+                                                                    Number(e.target.value),
+                                                                    MAX_BOOTSTRAP_ITERATIONS
+                                                                )
                                                             )
                                                         }
                                                         disabled={explore.isRunning}

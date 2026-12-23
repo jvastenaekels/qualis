@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { AnalysisResult, AnalysisRunRead, ParticipantLoading } from '@/api/model';
-import { useRunAnalysis } from './useRunAnalysis';
+import { MAX_BOOTSTRAP_ITERATIONS, useRunAnalysis } from './useRunAnalysis';
 
 export type ManualFlags = Record<number, number[]>;
 
@@ -86,7 +86,10 @@ export function useManualFlags(
                 rotation: run.rotation_method,
                 manual_rotations:
                     run.rotation_method === 'judgmental' ? (run.manual_rotations ?? null) : null,
-                bootstrap_iterations: run.bootstrap_iterations ?? null,
+                // An older result may hold more than the server accepts today.
+                bootstrap_iterations: run.bootstrap_iterations
+                    ? Math.min(run.bootstrap_iterations, MAX_BOOTSTRAP_ITERATIONS)
+                    : null,
                 flagging: 'manual',
                 manual_flags: manualFlagsPayload,
             },

@@ -718,6 +718,7 @@
                 "map": "MAP di Velicer",
                 "advisory": "Solo orientativo. Il mantenimento nel metodo Q dipende anche dall'interpretabilità e dalla stabilità (Watts & Stenner 2012).",
                 "preview_range_title": "Anteprima intervallo",
+                "preview_range_error": "Non è stato possibile calcolare l'anteprima. Può comunque eseguire l'analisi.",
                 "preview_range_disabled": "L'anteprima intervallo supporta solo ACP + varimax. L'estrazione centroide e la rotazione judgmental dipendono dal percorso; commetta un'esecuzione reale per ispezionare.",
                 "select_k": "{{k}} fattori",
                 "empty_factor": "Fattore vuoto (iper-fattorizzazione)",

@@ -42,6 +42,8 @@ function buildExplore(overrides: Partial<ExplorePhaseApi> = {}): ExplorePhaseApi
         canPreviewRange: true,
         previewRows: undefined,
         isPreviewing: false,
+        previewError: false,
+        retryPreview: vi.fn(),
         handlePreviewRange: vi.fn().mockResolvedValue(undefined),
         handleRefetchEigenvalues: vi.fn(),
         isRunning: false,

@@ -5,6 +5,7 @@ import AnalysisPage from './AnalysisPage';
 import type { AnalysisResult, AnalysisRunRead } from '@/api/model';
 import type { EigenvalueResult } from '@/api/model';
 import { ApiError } from '@/api/client';
+import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/useAuthStore';
 
 // Mock sonner
@@ -22,7 +23,9 @@ const {
     mockDeleteRunMutation,
     mockListAnalysisRuns,
     mockUseBlocker,
+    mockPreviewRange,
 } = vi.hoisted(() => ({
+    mockPreviewRange: vi.fn(),
     mockUseBlocker: vi.fn(),
     mockEigenvaluesHook: vi.fn(),
     mockAnalysisMutationHook: vi.fn(),
@@ -44,14 +47,8 @@ vi.mock('@/api/generated', () => ({
     getListAnalysisRunsApiAdminStudiesSlugAnalysisRunsGetQueryKey: vi.fn(() => [
         '/api/admin/studies/test-study/analysis/runs',
     ]),
-    // Preview-range mutation lives in useExplorePhase; idle stub is enough
-    // for AnalysisPage integration tests (no test triggers the action).
-    usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost: () => ({
-        mutateAsync: vi.fn().mockResolvedValue({ rows: [] }),
-        isPending: false,
-        isError: false,
-        error: null,
-    }),
+    usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost: () =>
+        useMutation({ mutationFn: mockPreviewRange }),
     // FactorVoicesPanel renders inside the results tab and calls these hooks
     // — return idle/empty queries so the panel renders the empty state
     // without a real network call.
@@ -220,6 +217,7 @@ const mockRun: AnalysisRunRead = {
 describe('AnalysisPage', () => {
     beforeEach(() => {
         mockUseBlocker.mockReturnValue({ state: 'unblocked', proceed: vi.fn(), reset: vi.fn() });
+        mockPreviewRange.mockResolvedValue({ rows: [] });
         vi.clearAllMocks();
         mockAnalysisMutationHook.mockReturnValue({
             mutate: vi.fn(),
@@ -407,6 +405,50 @@ describe('AnalysisPage', () => {
         expect(await screen.findByRole('combobox', { name: /Rotation/i })).toBeInTheDocument();
         // Bootstrap toggle is also inside the advanced panel
         expect(screen.getByLabelText(/Run bootstrap stability/i)).toBeInTheDocument();
+    });
+
+    it('asks for the preview once when it fails, then again only on demand', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        mockPreviewRange.mockRejectedValue(new Error('down'));
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, { initialEntries: [ANALYSIS_PATH] });
+
+        const retry = await screen.findByRole('button', { name: 'Retry' });
+        expect(screen.getByRole('alert')).toHaveTextContent('The preview could not be computed.');
+        expect(mockPreviewRange).toHaveBeenCalledTimes(1);
+
+        await user.click(retry);
+        expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+        expect(mockPreviewRange).toHaveBeenCalledTimes(2);
+    });
+
+    it('never lets the bootstrap count go over what the server accepts', async () => {
+        mockEigenvaluesHook.mockReturnValue({
+            data: mockEigenvalues,
+            isLoading: false,
+            isSuccess: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        const user = userEvent.setup();
+        renderWithProviders(<AnalysisPage />, { initialEntries: [ANALYSIS_PATH] });
+        await user.click(screen.getByRole('button', { name: /Advanced configuration/i }));
+        await user.click(await screen.findByRole('button', { name: /Advanced settings/i }));
+        await user.click(screen.getByLabelText(/Run bootstrap stability/i));
+        const count = screen.getByRole('spinbutton', { name: 'Iterations (B)' });
+        expect(count).toHaveAttribute('max', '2000');
+
+        await user.clear(count);
+        await user.type(count, '5000');
+        expect(count).toHaveValue(2000);
     });
 
     it('takes a negative rotation angle as typed, and does not run without an angle', async () => {

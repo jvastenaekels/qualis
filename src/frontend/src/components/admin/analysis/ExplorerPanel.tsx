@@ -22,8 +22,7 @@ interface Props {
     explore: ExplorePhaseApi;
     /**
      * Slot for the legacy advanced configuration controls
-     * (extraction / rotation / flagging / bootstrap / manual flags / manual
-     * rotations). Hosted by ExploreShell so this panel stays focused on the
+     * (extraction / rotation / bootstrap / manual rotations). Hosted by ExploreShell so this panel stays focused on the
      * new Phase 3 surfaces. Pass null/undefined and the accordion is hidden.
      */
     advancedContent?: React.ReactNode;
@@ -43,6 +42,7 @@ export function ExplorerPanel({ explore, advancedContent }: Props) {
             explore.canPreviewRange &&
             explore.previewRows === undefined &&
             !explore.isPreviewing &&
+            !explore.previewError &&
             explore.maxFactors >= 2
         ) {
             const upper = Math.min(6, explore.maxFactors);
@@ -54,6 +54,7 @@ export function ExplorerPanel({ explore, advancedContent }: Props) {
         explore.canPreviewRange,
         explore.previewRows,
         explore.isPreviewing,
+        explore.previewError,
         explore.maxFactors,
         explore.handlePreviewRange,
     ]);
@@ -72,6 +73,7 @@ export function ExplorerPanel({ explore, advancedContent }: Props) {
                 rows={explore.previewRows ?? []}
                 onSelect={explore.setNFactors}
                 disabled={!explore.canPreviewRange}
+                onRetry={explore.previewError ? explore.retryPreview : undefined}
             />
             {advancedContent !== undefined && (
                 <div className="lg:col-span-2">

@@ -718,6 +718,7 @@
                 "map": "MAP de Velicer",
                 "advisory": "Solo orientativo. La retención en metodología Q también depende de la interpretabilidad y la estabilidad (Watts & Stenner 2012).",
                 "preview_range_title": "Rango de vista previa",
+                "preview_range_error": "No se pudo calcular la vista previa. Aun así, puede ejecutar el análisis.",
                 "preview_range_disabled": "El rango de vista previa solo admite ACP + varimax. La extracción por centroide y la rotación intencional son dependientes de la ruta; confirme una ejecución real para inspeccionar.",
                 "select_k": "{{k}} factores",
                 "empty_factor": "Factor vacío (sobre-factorización)",

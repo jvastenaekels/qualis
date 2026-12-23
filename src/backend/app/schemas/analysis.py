@@ -72,7 +72,9 @@ class AnalysisRequest(BaseModel):
     bootstrap_iterations: int | None = Field(
         None,
         ge=100,
-        le=5000,
+        # shortcut: the run answers within the request, and the host cuts a request
+        # silent for 30 s; a background job would lift this.
+        le=2000,
         description="Optional: run a non-parametric bootstrap with B iterations "
         "to estimate SEs on z-scores (Zabala & Pascual 2016). None = skip.",
     )

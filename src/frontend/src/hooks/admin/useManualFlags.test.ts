@@ -129,6 +129,14 @@ describe('useManualFlags', () => {
         });
     });
 
+    it('brings an old bootstrap count down to what the server accepts today', () => {
+        const { result } = renderFlags(makeRun({ bootstrap_iterations: 5000 }));
+        act(() => result.current.startEditingFlags());
+        act(() => result.current.rerunWithFlags());
+
+        expect(mockMutate.mock.calls[0][0].data.bootstrap_iterations).toBe(2000);
+    });
+
     it.each([
         [
             'a response was added',

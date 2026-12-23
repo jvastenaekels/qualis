@@ -718,6 +718,7 @@
                 "map": "Velicer's MAP",
                 "advisory": "Uitsluitend adviserend. Q-methode retentie hangt ook af van interpreteerbaarheid en stabiliteit (Watts & Stenner 2012).",
                 "preview_range_title": "Voorbeeldbereik",
+                "preview_range_error": "Het voorbeeld kon niet worden berekend. U kunt de analyse wel uitvoeren.",
                 "preview_range_disabled": "Voorbeeldbereik ondersteunt alleen PCA + varimax. Centroïde-extractie en oordeelkundige rotatie zijn padafhankelijk; voer een echte run uit om te inspecteren.",
                 "select_k": "{{k}} factoren",
                 "empty_factor": "Lege factor (over-factorisatie)",

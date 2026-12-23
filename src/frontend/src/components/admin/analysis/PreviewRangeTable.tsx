@@ -6,6 +6,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import type { PreviewRangeRow } from '@/api/model/previewRangeRow';
 
@@ -13,9 +14,11 @@ interface Props {
     rows: PreviewRangeRow[];
     onSelect: (k: number) => void;
     disabled: boolean;
+    /** Set when the preview failed: shown instead of an empty table. */
+    onRetry?: () => void;
 }
 
-export function PreviewRangeTable({ rows, onSelect, disabled }: Props) {
+export function PreviewRangeTable({ rows, onSelect, disabled, onRetry }: Props) {
     const { t } = useTranslation();
 
     if (disabled) {
@@ -33,6 +36,29 @@ export function PreviewRangeTable({ rows, onSelect, disabled }: Props) {
                             'Preview range supports PCA + varimax only. Centroid extraction and judgmental rotation are path-dependent; commit a real run to inspect.'
                         )}
                     </p>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    if (onRetry) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg font-black text-slate-900">
+                        {t('admin.analysis.explore.preview_range_title', 'Preview range')}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    <p role="alert" className="text-sm text-slate-600">
+                        {t(
+                            'admin.analysis.explore.preview_range_error',
+                            'The preview could not be computed. You can still run the analysis.'
+                        )}
+                    </p>
+                    <Button variant="outline" size="sm" onClick={onRetry}>
+                        {t('admin.analysis.retry', 'Retry')}
+                    </Button>
                 </CardContent>
             </Card>
         );

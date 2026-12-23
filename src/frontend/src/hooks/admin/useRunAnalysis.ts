@@ -15,6 +15,9 @@ import {
 } from '@/api/generated';
 import type { AnalysisRequest, AnalysisResult } from '@/api/model';
 
+/** The server refuses more: a longer bootstrap would outlast the host's time limit. */
+export const MAX_BOOTSTRAP_ITERATIONS = 2000;
+
 /** Run an analysis, say how it went, then hand the id of the new result to `onCommit`. */
 export function useRunAnalysis(slug: string, onCommit: (runId: number) => void) {
     const { t } = useTranslation();

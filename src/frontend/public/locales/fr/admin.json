@@ -627,6 +627,7 @@
                 "map": "MAP de Velicer",
                 "advisory": "Indicateurs consultatifs. La rétention en Q-méthode dépend aussi de l'interprétabilité et de la stabilité (Watts & Stenner 2012).",
                 "preview_range_title": "Aperçu par k",
+                "preview_range_error": "L'aperçu n'a pas pu être calculé. Vous pouvez tout de même lancer l'analyse.",
                 "preview_range_disabled": "L'aperçu n'est pris en charge qu'avec PCA + varimax. L'extraction centroid et la rotation jugementale sont path-dépendantes ; lancez un run réel pour les inspecter.",
                 "select_k": "{{k}} facteurs",
                 "empty_factor": "Facteur vide (sur-factorisation)",

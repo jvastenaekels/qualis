@@ -718,6 +718,7 @@
                 "map": "MAP de Velicer",
                 "advisory": "Apenas indicativo. A retenção em Q também depende da interpretabilidade e estabilidade (Watts & Stenner 2012).",
                 "preview_range_title": "Pré-visualizar intervalo",
+                "preview_range_error": "Não foi possível calcular a pré-visualização. Pode, mesmo assim, executar a análise.",
                 "preview_range_disabled": "A pré-visualização de intervalo suporta apenas ACP + varimax. A extração por centróide e a rotação julgamental são dependentes do percurso; execute uma análise real para inspecionar.",
                 "select_k": "{{k}} fatores",
                 "empty_factor": "Fator vazio (sobre-fatoração)",

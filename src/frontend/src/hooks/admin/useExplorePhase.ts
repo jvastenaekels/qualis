@@ -11,7 +11,7 @@
  * manage the post-run interpretation surfaces (those live in useInterpretPhase).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import {
@@ -120,6 +120,9 @@ export interface ExplorePhaseApi {
     canPreviewRange: boolean;
     previewRows: PreviewRangeRow[] | undefined;
     isPreviewing: boolean;
+    /** The last preview failed; it is not asked for again until `retryPreview`. */
+    previewError: boolean;
+    retryPreview: () => void;
     handlePreviewRange: (range: number[]) => Promise<void>;
 
     // Handlers
@@ -215,45 +218,33 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
     const previewMutation = usePreviewRangeApiAdminStudiesSlugAnalysisPreviewRangePost({
         mutation: { retry: false },
     });
-    const [previewRows, setPreviewRows] = useState<PreviewRangeRow[] | undefined>(undefined);
+    // A preview belongs to the settings it was asked for: one that comes back after
+    // they changed is not shown.
+    const [preview, setPreview] = useState<{ settings: string; rows: PreviewRangeRow[] | null }>();
+    const settings = `${extraction}/${rotation}`;
+    const currentPreview = preview?.settings === settings ? preview : undefined;
 
     const canPreviewRange = extraction === 'pca' && (rotation === 'varimax' || rotation === 'none');
-
-    // Monotonic token: every preview-range call captures the current value
-    // and only commits its result if the token still matches. The reset effect
-    // bumps the token so any in-flight resolution is silenced when the user
-    // flips extraction / rotation mid-flight (otherwise the stale
-    // rows would land under the new config).
-    const previewTokenRef = useRef(0);
 
     const handlePreviewRange = useCallback(
         async (range: number[]) => {
             if (!canPreviewRange) return;
-            const token = ++previewTokenRef.current;
-            const data = await previewMutation.mutateAsync({
-                slug,
-                data: {
-                    n_factors_range: range,
-                    extraction: extraction as PreviewRangeRequestExtraction,
-                    rotation: rotation as PreviewRangeRequestRotation,
-                },
-            });
-            if (token === previewTokenRef.current) {
-                setPreviewRows(data.rows);
+            try {
+                const data = await previewMutation.mutateAsync({
+                    slug,
+                    data: {
+                        n_factors_range: range,
+                        extraction: extraction as PreviewRangeRequestExtraction,
+                        rotation: rotation as PreviewRangeRequestRotation,
+                    },
+                });
+                setPreview({ settings, rows: data.rows });
+            } catch {
+                setPreview({ settings, rows: null });
             }
-            // else: a newer call (or a config flip) has invalidated this resolution.
         },
-        [slug, extraction, rotation, canPreviewRange, previewMutation]
+        [slug, extraction, rotation, settings, canPreviewRange, previewMutation]
     );
-
-    // Reset stale rows whenever a setting that would change the preview flips.
-    // Bumping the token cancels any pending commit even if the user doesn't
-    // trigger a new mutate.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: deps are intentional triggers, not body references
-    useEffect(() => {
-        previewTokenRef.current += 1;
-        setPreviewRows(undefined);
-    }, [extraction, rotation]);
 
     // ── Handlers ──────────────────────────────────────────────────
     const handleRunAnalysis = useCallback(() => {
@@ -330,8 +321,10 @@ export function useExplorePhase(slug: string, onCommit: (runId: number) => void)
         handleRefetchEigenvalues,
         isRunning,
         canPreviewRange,
-        previewRows,
+        previewRows: currentPreview?.rows ?? undefined,
         isPreviewing: previewMutation.isPending,
+        previewError: currentPreview?.rows === null,
+        retryPreview: () => setPreview(undefined),
         handlePreviewRange,
         handleRunAnalysis,
     };

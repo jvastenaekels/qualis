@@ -701,8 +701,11 @@ def compute_factor_scores(
         i = 0
         while i < len(order_by_z):
             j = i + 1
-            while j < len(order_by_z) and np.isclose(
-                zs[order_by_z[i]], zs[order_by_z[j]]
+            # np.isclose's formula, written out: one call per statement and factor
+            # took 40% of a bootstrap.
+            while j < len(order_by_z) and (
+                abs(zs[order_by_z[i]] - zs[order_by_z[j]])
+                <= 1e-8 + 1e-5 * abs(zs[order_by_z[j]])
             ):
                 j += 1
             if j > i + 1:

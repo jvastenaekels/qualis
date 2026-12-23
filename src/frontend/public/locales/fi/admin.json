@@ -646,6 +646,7 @@
                 "map": "Velicerin MAP",
                 "advisory": "Vain ohjaava. Q-menetelmän faktorien säilyttäminen riippuu myös tulkittavuudesta ja vakaudesta (Watts & Stenner 2012).",
                 "preview_range_title": "Esikatselu k:lle",
+                "preview_range_error": "Esikatselua ei voitu laskea. Voit silti suorittaa analyysin.",
                 "preview_range_disabled": "Esikatselu tukee vain PCA + varimax -yhdistelmää. Centroid-poiminta ja arvioon perustuva rotaatio ovat polkuriippuvaisia; aja oikea analyysi tarkastellaksesi.",
                 "select_k": "{{k}} faktoria",
                 "empty_factor": "Tyhjä faktori (ylifaktoroitu)",
