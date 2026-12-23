@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { AlertCircle, ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { SafeMarkdown } from '../SafeMarkdown';
 import { AudioRecorder } from '@/components/audio/AudioRecorder';
-import { CARD_COMMENT_MAX_LENGTH } from '@/hooks/useSubmitStudy';
+import { CARD_COMMENT_MAX_LENGTH } from '@/constants/limits';
 import { useResponseStore } from '@/store/useResponseStore';
 import { useConfigStore } from '@/store/useConfigStore';
 import { useSessionStore } from '@/store/useSessionStore';

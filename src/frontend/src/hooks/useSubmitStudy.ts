@@ -7,14 +7,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSubmitStudyApiSubmitPost } from '../api/generated';
 import type { SubmissionInput } from '../api/model';
+import { CARD_COMMENT_MAX_LENGTH } from '../constants/limits';
 import type { StudyConfig } from '../schemas/study';
 import { useConfigStore } from '../store/useConfigStore';
 import { useResponseStore } from '../store/useResponseStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { isPilotSession } from '../utils/pilotMode';
-
-/** `QSortEntryInput.card_comment` on the server: one longer comment refuses the whole submission. */
-export const CARD_COMMENT_MAX_LENGTH = 2000;
 
 const MAX_RETRIES = 3;
 const INITIAL_DELAY_MS = 1000;
