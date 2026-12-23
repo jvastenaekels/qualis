@@ -103,6 +103,7 @@
             "success_hint": "You can now log in to the administrative dashboard to begin collaborating.",
             "invalid_title": "Invalid invitation",
             "invalid_desc": "This invitation link is invalid or has expired.",
+            "project_deleted": "The project of this invitation no longer exists.",
             "missing_token_title": "Missing token",
             "missing_token_desc": "This page requires a valid invitation token. Please check the link you received.",
             "verifying": "Verifying your invitation...",
@@ -2150,6 +2151,7 @@
                     },
                     "coming_soon": "Coming soon",
                     "invite_modal": {
+                        "already_member": "This person is already in the project. Change their role in the members list.",
                         "title": "Invite member",
                         "email_label": "Member email",
                         "role_label": "Assigned role",

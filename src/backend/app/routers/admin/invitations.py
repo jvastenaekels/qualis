@@ -12,7 +12,7 @@ from app.services.email_token_consume_service import (
     mark_jti_consumed,
 )
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, invited_project
 from app.models import User, ProjectMember, ProjectRole
 
 router = APIRouter(tags=["Admin Invitations"])
@@ -50,22 +50,12 @@ async def verify_invitation(
             status_code=status.HTTP_400_BAD_REQUEST, detail="invitation_already_used"
         )
 
-    project_id = payload.get("project_id") or payload.get("workspace_id")
-
-    project_name = None
-    if project_id:
-        project_name = "Unknown Project"
-        from app.models import Project
-
-        result = await db.execute(select(Project).where(Project.id == project_id))
-        project = result.scalar_one_or_none()
-        if project:
-            project_name = project.title
+    project = await invited_project(db, payload)
 
     return {
         "email": email,
-        "project_id": project_id,
-        "project_name": project_name,
+        "project_id": project.id if project else None,
+        "project_name": project.title if project else None,
         "role": role,
     }
 
@@ -103,14 +93,15 @@ async def accept_invitation(
             detail="This invitation was sent to a different email address.",
         )
 
-    project_id = payload.get("project_id") or payload.get("workspace_id")
+    project = await invited_project(db, payload)
     role = payload.get("role")
 
-    if not project_id or not role:
+    if project is None or not role:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token payload"
         )
 
+    project_id = project.id
     # Single use: a removed member cannot replay the same link.
     try:
         await mark_jti_consumed(db, payload["jti"], purpose="invitation")

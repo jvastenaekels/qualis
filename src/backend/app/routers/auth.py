@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, user_by_email
+from app.dependencies import get_current_user, invited_project, user_by_email
 from app.models import User
 from app.utils.security import (
     EmailTokenPayload,
@@ -345,6 +345,8 @@ async def register_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="invitation_already_used"
         )
+    # Also before the address lookup, for the same reason.
+    project = await invited_project(db, invitation_payload or {})
 
     # 3. Check if user already exists. The duplicate-email arm follows
     #    the F-06-007 "always-200, send-email" path; it returns the
@@ -371,17 +373,11 @@ async def register_user(
         await db.flush()
 
         # 5. Process invitation (link to project)
-        invitation_project_id = (
-            invitation_payload.get("project_id")
-            or invitation_payload.get("workspace_id")
-            if invitation_payload
-            else None
-        )
-        if invitation_project_id and invitation_payload:
+        if project and invitation_payload:
             from app.models import ProjectMember, ProjectRole
 
             project_member = ProjectMember(
-                project_id=invitation_project_id,
+                project_id=project.id,
                 user_id=new_user.id,
                 role=ProjectRole(invitation_payload["role"]),
             )
@@ -868,15 +864,17 @@ async def email_change_cancel(
     Idempotent: a cancellation token whose user has no pending
     change still returns 200 — the desired end-state (no pending
     request) is already reached.
+
+    410 when no account answers to the old address any more: the change
+    went through, and saying "cancelled" to the person who did not ask
+    for it would be the worst possible answer. The token is signed and
+    was sent to that address only, so this teaches nothing to others.
     """
     claims = _decode_email_token_or_400(payload.token, "email_change_cancel")
 
     user = await user_by_email(db, claims["sub"])
     if user is None:
-        # Anti-enum: respond 200, do nothing. The token bound itself to
-        # an email at issue time; if no user matches, the change request
-        # was already moot.
-        return AckResponse(status="ok")
+        raise HTTPException(status_code=410, detail="email_change_already_confirmed")
 
     if user.pending_email is not None:
         user.pending_email = None

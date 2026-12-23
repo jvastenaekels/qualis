@@ -1,5 +1,7 @@
 """Moving an account to another address: which addresses count as taken."""
 
+from datetime import timedelta
+
 import pytest
 from httpx import AsyncClient
 
@@ -8,8 +10,6 @@ from app.utils.security import create_email_token
 
 
 def _confirm_token(user: User, new_email: str) -> str:
-    from datetime import timedelta
-
     return create_email_token(
         email=user.email,
         purpose="email_change_confirm",
@@ -52,3 +52,29 @@ async def test_one_can_change_the_case_of_ones_own_address(
     assert r.status_code == 200, r.text
     await db.refresh(user)
     assert user.email == "ana@example.org"
+
+
+@pytest.mark.asyncio
+async def test_cancel_after_confirm_says_it_is_too_late(
+    client: AsyncClient, db, user_factory
+) -> None:
+    user = await user_factory(email="old@example.org")
+    cancel = create_email_token(
+        email=user.email,
+        purpose="email_change_cancel",
+        expires_delta=timedelta(hours=1),
+    )
+    await _park(db, user, "new@example.org")
+
+    # While nothing is confirmed, cancelling works, and works again.
+    for _ in range(2):
+        r = await client.post("/api/email-change/cancel", json={"token": cancel})
+        assert r.status_code == 200, r.text
+
+    confirm = await _park(db, user, "new@example.org")
+    r = await client.post("/api/email-change/confirm", json={"token": confirm})
+    assert r.status_code == 200, r.text
+
+    r = await client.post("/api/email-change/cancel", json={"token": cancel})
+    assert r.status_code == 410, r.text
+    assert r.json()["message"] == "email_change_already_confirmed"

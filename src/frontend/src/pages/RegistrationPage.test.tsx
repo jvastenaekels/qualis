@@ -134,6 +134,14 @@ describe('RegistrationPage', () => {
         expect(registerBody()?.full_name).toBeUndefined();
     });
 
+    it('says that the project of the invitation is gone', async () => {
+        mockedCustomInstance.mockRejectedValue(new ApiError(400, 'invitation_project_deleted'));
+        renderPage();
+        expect(
+            await screen.findByText(/the project of this invitation no longer exists/i)
+        ).toBeInTheDocument();
+    });
+
     it('says that a password is too long instead of sending it', async () => {
         const said = vi.spyOn(toast, 'error').mockImplementation(() => 'id');
         mockInvite(PROJECT_INVITE);

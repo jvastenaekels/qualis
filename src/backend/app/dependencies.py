@@ -49,6 +49,27 @@ async def user_by_email(db: AsyncSession, email: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def invited_project(  # type: ignore[explicit-any]
+    db: AsyncSession, invitation: dict[str, Any]
+) -> "Project | None":
+    """The project an invitation leads to; None when it only opens an account.
+
+    An invitation outlives its project: 400 ``invitation_project_deleted``.
+    """
+    from app.models import Project
+
+    # "workspace_id": tokens written before the rename.
+    project_id = invitation.get("project_id") or invitation.get("workspace_id")
+    if not project_id:
+        return None
+    project = await db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="invitation_project_deleted"
+        )
+    return project
+
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)
 ) -> User:

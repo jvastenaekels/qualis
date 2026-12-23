@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { parseApiErrorSync } from '@/lib/error-utils';
+import { parseApiErrorSync, resolveApiErrorKey } from '@/lib/error-utils';
 import { isPasswordTooLong } from '@/lib/password';
 import { customInstance } from '@/api/mutator';
 import {
@@ -104,6 +104,7 @@ const RegistrationPage = () => {
     });
     const joinStatus = joinMutation.error instanceof ApiError ? joinMutation.error.status : null;
 
+    const refusal = resolveApiErrorKey(verifyError ?? joinMutation.error ?? undefined);
     const isAccountInvite = !!invite && invite.project_id === null;
 
     useEffect(() => {
@@ -180,7 +181,9 @@ const RegistrationPage = () => {
                         <CardTitle className="text-red-600 font-black">
                             {t('auth.register.invalid_title')}
                         </CardTitle>
-                        <CardDescription>{t('auth.register.invalid_desc')}</CardDescription>
+                        <CardDescription>
+                            {t(refusal.key ?? 'auth.register.invalid_desc')}
+                        </CardDescription>
                     </CardHeader>
                     <CardFooter>
                         <Button variant="outline" className="w-full" onClick={() => navigate('/')}>

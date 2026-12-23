@@ -13,6 +13,7 @@ from app.dependencies import (
     check_project_permission,
     get_current_active_user,
     get_db,
+    user_by_email,
 )
 from app.models import User, Project, ProjectMember, ProjectRole
 from app.schemas import (
@@ -206,6 +207,9 @@ async def update_project(
             project.slug = project_in.slug
 
         await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     except IntegrityError as e:
         await db.rollback()
         logger.error(
@@ -297,7 +301,8 @@ async def update_project_member(
             status_code=status.HTTP_404_NOT_FOUND, detail="Member not found"
         )
 
-    if member_in.role == ProjectRole.owner:
+    # Neither way: the owner stepping down would leave a project nobody can manage.
+    if ProjectRole.owner in (member_in.role, member.role):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OWNER_ROLE_IMMUTABLE",
@@ -473,6 +478,17 @@ async def create_invitation(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OWNER_ROLE_IMMUTABLE",
         )
+
+    # Accepting would change nothing, not even the role: say so before writing to them.
+    invitee = await user_by_email(db, invitation_in.email)
+    if invitee is not None:
+        membership: ProjectMember | None = await db.get(
+            ProjectMember, {"project_id": project.id, "user_id": invitee.id}
+        )
+        if membership is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="already_member"
+            )
 
     token = create_invitation_token(
         email=invitation_in.email,

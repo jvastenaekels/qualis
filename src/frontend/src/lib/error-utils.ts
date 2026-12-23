@@ -54,6 +54,8 @@ export const ERROR_KEY: Record<string, string> = {
     OWNER_ROLE_IMMUTABLE: 'errors.owner_role_immutable',
     account_inactive: 'auth.login.account_inactive',
     email_not_verified: 'auth.login.email_not_verified',
+    invitation_project_deleted: 'auth.register.project_deleted',
+    already_member: 'admin.projects.settings.team.invite_modal.already_member',
 };
 
 export interface ApiErrorPayload {

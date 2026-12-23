@@ -93,6 +93,7 @@
             "success_hint": "Vous pouvez maintenant vous connecter au tableau de bord administratif pour commencer à collaborer.",
             "invalid_title": "Invitation invalide",
             "invalid_desc": "Ce lien d'invitation est invalide ou a expiré.",
+            "project_deleted": "Le projet de cette invitation n'existe plus.",
             "missing_token_title": "Jeton manquant",
             "missing_token_desc": "Cette page nécessite un jeton d'invitation valide. Veuillez vérifier le lien que vous avez reçu.",
             "verifying": "Vérification de votre invitation...",
@@ -2031,6 +2032,7 @@
                     },
                     "coming_soon": "Bientôt disponible",
                     "invite_modal": {
+                        "already_member": "Cette personne fait déjà partie du projet. Changez son rôle dans la liste des membres.",
                         "title": "Inviter un membre",
                         "email_label": "E-mail du membre",
                         "role_label": "Rôle assigné",

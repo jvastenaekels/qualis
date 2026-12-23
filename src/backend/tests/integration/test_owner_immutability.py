@@ -37,6 +37,30 @@ async def test_patch_member_role_to_owner_is_rejected(
 
 
 @pytest.mark.asyncio
+async def test_owner_cannot_step_down(
+    client: AsyncClient,
+    db: AsyncSession,
+    test_user: User,
+    test_project: Project,
+    auth_token_factory,
+) -> None:
+    """A project without an owner can no longer be managed by anyone."""
+    response = await client.patch(
+        f"/api/admin/projects/{test_project.slug}/members/{test_user.id}",
+        json={"role": "member"},
+        headers=auth_token_factory(test_user),
+    )
+    assert response.status_code == 400
+    assert response.json()["message"] == "OWNER_ROLE_IMMUTABLE"
+    membership = await db.get(
+        ProjectMember,
+        {"project_id": test_project.id, "user_id": test_user.id},
+        populate_existing=True,
+    )
+    assert membership is not None and membership.role == ProjectRole.owner
+
+
+@pytest.mark.asyncio
 async def test_create_invitation_with_owner_role_is_rejected(
     client: AsyncClient,
     test_user: User,

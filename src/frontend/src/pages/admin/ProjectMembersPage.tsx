@@ -52,6 +52,7 @@ import {
     useRemoveProjectMemberApiAdminProjectsSlugMembersUserIdDelete,
     useCreateInvitationApiAdminProjectsSlugInvitationsPost,
 } from '@/api/generated';
+import { ApiError } from '@/api/client';
 import { parseApiErrorSync, resolveApiErrorKey } from '@/lib/error-utils';
 import { useDateFormat } from '@/hooks/useDateFormat';
 
@@ -471,6 +472,7 @@ function InviteMemberModal({ slug, isOwner }: { slug: string; isOwner: boolean }
             setInviteUrl(result.invite_url || null);
             toast.success(t('admin.projects.settings.team.invite_modal.success'));
         } catch (err) {
+            if (err instanceof ApiError && err.status === 409) return; // already said by the API client
             const { key, fallback } = resolveApiErrorKey(
                 err as { code?: string; message?: string }
             );
