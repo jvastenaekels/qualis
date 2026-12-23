@@ -320,7 +320,7 @@ const GridLegend: React.FC<{
     return (
         <div className="w-full h-auto flex flex-col gap-3 pt-4 border-t border-slate-200/50">
             <div
-                className="flex justify-between items-end w-full font-bold opacity-60 px-2 gap-4"
+                className="flex justify-between items-end w-full font-bold px-2 gap-4"
                 role="group"
                 aria-label={t('fine.legend.label', 'Grid legend')}
             >
