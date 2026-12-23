@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import MemoParentType
 from app.services.memo_service import MemoService
@@ -234,3 +234,77 @@ async def test_unread_excludes_own_comments(
     assert response.status_code == 200
     # Own comments must not be counted
     assert response.json() == 0
+
+
+async def test_stale_memo_edit_is_refused(
+    client: AsyncClient,
+    db: AsyncSession,
+    seed_concourse_id: int,
+    auth_headers_for_seed_user: dict[str, str],
+    seed_other_user_id: int,
+) -> None:
+    created = await client.post(
+        f"/api/admin/concourses/{seed_concourse_id}/memo/entries",
+        json={"title": "Sources", "body": "first"},
+        headers=auth_headers_for_seed_user,
+    )
+    assert created.status_code == 201, created.text
+    entry = created.json()
+    url = f"/api/admin/memo-entries/{entry['id']}"
+
+    async def save(body: str, **expected: str):
+        return await client.patch(
+            url, json={"body": body, **expected}, headers=auth_headers_for_seed_user
+        )
+
+    # Someone else saves meanwhile.
+    await MemoService.update_entry(
+        db, entry_id=entry["id"], user_id=seed_other_user_id, body="theirs"
+    )
+    stale = await save("mine", expected_updated_at=entry["updated_at"])
+    assert stale.status_code == 409, stale.text
+    assert stale.json()["message"] == "memo_entry_changed"
+    theirs = stale.json()["details"]["server_state"]
+    assert theirs["body"] == "theirs"
+
+    # Having seen their version, one may replace it.
+    seen = await save("both", expected_updated_at=theirs["updated_at"])
+    assert seen.status_code == 200, seen.text
+    assert seen.json()["body"] == "both"
+
+    # A page opened before this check sends no date: accepted as before.
+    assert (await save("old page")).json()["body"] == "old page"
+
+
+async def test_two_memo_edits_at_once_do_not_both_win(
+    db: AsyncSession, seed_concourse_id: int, seed_user_id: int
+) -> None:
+    """The version is compared under the lock, on the row as it is then."""
+    from app.exceptions import ConflictError
+
+    entry = await MemoService.add_entry(
+        db,
+        parent_type=MemoParentType.concourse,
+        parent_id=seed_concourse_id,
+        title="Sources",
+        user_id=seed_user_id,
+    )
+    async with async_sessionmaker(db.bind, expire_on_commit=False)() as other:
+        # This session has read the row, then the first one changes it.
+        assert (await other.get(type(entry), entry.id)) is not None
+        seen = entry.updated_at
+        await MemoService.update_entry(
+            db,
+            entry_id=entry.id,
+            user_id=seed_user_id,
+            body="first",
+            expected_updated_at=seen,
+        )
+        with pytest.raises(ConflictError):
+            await MemoService.update_entry(
+                other,
+                entry_id=entry.id,
+                user_id=seed_user_id,
+                body="second",
+                expected_updated_at=seen,
+            )

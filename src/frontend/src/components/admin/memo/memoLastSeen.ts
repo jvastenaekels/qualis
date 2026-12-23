@@ -9,6 +9,9 @@ import { safeBrowserLocalStorage } from '@/store/safeStorage';
 const STORAGE_KEY = (userId: number, parentType: string, parentId: number): string =>
     `memo-last-seen:${userId}:${parentType}:${parentId}`;
 
+/** Tells the badge, which lives outside the memo, that the memo has been shown. */
+export const MEMO_SEEN_EVENT = 'memo-seen';
+
 export function getLastSeen(userId: number, parentType: string, parentId: number): string {
     return (
         safeBrowserLocalStorage.getItem(STORAGE_KEY(userId, parentType, parentId)) ??
@@ -21,4 +24,5 @@ export function bumpLastSeen(userId: number, parentType: string, parentId: numbe
         STORAGE_KEY(userId, parentType, parentId),
         new Date().toISOString()
     );
+    window.dispatchEvent(new Event(MEMO_SEEN_EVENT));
 }

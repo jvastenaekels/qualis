@@ -45,11 +45,12 @@ export function MemoSection({
         projectMembers: members,
     });
 
-    // Bump last-seen the first time we render with non-empty content.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: fires once per memo parent, not on every entries/markSeen change
+    // Bump last-seen once there is something on screen: the entries arrive after the first render.
+    const hasEntries = m.entries.length > 0;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: once per memo parent, not on every markSeen change
     useEffect(() => {
-        if (m.entries.length > 0) m.markSeen();
-    }, [parentId]);
+        if (hasEntries) m.markSeen();
+    }, [parentId, hasEntries]);
 
     const [newEntryTitle, setNewEntryTitle] = useState('');
     const [adding, setAdding] = useState(false);

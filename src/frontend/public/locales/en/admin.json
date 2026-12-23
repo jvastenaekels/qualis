@@ -144,6 +144,7 @@
             "summary_filled_one": "{{n}} entry · click to view",
             "summary_filled_other": "{{n}} entries · click to view",
             "summary_unread": "{{n}} unread",
+            "changed_elsewhere": "Someone else saved this entry while you were writing. Your text is still above. Save replaces the version below, Cancel keeps it.",
             "add_entry": "Add entry",
             "export": "Export",
             "insert_template": "Insert from template",

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AdminService } from '@/api/admin';
+import { ApiError } from '@/api/client';
 import {
     createConcourseEntryApiAdminConcoursesCidMemoEntriesPost,
     createStudyEntryApiAdminStudiesSidMemoEntriesPost,
@@ -51,6 +52,12 @@ export interface ProjectMemberLite {
 
 export type MemoParentType = 'concourse' | 'study';
 
+/** The entry as someone else saved it, when that is why ours was refused. */
+export function savedMeanwhile(error: unknown): MemoEntryRead | null {
+    if (!(error instanceof ApiError) || error.status !== 409) return null;
+    return (error.details as { server_state?: MemoEntryRead } | undefined)?.server_state ?? null;
+}
+
 interface UseMemoSectionArgs {
     parentType: MemoParentType;
     parentId: number;
@@ -71,6 +78,8 @@ export function useMemoSection({
     const [lastSeenAt, setLastSeenAt] = useState(() =>
         getLastSeen(currentUserId, parentType, parentId)
     );
+    // Showing the memo marks it as seen; the mentions it opened with stay on screen.
+    const [seenBeforeOpening] = useState(lastSeenAt);
 
     const fetchMemo = useCallback(async (): Promise<MemoRead> => {
         const result =
@@ -128,9 +137,9 @@ export function useMemoSection({
                     !c.deleted &&
                     !c.resolved &&
                     c.mentions.includes(currentUserId) &&
-                    c.created_at > lastSeenAt
+                    c.created_at > seenBeforeOpening
             ),
-        [allComments, currentUserId, lastSeenAt]
+        [allComments, currentUserId, seenBeforeOpening]
     );
 
     const markSeen = useCallback(() => {
@@ -180,16 +189,19 @@ export function useMemoSection({
 
     const editEntry = useCallback(
         async (entryId: number, patch: MemoEntryUpdate): Promise<MemoEntryRead> => {
-            const updated = await updateEntryApiAdminMemoEntriesEidPatch(entryId, patch);
-            setMemo((m) =>
-                m
-                    ? {
-                          ...m,
-                          entries: m.entries.map((e) => (e.id === entryId ? updated : e)),
-                      }
-                    : m
-            );
-            return updated;
+            const show = (entry: MemoEntryRead) =>
+                setMemo((m) =>
+                    m ? { ...m, entries: m.entries.map((e) => (e.id === entryId ? entry : e)) } : m
+                );
+            try {
+                const updated = await updateEntryApiAdminMemoEntriesEidPatch(entryId, patch);
+                show(updated);
+                return updated;
+            } catch (error) {
+                const saved = savedMeanwhile(error);
+                if (saved) show(saved);
+                throw error;
+            }
         },
         []
     );

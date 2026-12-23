@@ -2076,6 +2076,7 @@
             "summary_filled_one": "{{n}} entrée · cliquer pour ouvrir",
             "summary_filled_other": "{{n}} entrées · cliquer pour ouvrir",
             "summary_unread": "{{n}} non lus",
+            "changed_elsewhere": "Quelqu'un d'autre a enregistré cette entrée pendant que vous écriviez. Votre texte est toujours au-dessus. « Enregistrer » remplace la version ci-dessous, « Annuler » la garde.",
             "add_entry": "Ajouter une entrée",
             "export": "Exporter",
             "insert_template": "Insérer un modèle",

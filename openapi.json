@@ -563,7 +563,7 @@
           "auth"
         ],
         "summary": "Email Change Cancel",
-        "description": "Cancel an in-flight email-change request (F-03-011).\n\nConsume an ``email_change_cancel`` JWT and clear\n``users.pending_email`` without touching ``users.email``. No\nother side-effect: the cancellation link is a safety valve for\nthe legitimate account owner, not a security boundary.\n\nIdempotent: a cancellation token whose user has no pending\nchange still returns 200 \u2014 the desired end-state (no pending\nrequest) is already reached.",
+        "description": "Cancel an in-flight email-change request (F-03-011).\n\nConsume an ``email_change_cancel`` JWT and clear\n``users.pending_email`` without touching ``users.email``. No\nother side-effect: the cancellation link is a safety valve for\nthe legitimate account owner, not a security boundary.\n\nIdempotent: a cancellation token whose user has no pending\nchange still returns 200 \u2014 the desired end-state (no pending\nrequest) is already reached.\n\n410 when no account answers to the old address any more: the change\nwent through, and saying \"cancelled\" to the person who did not ask\nfor it would be the worst possible answer. The token is signed and\nwas sent to that address only, so this teaches nothing to others.",
         "operationId": "email_change_cancel_api_email_change_cancel_post",
         "requestBody": {
           "content": {
@@ -3241,7 +3241,7 @@
           "Admin Users"
         ],
         "summary": "Create Account Invitation",
-        "description": "Superuser-only: mint a single-use registration link for an address.\n\nNo project is attached and no password is set: the invitee chooses it\non /register. The e-mail goes out only when SMTP is configured; the\nlink is always returned so the superuser can hand it over directly.\nDeclared before the ``/{user_id}`` routes. Exact-match ``user_by_email``\nwould miss ``A@X.FI`` against ``a@x.fi``, so the lookup folds case here.",
+        "description": "Superuser-only: mint a single-use registration link for an address.\n\nNo project is attached and no password is set: the invitee chooses it\non /register. The e-mail goes out only when SMTP is configured; the\nlink is always returned so the superuser can hand it over directly.\nDeclared before the ``/{user_id}`` routes.",
         "operationId": "create_account_invitation_api_admin_users_invitations_post",
         "requestBody": {
           "content": {
@@ -9572,6 +9572,18 @@
               }
             ],
             "title": "Position"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At"
           }
         },
         "type": "object",
