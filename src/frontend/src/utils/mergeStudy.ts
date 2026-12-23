@@ -1,4 +1,4 @@
-import type { StudyUpdate } from '@/api/model';
+import type { StudyTranslationCreate, StudyUpdate } from '@/api/model';
 
 type ResolutionStrategy = 'manual' | 'local-wins' | 'server-wins';
 
@@ -83,6 +83,72 @@ function mergeSimpleFields(
     }
 }
 
+type List<T> = T[] | null | undefined;
+
+interface EntryRules<T> {
+    keyOf: (entry: T) => string;
+    /** What the person reads when both sides changed this entry. */
+    nameOf: (key: string) => string;
+    mergeEntry?: (mine: T, base: T, theirs: T) => T;
+}
+
+/**
+ * 3-way merge of a list whose entries have a key, so that two people can work on different
+ * entries. `mergeEntry` goes on inside an entry that both changed; without it, the entry is
+ * one value.
+ * shortcut: an order changed on both sides is not merged, the local one stays; upgrade if
+ * people start sorting the same Q-set together.
+ */
+function mergeList<T>(
+    fieldName: string,
+    { keyOf, nameOf, mergeEntry }: EntryRules<T>,
+    [local, baseline, server]: [List<T>, List<T>, List<T>],
+    strategy: ResolutionStrategy,
+    acc: MergeAccumulator
+): List<T> {
+    const lists = [local ?? [], baseline ?? [], server ?? []].map(
+        (list) => new Map(list.map((entry) => [keyOf(entry), entry]))
+    );
+    const [mine, base, theirs] = lists as [Map<string, T>, Map<string, T>, Map<string, T>];
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const oneSideChanged = same(local, baseline) || same(server, baseline) || same(local, server);
+    const hasRepeatedKey =
+        mine.size !== (local?.length ?? 0) || theirs.size !== (server?.length ?? 0);
+    if (oneSideChanged || hasRepeatedKey) {
+        const { take } = resolveField(fieldName, local, baseline, server, strategy, acc);
+        return take === 'server' ? server : local;
+    }
+
+    const isLocalOrder = !same([...mine.keys()], [...base.keys()]);
+    const keys = new Set(
+        isLocalOrder ? [...mine.keys(), ...theirs.keys()] : [...theirs.keys(), ...mine.keys()]
+    );
+    return [...keys].flatMap((key) => {
+        const [m, b, s] = [mine.get(key), base.get(key), theirs.get(key)];
+        if (m && b && s && mergeEntry) return [mergeEntry(m, b, s)];
+        // An entry that one side does not have is `undefined` there.
+        const { take } = resolveField(nameOf(key), m, b, s, strategy, acc);
+        return (take === 'server' ? s : m) ?? [];
+    });
+}
+
+/** The texts of a study in one language, field by field. */
+function mergeTexts(
+    mine: StudyTranslationCreate,
+    base: StudyTranslationCreate,
+    theirs: StudyTranslationCreate,
+    strategy: ResolutionStrategy,
+    acc: MergeAccumulator
+): StudyTranslationCreate {
+    const merged = { ...mine };
+    for (const key of Object.keys({ ...mine, ...theirs }) as (keyof StudyTranslationCreate)[]) {
+        const name = `${key} (${mine.language_code})`;
+        const { take } = resolveField(name, mine[key], base[key], theirs[key], strategy, acc);
+        if (take === 'server') Object.assign(merged, { [key]: theirs[key] });
+    }
+    return merged;
+}
+
 /**
  * Merges a local draft with a new server state, using the original state as a baseline.
  * Returns success with merged object, or failure with list of conflicting fields.
@@ -119,25 +185,42 @@ export function mergeStudyUpdates(
     );
     if (grid.take === 'server') merged.grid_config = server.grid_config;
 
-    const statements = resolveField(
+    merged.statements = mergeList(
         'statements',
-        local.statements,
-        baseline.statements,
-        server.statements,
+        {
+            keyOf: (statement) => statement.code,
+            nameOf: (code) => code,
+            mergeEntry: (mine, base, theirs) => ({
+                ...mine,
+                translations:
+                    mergeList(
+                        mine.code,
+                        {
+                            keyOf: (text) => text.language_code,
+                            nameOf: (language) => `${mine.code} (${language})`,
+                        },
+                        [mine.translations, base.translations, theirs.translations],
+                        strategy,
+                        acc
+                    ) ?? [],
+            }),
+        },
+        [local.statements, baseline.statements, server.statements],
         strategy,
         acc
     );
-    if (statements.take === 'server') merged.statements = server.statements;
 
-    const translations = resolveField(
+    merged.translations = mergeList(
         'translations',
-        local.translations,
-        baseline.translations,
-        server.translations,
+        {
+            keyOf: (texts) => texts.language_code,
+            nameOf: (language) => `translations (${language})`,
+            mergeEntry: (mine, base, theirs) => mergeTexts(mine, base, theirs, strategy, acc),
+        },
+        [local.translations, baseline.translations, server.translations],
         strategy,
         acc
     );
-    if (translations.take === 'server') merged.translations = server.translations;
 
     merged.last_updated_at = server.last_updated_at;
 

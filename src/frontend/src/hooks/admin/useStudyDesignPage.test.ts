@@ -41,6 +41,7 @@ const { mockStudyQuery, mockUpdateMutation, mockParticipantsQuery } = vi.hoisted
 }));
 
 vi.mock('@/api/generated', () => ({
+    getGetStudyApiAdminStudiesSlugGetQueryKey: (slug: string) => ['study', slug],
     useGetStudyApiAdminStudiesSlugGet: mockStudyQuery,
     useUpdateStudyApiAdminStudiesSlugPatch: mockUpdateMutation,
     useListStudyParticipantsApiAdminStudiesSlugParticipantsGet: mockParticipantsQuery,
@@ -340,6 +341,139 @@ describe('useStudyDesignPage', () => {
         expect(result.current.draft?.last_updated_at).toBe('2026-01-02T00:00:00Z');
         expect(result.current.syncStatus).toBe('modified');
         unmount();
+    });
+
+    describe('when the study is read again and someone else changed it', () => {
+        const JAN_2 = '2026-01-02T00:00:00Z';
+        const theirs = (change: Partial<StudyRead>, updated_at = JAN_2) =>
+            ({ ...mockStudy, updated_at, ...change }) as StudyRead;
+        const titled = (title: string) => ({
+            translations: [{ ...mockStudy.translations[0], title }],
+        });
+        const reword = (code: string, text: string) =>
+            act(() =>
+                useStudyDesigner.getState().updateDraft((d) => {
+                    const translation = d.statements?.find((s) => s.code === code)?.translations[0];
+                    if (translation) translation.text = text;
+                })
+            );
+        const textOf = (code: string) =>
+            useStudyDesigner.getState().draft?.statements?.find((s) => s.code === code)
+                ?.translations[0]?.text;
+
+        const openDesigner = () => {
+            mockStudyQuery.mockReturnValue(makeStudyQueryResult({ data: mockStudy }));
+            const hook = renderHook(() => useStudyDesignPage(), { wrapper: AllTheProviders });
+            return {
+                ...hook,
+                readAgain: (study: StudyRead) => {
+                    mockStudyQuery.mockReturnValue(makeStudyQueryResult({ data: study }));
+                    hook.rerender();
+                },
+            };
+        };
+
+        it('an untouched draft takes the new version', () => {
+            const { result, readAgain } = openDesigner();
+            readAgain(theirs(titled('Their title')));
+
+            expect(result.current.currentTranslation?.title).toBe('Their title');
+            expect(result.current.draft?.last_updated_at).toBe(JAN_2);
+            expect(result.current.syncStatus).toBe('synced');
+        });
+
+        it('a touched draft is merged with it', () => {
+            const { result, readAgain } = openDesigner();
+            reword('s1', 'My wording');
+            readAgain(theirs(titled('Their title')));
+
+            expect(result.current.currentTranslation?.title).toBe('Their title');
+            expect(textOf('s1')).toBe('My wording');
+            expect(result.current.draft?.last_updated_at).toBe(JAN_2);
+            expect(result.current.syncStatus).toBe('modified');
+        });
+
+        it('statements imported meanwhile join the ones being edited', () => {
+            const { result, readAgain } = openDesigner();
+            reword('s1', 'My wording');
+            const imported = { code: 'c1', translations: [{ language_code: 'en', text: 'C' }] };
+            readAgain(
+                theirs({ statements: [...mockStudy.statements, imported] } as Partial<StudyRead>)
+            );
+
+            expect(result.current.draft?.statements).toHaveLength(7);
+            expect(textOf('s1')).toBe('My wording');
+        });
+
+        it('the same text changed on both sides is left to the save, which says so', () => {
+            const { result, readAgain } = openDesigner();
+            act(() =>
+                useStudyDesigner.getState().updateTranslation('en', (tr) => {
+                    tr.title = 'My title';
+                })
+            );
+            readAgain(theirs(titled('Their title')));
+
+            expect(result.current.currentTranslation?.title).toBe('My title');
+            // The old date: the server answers 409 instead of taking the draft.
+            expect(result.current.draft?.last_updated_at).toBe(mockStudy.updated_at);
+            expect(result.current.original?.updated_at).toBe(mockStudy.updated_at);
+        });
+
+        it('a version older than the last save is ignored', async () => {
+            const saved = theirs(titled('Saved title'));
+            mockUpdateMutation.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue(saved) });
+            const { result, readAgain } = openDesigner();
+            await act(async () => {
+                await result.current.save();
+            });
+            readAgain({ ...mockStudy });
+
+            expect(result.current.currentTranslation?.title).toBe('Saved title');
+            expect(result.current.draft?.last_updated_at).toBe(JAN_2);
+            expect(result.current.syncStatus).toBe('synced');
+        });
+
+        it('two quick saves do not conflict with each other', async () => {
+            const mutateAsync = vi.fn().mockResolvedValueOnce(theirs(titled('First')));
+            mockUpdateMutation.mockReturnValue({ mutateAsync });
+            const { result, readAgain } = openDesigner();
+            await act(async () => {
+                await result.current.save();
+            });
+            readAgain(theirs(titled('First')));
+            mutateAsync.mockResolvedValueOnce(theirs(titled('First'), '2026-01-03T00:00:00Z'));
+            await act(async () => {
+                await result.current.save();
+            });
+            expect(mutateAsync.mock.calls[1]?.[0].data.last_updated_at).toBe(JAN_2);
+        });
+
+        it('new participants still lock the structure, and touch nothing else', () => {
+            const { result, readAgain } = openDesigner();
+            reword('s1', 'My wording');
+            readAgain({ ...mockStudy, participant_count: 3 });
+
+            expect(result.current.isStructureLocked).toBe(true);
+            expect(textOf('s1')).toBe('My wording');
+            expect(result.current.syncStatus).toBe('modified');
+        });
+
+        it('a text left empty on purpose does not come back after the save', async () => {
+            const emptied = theirs({
+                translations: [{ ...mockStudy.translations[0], consent_title: '' }],
+            } as Partial<StudyRead>);
+            mockUpdateMutation.mockReturnValue({
+                mutateAsync: vi.fn().mockResolvedValue(emptied),
+            });
+            const { result, readAgain } = openDesigner();
+            await act(async () => {
+                await result.current.save();
+            });
+            readAgain({ ...emptied });
+            expect(result.current.currentTranslation?.consent_title).toBe('');
+            expect(result.current.syncStatus).toBe('synced');
+        });
     });
 
     it('does not save the old draft to a route whose study is still loading', async () => {

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { useStudyDesigner, projectStudyToUpdate } from '@/store/useStudyDesigner';
 import {
     hasUnsavedWork,
     isDraftInSync,
     resolveServerConflict,
 } from './useStudyPersistence.helpers';
-import { useUpdateStudyApiAdminStudiesSlugPatch } from '@/api/generated';
+import {
+    getGetStudyApiAdminStudiesSlugGetQueryKey,
+    useUpdateStudyApiAdminStudiesSlugPatch,
+} from '@/api/generated';
 import type { StudyUpdate, StudyRead } from '@/api/model';
 import { useBlocker, useParams } from 'react-router-dom';
 import type { ApiError } from '@/api/client';
@@ -34,6 +38,7 @@ export function useStudyPersistence() {
     } = useStudyDesigner();
 
     const updateMutation = useUpdateStudyApiAdminStudiesSlugPatch();
+    const queryClient = useQueryClient();
 
     // Track the last draft we successfully sent to avoid redundant saves
     const lastSavedDraftRef = useRef<string | null>(null);
@@ -206,6 +211,12 @@ export function useStudyPersistence() {
                 data: draft as StudyUpdate,
             });
 
+            // Coming back to the page must not start from the version before this save.
+            queryClient.setQueryData(
+                getGetStudyApiAdminStudiesSlugGetQueryKey(effectiveSlug as string),
+                result
+            );
+
             const current = useStudyDesigner.getState();
             if (activeSlugRef.current !== effectiveSlug || current.original?.id !== original?.id)
                 return;
@@ -251,6 +262,7 @@ export function useStudyPersistence() {
         syncStatus,
         setSyncStatus,
         updateMutation,
+        queryClient,
         setLastSavedAt,
         setStudy,
         updateOriginal,

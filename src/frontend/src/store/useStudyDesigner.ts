@@ -60,16 +60,17 @@ export interface StudyDesignerState {
 }
 
 /**
- * Utility to project a full StudyRead object into a StudyUpdate object,
- * ensuring consistency between server state and designer draft.
+ * Utility to project a full StudyRead object into a StudyUpdate object, in the same
+ * normalised form as the draft: both can then be compared and merged.
  */
 export function projectStudyToUpdate(study: StudyRead): StudyUpdate {
-    return {
+    const update: StudyUpdate = {
         slug: study.slug,
         state: study.state,
         grid_config: study.grid_config,
-        presort_config: normalisePresortConfig(study.presort_config),
-        postsort_config: study.postsort_config,
+        // Copies: the questions are normalised in place below.
+        presort_config: structuredClone(study.presort_config),
+        postsort_config: structuredClone(study.postsort_config),
         default_language: study.default_language,
         show_statement_codes: study.show_statement_codes,
         randomize_statement_order: study.randomize_statement_order,
@@ -106,6 +107,8 @@ export function projectStudyToUpdate(study: StudyRead): StudyUpdate {
         })),
         last_updated_at: study.updated_at,
     };
+    normalizeStudyData(update);
+    return update;
 }
 
 /**
@@ -267,7 +270,6 @@ export const useStudyDesigner = create<StudyDesignerState>((set) => ({
 
     setStudy: (study: StudyRead) => {
         const draft = projectStudyToUpdate(study);
-        normalizeStudyData(draft);
         const firstLang = study.default_language || study.translations?.[0]?.language_code || 'en';
         set((state: StudyDesignerState) => ({
             original: study,

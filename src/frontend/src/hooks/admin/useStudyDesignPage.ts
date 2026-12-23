@@ -47,9 +47,10 @@ import {
     useListStudyParticipantsApiAdminStudiesSlugParticipantsGet,
 } from '@/api/generated';
 import { customInstance } from '@/api/mutator';
-import { areStudiesEqual, projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
+import { projectStudyToUpdate, useStudyDesigner } from '@/store/useStudyDesigner';
 import { DEFAULT_STUDY_CONTENT } from '@/constants/studyDefaults';
 import { useStudyPersistence } from '@/hooks/useStudyPersistence';
+import { resolveServerConflict } from '@/hooks/useStudyPersistence.helpers';
 import { safeBrowserLocalStorage } from '@/store/safeStorage';
 import { useRoughSortLock } from './useRoughSortLock';
 
@@ -351,15 +352,17 @@ export function useStudyDesignPage(): StudyDesignPageApi {
     useEffect(() => {
         if (!study) return;
 
-        const studyWithDefaults = applyTranslationDefaults(study);
-        const currentDraft = useStudyDesigner.getState().draft;
+        const { draft: currentDraft, original: currentOriginal } = useStudyDesigner.getState();
 
-        if (!currentDraft || useStudyDesigner.getState().original?.id !== study.id) {
+        if (!currentDraft || currentOriginal?.id !== study.id) {
             // A different study must never inherit the previous study's draft.
-            setStudy(studyWithDefaults);
+            setStudy(applyTranslationDefaults(study));
             useStudyDesigner.setState({ syncStatus: 'synced', lastSavedAt: null });
             return;
         }
+
+        // Read before a save that has gone through since.
+        if (Date.parse(study.updated_at) < Date.parse(currentOriginal.updated_at)) return;
 
         // FORCE SYNC STATE: if server state changed (e.g. via "Manage Flow"),
         // update draft state immediately so the UI unlocks/locks correctly.
@@ -369,25 +372,24 @@ export function useStudyDesignPage(): StudyDesignPageApi {
             }));
         }
 
-        // Update original first
-        useStudyDesigner.getState().updateOriginal(study);
-
-        // Re-fetch draft in case we just updated it
-        const updatedDraft = useStudyDesigner.getState().draft;
-
-        // Check if draft has unsaved changes
-        const projectedUpdate = projectStudyToUpdate(study);
-        const draftHasChanges = !areStudiesEqual(updatedDraft, projectedUpdate);
-
-        // If draft has no real changes, sync it with the new data. This
-        // prevents false "unsaved changes" warnings.
-        if (!draftHasChanges) {
-            useStudyDesigner.setState({
-                draft: projectedUpdate,
-                syncStatus: 'synced',
-            });
+        if (study.updated_at === currentOriginal.updated_at) {
+            // Same content. Only what is counted beside it moved: the participants.
+            useStudyDesigner
+                .getState()
+                .updateOriginal({ ...study, translations: currentOriginal.translations });
+            return;
         }
-        // Otherwise, keep the draft as-is (user has real unsaved changes).
+
+        const server = applyTranslationDefaults(study);
+        const resolution = resolveServerConflict(
+            useStudyDesigner.getState().draft ?? currentDraft,
+            projectStudyToUpdate(server),
+            projectStudyToUpdate(currentOriginal)
+        );
+        // The same text changed on both sides: keep the old date, so that saving is refused
+        // (409) and the person is told, instead of overwriting without a word.
+        if (resolution.kind !== 'merged' || resolution.warnings.length > 0) return;
+        useStudyDesigner.setState({ original: server, draft: resolution.merged });
     }, [study, setStudy]);
 
     // ── Derived: dirty / lock / validation ────────────────────────
