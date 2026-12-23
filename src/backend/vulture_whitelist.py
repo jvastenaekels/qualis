@@ -417,14 +417,6 @@ demo_mode
 # Pydantic @model_validator invoked by the framework, not called directly.
 reject_capacity_on_public
 
-# --- app/utils/json_response.py (orjson default response class) ---
-# Both are Starlette Response overrides invoked by the framework: `render`
-# is called by Response.__init__ to build the body, and `media_type` is read
-# when the Content-Type header is assembled. Neither has a call site in our
-# own code, so vulture cannot see them.
-media_type
-render
-
 # --- app/schemas/studies.py (PresortConfig, wave 7 shape normalisation) ---
 # `enabled` is a Pydantic field read through model_dump() / the JSON column;
 # `_lift_flat_field_map` is a @model_validator(mode="before") the framework
