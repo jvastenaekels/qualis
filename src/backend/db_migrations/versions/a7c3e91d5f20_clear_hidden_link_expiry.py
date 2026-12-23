@@ -13,13 +13,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Only the hidden default: a date set by hand in the database stays.
+    # Every date: links no longer expire, and no screen shows or edits this one.
     op.execute(
-        """
-        UPDATE recruitment_links SET expires_at = NULL
-        WHERE expires_at BETWEEN created_at + interval '89 days'
-                             AND created_at + interval '91 days'
-        """
+        "UPDATE recruitment_links SET expires_at = NULL WHERE expires_at IS NOT NULL"
     )
 
 
