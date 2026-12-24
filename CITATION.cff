@@ -11,7 +11,7 @@ abstract: >-
   transparency of analytical choices and integration of post-sort
   participant voice.
 version: "0.8.4" # x-release-please-version
-date-released: "2026-12-23" # matches the v0.8.3 tag date; update on each release
+date-released: "2026-12-24" # matches the v0.8.4 tag date; update on each release
 doi: "10.5281/zenodo.19985835"
 identifiers:
   - type: doi
