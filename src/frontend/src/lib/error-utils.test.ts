@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveApiErrorKey } from './error-utils';
 
@@ -26,6 +27,18 @@ describe('resolveApiErrorKey', () => {
             fallback: 'OWNER_ROLE_IMMUTABLE',
         });
     });
+
+    it.each(['already_member', 'invitation_project_deleted', 'account_inactive'])(
+        'has words for %s',
+        (message) => {
+            const { key } = resolveApiErrorKey({ code: 'error', message });
+            expect(key).not.toBeNull();
+            for (const lang of ['en', 'fr'])
+                expect(readFileSync(`public/locales/${lang}/admin.json`, 'utf8')).toContain(
+                    `"${key?.split('.').pop()}": "`
+                );
+        }
+    );
 
     it('returns null key for unknown codes', () => {
         expect(resolveApiErrorKey({ code: 'UNKNOWN' })).toEqual({

@@ -247,7 +247,13 @@ def get_totp_uri(email: str, secret: str) -> str:
     return pyotp.totp.TOTP(secret).provisioning_uri(name=email, issuer_name="Qualis")
 
 
-def verify_totp_token(secret: str, token: str) -> bool:
-    """Verify a TOTP token against a secret."""
-    totp = pyotp.TOTP(secret)
-    return totp.verify(token, valid_window=1)
+def verify_totp_token(secret: str, token: str) -> int | None:
+    """The 30-second step a TOTP code belongs to, or None if the code is wrong.
+
+    The step, not the typed text, is what tells a spent code: pyotp also accepts
+    other writings of the same digits.
+    """
+    try:
+        return pyotp.TOTP(secret).verify_and_get_timecode(token, valid_window=1)
+    except pyotp.OTPVerificationError:
+        return None

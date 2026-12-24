@@ -22,6 +22,7 @@ from app.dependencies import (
     get_current_user,
     get_db,
 )
+from app.exceptions import ConflictError
 from app.limiter import limiter
 from app.models import (
     Concourse,
@@ -317,14 +318,26 @@ async def update_entry(
 ) -> MemoEntryRead:
     _, project_id = await _resolve_entry_parent(db, eid)
     await assert_project_role(db, project_id, user, ProjectRole.member)
-    await MemoService.update_entry(
-        db,
-        entry_id=eid,
-        user_id=user.id,
-        title=payload.title,
-        body=payload.body,
-        position=payload.position,
-    )
+    try:
+        await MemoService.update_entry(
+            db,
+            entry_id=eid,
+            user_id=user.id,
+            title=payload.title,
+            body=payload.body,
+            position=payload.position,
+            expected_updated_at=payload.expected_updated_at,
+        )
+    except ConflictError as exc:
+        # Same shape as the study save: the client shows the saved version.
+        current = await _reload_entry(db, eid)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail={
+                "message": exc.message,
+                "details": {"server_state": current.model_dump(mode="json")},
+            },
+        )
     return await _reload_entry(db, eid)
 
 

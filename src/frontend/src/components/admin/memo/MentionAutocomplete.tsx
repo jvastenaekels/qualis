@@ -13,11 +13,20 @@ interface Props {
     placeholder?: string;
 }
 
+/** What follows the last @, up to the cursor: a name may hold spaces, but not start with one. */
+const NAME_BEING_TYPED = /@((?:[^\s@][^@\n]*)?)$/;
+
+/** After each @, the longest member name written there in full: "Ana López" before "Ana". */
 function parseMentions(text: string, members: ProjectMemberLite[]): number[] {
-    const ids = Array.from(text.matchAll(/@([\w-]+)/g))
-        .map((m) => members.find((u) => u.display_name === m[1])?.user_id ?? null)
-        .filter((x): x is number => x !== null);
-    return [...new Set(ids)];
+    const longestFirst = [...members].sort((a, b) => b.display_name.length - a.display_name.length);
+    const ids = Array.from(text.matchAll(/@/g), ({ index }) => {
+        const rest = text.slice(index + 1);
+        return longestFirst.find(
+            ({ display_name: name }) =>
+                rest.startsWith(name) && !/^[\p{L}\p{N}_-]/u.test(rest.slice(name.length))
+        )?.user_id;
+    });
+    return [...new Set(ids.filter((id) => id !== undefined))];
 }
 
 export function MentionAutocomplete({ value, onChange, members, placeholder }: Props) {
@@ -28,7 +37,7 @@ export function MentionAutocomplete({ value, onChange, members, placeholder }: P
         const text = e.target.value;
         const cursor = e.target.selectionStart;
         const head = text.slice(0, cursor);
-        const m = /@([\w-]*)$/.exec(head);
+        const m = NAME_BEING_TYPED.exec(head);
         setQuery(m ? (m[1] ?? '') : null);
         onChange(text, parseMentions(text, members));
     };
@@ -42,7 +51,7 @@ export function MentionAutocomplete({ value, onChange, members, placeholder }: P
         const node = ref.current;
         if (!node) return;
         const cursor = node.selectionStart;
-        const head = value.slice(0, cursor).replace(/@[\w-]*$/, `@${m.display_name} `);
+        const head = value.slice(0, cursor).replace(NAME_BEING_TYPED, () => `@${m.display_name} `);
         const tail = value.slice(cursor);
         const next = head + tail;
         onChange(next, parseMentions(next, members));

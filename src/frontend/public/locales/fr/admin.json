@@ -11,6 +11,8 @@
             "welcome_back": "Ravi de vous revoir !",
             "error_401": "E-mail ou mot de passe invalide",
             "error_generic": "Une erreur est survenue. Veuillez réessayer.",
+            "account_inactive": "Ce compte est désactivé. Contactez votre administrateur.",
+            "email_not_verified": "Confirmez d'abord votre adresse e-mail : ouvrez le lien que nous vous avons envoyé.",
             "reason_session_expired": "Votre session a expiré. Veuillez vous reconnecter.",
             "reason_auth_required": "Veuillez vous connecter pour continuer.",
             "forgot_password_link": "Mot de passe oublié ?",
@@ -40,6 +42,7 @@
                 "missing_token": "Aucun jeton dans l'URL."
             }
         },
+        "password_too_long": "Ce mot de passe est trop long : 72 caractères au plus, moins avec des accents ou des emojis.",
         "password_reset": {
             "request_title": "Réinitialiser votre mot de passe",
             "request_body": "Entrez votre adresse e-mail et nous vous enverrons un lien de réinitialisation.",
@@ -90,6 +93,7 @@
             "success_hint": "Vous pouvez maintenant vous connecter au tableau de bord administratif pour commencer à collaborer.",
             "invalid_title": "Invitation invalide",
             "invalid_desc": "Ce lien d'invitation est invalide ou a expiré.",
+            "project_deleted": "Le projet de cette invitation n'existe plus.",
             "missing_token_title": "Jeton manquant",
             "missing_token_desc": "Cette page nécessite un jeton d'invitation valide. Veuillez vérifier le lien que vous avez reçu.",
             "verifying": "Vérification de votre invitation...",
@@ -866,8 +870,7 @@
             "to_open": "pour ouvrir",
             "active": "Actif",
             "link_copied": "Lien de l'étude copié !",
-            "logged_out": "Déconnexion réussie",
-            "switched_project": "Basculé vers {{name}}"
+            "logged_out": "Déconnexion réussie"
         },
         "dashboard": {
             "title": "Tableau de bord",
@@ -2029,6 +2032,7 @@
                     },
                     "coming_soon": "Bientôt disponible",
                     "invite_modal": {
+                        "already_member": "Cette personne fait déjà partie du projet. Changez son rôle dans la liste des membres.",
                         "title": "Inviter un membre",
                         "email_label": "E-mail du membre",
                         "role_label": "Rôle assigné",
@@ -2072,6 +2076,7 @@
             "summary_filled_one": "{{n}} entrée · cliquer pour ouvrir",
             "summary_filled_other": "{{n}} entrées · cliquer pour ouvrir",
             "summary_unread": "{{n}} non lus",
+            "changed_elsewhere": "Quelqu'un d'autre a enregistré cette entrée pendant que vous écriviez. Votre texte est toujours au-dessus. « Enregistrer » remplace la version ci-dessous, « Annuler » la garde.",
             "add_entry": "Ajouter une entrée",
             "export": "Exporter",
             "insert_template": "Insérer un modèle",

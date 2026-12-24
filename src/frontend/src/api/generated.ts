@@ -1657,6 +1657,11 @@ export const useEmailChangeConfirmApiEmailChangeConfirmPost = <
  * Idempotent: a cancellation token whose user has no pending
  * change still returns 200 — the desired end-state (no pending
  * request) is already reached.
+ *
+ * 410 when no account answers to the old address any more: the change
+ * went through, and saying "cancelled" to the person who did not ask
+ * for it would be the worst possible answer. The token is signed and
+ * was sent to that address only, so this teaches nothing to others.
  * @summary Email Change Cancel
  */
 export const emailChangeCancelApiEmailChangeCancelPost = (
@@ -1728,6 +1733,11 @@ export type EmailChangeCancelApiEmailChangeCancelPostMutationVariables = { data:
  * Idempotent: a cancellation token whose user has no pending
  * change still returns 200 — the desired end-state (no pending
  * request) is already reached.
+ *
+ * 410 when no account answers to the old address any more: the change
+ * went through, and saying "cancelled" to the person who did not ask
+ * for it would be the worst possible answer. The token is signed and
+ * was sent to that address only, so this teaches nothing to others.
  * @summary Email Change Cancel
  */
 export const useEmailChangeCancelApiEmailChangeCancelPost = <
@@ -10394,8 +10404,7 @@ export function useListUsersApiAdminUsersGet<
  * No project is attached and no password is set: the invitee chooses it
  * on /register. The e-mail goes out only when SMTP is configured; the
  * link is always returned so the superuser can hand it over directly.
- * Declared before the ``/{user_id}`` routes. Exact-match ``user_by_email``
- * would miss ``A@X.FI`` against ``a@x.fi``, so the lookup folds case here.
+ * Declared before the ``/{user_id}`` routes.
  * @summary Create Account Invitation
  */
 export const createAccountInvitationApiAdminUsersInvitationsPost = (
@@ -10465,8 +10474,7 @@ export type CreateAccountInvitationApiAdminUsersInvitationsPostMutationVariables
  * No project is attached and no password is set: the invitee chooses it
  * on /register. The e-mail goes out only when SMTP is configured; the
  * link is always returned so the superuser can hand it over directly.
- * Declared before the ``/{user_id}`` routes. Exact-match ``user_by_email``
- * would miss ``A@X.FI`` against ``a@x.fi``, so the lookup folds case here.
+ * Declared before the ``/{user_id}`` routes.
  * @summary Create Account Invitation
  */
 export const useCreateAccountInvitationApiAdminUsersInvitationsPost = <

@@ -163,3 +163,90 @@ class TestInvitationSingleUse:
         )
         assert r.status_code == 400
         assert r.json()["message"] == "invitation_expired"
+
+    async def test_invited_with_capitals_can_log_in(
+        self, client: AsyncClient, user_factory, project_factory, auth_token_factory
+    ):
+        owner = await user_factory()
+        project = await project_factory(owner=owner)
+        r = await client.post(
+            f"/api/admin/projects/{project.slug}/invitations",
+            json={"email": "Ana@Example.org", "role": "member"},
+            headers=auth_token_factory(owner),
+        )
+        assert r.status_code == 200, r.text
+        r = await client.post(
+            "/api/register",
+            json={
+                "email": "Ana@Example.org",
+                "password": "securepass123",
+                "invitation_token": r.json()["token"],
+            },
+        )
+        assert r.status_code == 201, r.text
+
+        r = await client.post(
+            "/api/token",
+            data={"username": "ana@example.org", "password": "securepass123"},
+        )
+        assert r.status_code == 200, r.text
+        r = await client.get(
+            "/api/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}
+        )
+        assert r.status_code == 200, r.text
+
+    async def test_invitation_to_a_deleted_project(
+        self, client: AsyncClient, db, user_factory, project_factory, auth_token_factory
+    ):
+        from app.models import User
+        from app.services.email_token_consume_service import is_jti_consumed
+        from app.utils.security import create_invitation_token, decode_invitation_token
+
+        owner = await user_factory()
+        invitee = await user_factory(email="invited@example.org")
+        project = await project_factory(owner=owner)
+        tokens = {
+            email: create_invitation_token(
+                email=email, role="member", project_id=project.id
+            )
+            for email in (invitee.email, "nobody-yet@example.org")
+        }
+        r = await client.delete(
+            f"/api/admin/projects/{project.slug}", headers=auth_token_factory(owner)
+        )
+        assert r.status_code == 204, r.text
+
+        answers = [
+            await client.post(
+                "/api/admin/invitations/accept",
+                json={"token": tokens[invitee.email]},
+                headers=auth_token_factory(invitee),
+            )
+        ]
+        for email, token in tokens.items():
+            answers.append(
+                await client.get(
+                    "/api/admin/invitations/verify", params={"token": token}
+                )
+            )
+            # The same answer whether or not the address has an account.
+            answers.append(
+                await client.post(
+                    "/api/register",
+                    json={
+                        "email": email,
+                        "password": "securepass123",
+                        "invitation_token": token,
+                    },
+                )
+            )
+        for r in answers:
+            assert r.status_code == 400, r.text
+            assert r.json()["message"] == "invitation_project_deleted"
+
+        for token in tokens.values():
+            assert not await is_jti_consumed(db, decode_invitation_token(token)["jti"])
+        created = await db.execute(
+            select(User).where(User.email == "nobody-yet@example.org")
+        )
+        assert created.scalar_one_or_none() is None

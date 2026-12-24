@@ -6,13 +6,17 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Header
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, user_by_email
+from app.dependencies import (
+    get_current_user,
+    invited_project,
+    user_by_email,
+    user_by_token,
+)
 from app.models import User
 from app.utils.security import (
     EmailTokenPayload,
@@ -146,19 +150,37 @@ async def login_for_access_token(
             detail="email_not_verified",
         )
 
+    # Same place and same reason: only the holder of the password learns it.
+    # Without this the token is granted, then every request answers 401.
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="account_inactive"
+        )
+
     # 2.5 Check 2FA (TOTP authenticator app).
     if user.is_totp_enabled:
         if not x_totp_token:
             return Token(requires_2fa=True)
 
-        if not user.totp_secret or not verify_totp_token(
-            user.totp_secret, x_totp_token
-        ):
+        user_id = user.id
+        step = (
+            verify_totp_token(user.totp_secret, x_totp_token)
+            if user.totp_secret
+            else None
+        )
+        if step is not None:
+            # A code opens one session: read over a shoulder, it is already spent.
+            try:
+                await mark_jti_consumed(db, f"totp:{user_id}:{step}", purpose="totp")
+            except IntegrityError:
+                await db.rollback()
+                step = None
+        if step is None:
             log_admin_action(
-                actor_user_id=user.id,
+                actor_user_id=user_id,
                 action="twofa_login_failed",
                 resource="user",
-                resource_id=user.id,
+                resource_id=user_id,
             )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -328,6 +350,8 @@ async def register_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="invitation_already_used"
         )
+    # Also before the address lookup, for the same reason.
+    project = await invited_project(db, invitation_payload or {})
 
     # 3. Check if user already exists. The duplicate-email arm follows
     #    the F-06-007 "always-200, send-email" path; it returns the
@@ -338,24 +362,6 @@ async def register_user(
         return _build_anti_enum_register_response(
             user_in.email, requires_email_verification=needs_verification_step
         )
-
-    # An account created in another case after the invitation would slip past
-    # the exact-match lookup above; fold case here (not in user_by_email, whose
-    # scalar_one_or_none would raise on legacy case-duplicates) and take the
-    # same duplicate arm. LIMIT 1: legacy rows may match several times.
-    if invitation_payload:
-        folded = await db.execute(
-            select(User)
-            .where(func.lower(User.email) == user_in.email.lower())
-            .order_by(User.id)
-            .limit(1)
-        )
-        folded_user = folded.scalars().first()
-        if folded_user is not None:
-            _notify_already_registered(folded_user, background_tasks)
-            return _build_anti_enum_register_response(
-                user_in.email, requires_email_verification=needs_verification_step
-            )
 
     try:
         # 4. Create User
@@ -372,17 +378,11 @@ async def register_user(
         await db.flush()
 
         # 5. Process invitation (link to project)
-        invitation_project_id = (
-            invitation_payload.get("project_id")
-            or invitation_payload.get("workspace_id")
-            if invitation_payload
-            else None
-        )
-        if invitation_project_id and invitation_payload:
+        if project and invitation_payload:
             from app.models import ProjectMember, ProjectRole
 
             project_member = ProjectMember(
-                project_id=invitation_project_id,
+                project_id=project.id,
                 user_id=new_user.id,
                 role=ProjectRole(invitation_payload["role"]),
             )
@@ -655,7 +655,7 @@ async def verify_email(
     """
     claims = _decode_email_token_or_400(payload.token, "email_verify")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         # Anti-enum: respond 200, do nothing
         return AckResponse(status="ok")
@@ -767,7 +767,7 @@ async def password_reset_confirm(
     """
     claims = _decode_email_token_or_400(payload.token, "password_reset")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         raise HTTPException(status_code=400, detail="invalid_token")
 
@@ -818,7 +818,7 @@ async def email_change_confirm(
     """
     claims = _decode_email_token_or_400(payload.token, "email_change_confirm")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         raise HTTPException(status_code=400, detail="invalid_token")
 
@@ -829,6 +829,11 @@ async def email_change_confirm(
         # pending_email with a new value and the prior confirm token
         # mismatches here.
         raise HTTPException(status_code=400, detail="token_already_consumed")
+
+    # The unique constraint below tells Ana@x.org from ana@x.org; the lookup does not.
+    holder = await user_by_email(db, new_email)
+    if holder is not None and holder.id != user.id:
+        raise HTTPException(status_code=409, detail="email_already_registered")
 
     try:
         user.email = new_email
@@ -864,15 +869,17 @@ async def email_change_cancel(
     Idempotent: a cancellation token whose user has no pending
     change still returns 200 — the desired end-state (no pending
     request) is already reached.
+
+    410 when no account answers to the old address any more: the change
+    went through, and saying "cancelled" to the person who did not ask
+    for it would be the worst possible answer. The token is signed and
+    was sent to that address only, so this teaches nothing to others.
     """
     claims = _decode_email_token_or_400(payload.token, "email_change_cancel")
 
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
-        # Anti-enum: respond 200, do nothing. The token bound itself to
-        # an email at issue time; if no user matches, the change request
-        # was already moot.
-        return AckResponse(status="ok")
+        raise HTTPException(status_code=410, detail="email_change_already_confirmed")
 
     if user.pending_email is not None:
         user.pending_email = None
@@ -957,7 +964,7 @@ async def twofa_disable_confirm(
         raise HTTPException(status_code=409, detail="token_already_consumed")
 
     # User lookup happens AFTER consume so the jti is burned regardless.
-    user = await user_by_email(db, claims["sub"])
+    user = await user_by_token(db, claims["sub"])
     if user is None:
         # Persist the consumed jti even for unknown users (anti-enum).
         await db.commit()

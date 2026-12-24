@@ -26,8 +26,8 @@ import { useTranslation } from 'react-i18next';
 export const CommandMenu = () => {
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
-    const { activeStudyId, activeProjectId, setActiveProject, setActiveStudy } = useAdminStore();
-    const { logout, setCurrentProject, currentProject } = useAuthStore();
+    const { activeStudyId, activeProjectId, setActiveStudy } = useAdminStore();
+    const { logout, currentProject } = useAuthStore();
     // Studies query enabled only when project is present
     const { data: studiesData } = useListStudiesApiAdminStudiesGet(undefined, {
         query: {
@@ -114,18 +114,8 @@ export const CommandMenu = () => {
                                 <Command.Item
                                     value={`project ${ws.title}`}
                                     onSelect={() =>
-                                        runCommand(() => {
-                                            setActiveProject(ws.id);
-                                            setCurrentProject(ws);
-                                            setActiveStudy(null);
-                                            toast.success(
-                                                t(
-                                                    'admin.command_menu.switched_project',
-                                                    'Switched to {{name}}',
-                                                    { name: ws.title }
-                                                )
-                                            );
-                                        })
+                                        // ProjectLayout makes it the current one on arrival.
+                                        runCommand(() => navigate(`/app/${ws.slug}/dashboard`))
                                     }
                                     className="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-900/20 aria-selected:text-indigo-600 dark:aria-selected:text-indigo-400"
                                 >

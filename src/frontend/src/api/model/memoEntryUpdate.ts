@@ -9,4 +9,5 @@ export interface MemoEntryUpdate {
     title?: string | null;
     body?: string | null;
     position?: number | null;
+    expected_updated_at?: string | null;
 }

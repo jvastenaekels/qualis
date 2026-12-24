@@ -24,8 +24,10 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { parseApiErrorSync } from '@/lib/error-utils';
+import { parseApiErrorSync, resolveApiErrorKey } from '@/lib/error-utils';
+import { isPasswordTooLong } from '@/lib/password';
 import { customInstance } from '@/api/mutator';
 import {
     registerUserApiRegisterPost,
@@ -35,6 +37,19 @@ import {
 import { ApiError } from '@/api/client';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { UserCreate } from '@/api/model';
+
+function passwordProblem(password: string, confirmation: string, t: TFunction): string | null {
+    if (password !== confirmation) {
+        return t('auth.register.errors.password_mismatch', 'Passwords do not match');
+    }
+    if (isPasswordTooLong(password)) {
+        return t(
+            'auth.password_too_long',
+            'This password is too long: 72 characters at most, fewer with accents or emoji.'
+        );
+    }
+    return null;
+}
 
 const RegistrationPage = () => {
     const { t } = useTranslation();
@@ -89,6 +104,7 @@ const RegistrationPage = () => {
     });
     const joinStatus = joinMutation.error instanceof ApiError ? joinMutation.error.status : null;
 
+    const refusal = resolveApiErrorKey(verifyError ?? joinMutation.error ?? undefined);
     const isAccountInvite = !!invite && invite.project_id === null;
 
     useEffect(() => {
@@ -99,8 +115,9 @@ const RegistrationPage = () => {
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (password !== confirmPassword) {
-            toast.error(t('auth.register.errors.password_mismatch', 'Passwords do not match'));
+        const problem = passwordProblem(password, confirmPassword, t);
+        if (problem) {
+            toast.error(problem);
             return;
         }
 
@@ -164,7 +181,9 @@ const RegistrationPage = () => {
                         <CardTitle className="text-red-600 font-black">
                             {t('auth.register.invalid_title')}
                         </CardTitle>
-                        <CardDescription>{t('auth.register.invalid_desc')}</CardDescription>
+                        <CardDescription>
+                            {t(refusal.key ?? 'auth.register.invalid_desc')}
+                        </CardDescription>
                     </CardHeader>
                     <CardFooter>
                         <Button variant="outline" className="w-full" onClick={() => navigate('/')}>

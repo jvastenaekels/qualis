@@ -9,6 +9,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test-utils/test-utils';
 import RegistrationPage from './RegistrationPage';
+import { toast } from 'sonner';
 
 vi.mock('@/api/mutator', () => ({
     customInstance: vi.fn(),
@@ -59,17 +60,15 @@ const mockInvite = (invite: typeof PROJECT_INVITE | typeof ACCOUNT_INVITE) => {
 const renderPage = () =>
     renderWithProviders(<RegistrationPage />, { initialEntries: ['/register?token=tok'] });
 
-const fillAndSubmit = async (fullName?: string) => {
+const fillAndSubmit = async (fullName?: string, chosen = 'pw12345678') => {
     const password = await screen.findByLabelText('Choose password');
     if (fullName !== undefined) {
         fireEvent.change(screen.getByLabelText('Full name (optional)'), {
             target: { value: fullName },
         });
     }
-    fireEvent.change(password, { target: { value: 'pw12345678' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), {
-        target: { value: 'pw12345678' },
-    });
+    fireEvent.change(password, { target: { value: chosen } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: chosen } });
     fireEvent.click(screen.getByRole('button', { name: /complete registration/i }));
 };
 
@@ -133,6 +132,23 @@ describe('RegistrationPage', () => {
         await waitFor(() => expect(registerBody()).toBeDefined());
         // undefined is dropped by JSON.stringify, so the field is absent on the wire
         expect(registerBody()?.full_name).toBeUndefined();
+    });
+
+    it('says that the project of the invitation is gone', async () => {
+        mockedCustomInstance.mockRejectedValue(new ApiError(400, 'invitation_project_deleted'));
+        renderPage();
+        expect(
+            await screen.findByText(/the project of this invitation no longer exists/i)
+        ).toBeInTheDocument();
+    });
+
+    it('says that a password is too long instead of sending it', async () => {
+        const said = vi.spyOn(toast, 'error').mockImplementation(() => 'id');
+        mockInvite(PROJECT_INVITE);
+        renderPage();
+        await fillAndSubmit(undefined, 'é'.repeat(37));
+        expect(said).toHaveBeenCalledWith(expect.stringMatching(/this password is too long/i));
+        expect(mockedRegister).not.toHaveBeenCalled();
     });
 
     describe('existing account', () => {

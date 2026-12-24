@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import type { MemoCommentRead, MemoEntryRead } from '@/api/model';
+import type { MemoCommentRead, MemoEntryRead, MemoEntryUpdate } from '@/api/model';
+import { savedMeanwhile } from '@/hooks/admin/useMemoSection';
 import { CommentThread } from './CommentThread';
 
 interface ProjectMemberLite {
@@ -16,12 +18,86 @@ interface Props {
     currentUserId: number;
     members: ProjectMemberLite[];
     showResolved: boolean;
-    onEditEntry: (id: number, patch: { title?: string; body?: string }) => Promise<unknown>;
+    onEditEntry: (id: number, patch: MemoEntryUpdate) => Promise<unknown>;
     onDeleteEntry: (id: number) => Promise<void>;
     onPostComment: (entryId: number, body: string, mentions: number[]) => Promise<unknown>;
     onEditComment: (commentId: number, body: string) => Promise<unknown>;
     onDeleteComment: (commentId: number) => Promise<void>;
     onToggleResolve: (comment: MemoCommentRead) => Promise<void>;
+}
+
+interface EditorProps {
+    entry: MemoEntryRead;
+    onSave: Props['onEditEntry'];
+    onClose: () => void;
+}
+
+function EntryEditor({ entry, onSave, onClose }: EditorProps) {
+    const { t } = useTranslation();
+    const [title, setTitle] = useState(entry.title);
+    const [body, setBody] = useState(entry.body);
+    // The last version this person has seen: saving replaces that one, never another.
+    const [seen, setSeen] = useState(entry);
+    const [overtaken, setOvertaken] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            await onSave(entry.id, { title, body, expected_updated_at: seen.updated_at });
+            onClose();
+        } catch (error) {
+            const theirs = savedMeanwhile(error);
+            if (theirs) {
+                setSeen(theirs);
+                setOvertaken(true);
+            } else {
+                toast.error(t('admin.memo.save_error', 'Could not save memo. Try again.'));
+            }
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="space-y-2">
+            <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                aria-label={t('admin.memo.entry_title_aria', 'Section title')}
+                className="w-full text-sm font-bold rounded-md border px-2 py-1"
+            />
+            <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                rows={4}
+                aria-label={t('admin.memo.entry_body_aria', 'Entry body')}
+                className="w-full text-sm rounded-md border px-2 py-1"
+            />
+            {overtaken && (
+                <div
+                    role="alert"
+                    className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900 space-y-1"
+                >
+                    <p>
+                        {t(
+                            'admin.memo.changed_elsewhere',
+                            'Someone else saved this entry while you were writing. Your text is still above. Save replaces the version below, Cancel keeps it.'
+                        )}
+                    </p>
+                    <p className="font-bold">{seen.title}</p>
+                    <p className="whitespace-pre-wrap">{seen.body}</p>
+                </div>
+            )}
+            <div className="flex justify-end gap-2">
+                <Button size="sm" variant="ghost" onClick={onClose}>
+                    {t('admin.memo.cancel', 'Cancel')}
+                </Button>
+                <Button size="sm" onClick={save} disabled={saving}>
+                    {t('admin.memo.save', 'Save')}
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 export function MemoEntry({
@@ -40,8 +116,6 @@ export function MemoEntry({
 }: Props) {
     const { t } = useTranslation();
     const [editing, setEditing] = useState(false);
-    const [title, setTitle] = useState(entry.title);
-    const [body, setBody] = useState(entry.body);
     const [showThread, setShowThread] = useState(false);
 
     const visibleCommentCount = entry.comments.filter(
@@ -52,35 +126,11 @@ export function MemoEntry({
         <div className="border rounded-xl bg-white">
             <div className="p-3 border-b">
                 {editing ? (
-                    <div className="space-y-2">
-                        <input
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            aria-label={t('admin.memo.entry_title_aria', 'Section title')}
-                            className="w-full text-sm font-bold rounded-md border px-2 py-1"
-                        />
-                        <textarea
-                            value={body}
-                            onChange={(e) => setBody(e.target.value)}
-                            rows={4}
-                            aria-label={t('admin.memo.entry_body_aria', 'Entry body')}
-                            className="w-full text-sm rounded-md border px-2 py-1"
-                        />
-                        <div className="flex justify-end gap-2">
-                            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-                                {t('admin.memo.cancel', 'Cancel')}
-                            </Button>
-                            <Button
-                                size="sm"
-                                onClick={async () => {
-                                    await onEditEntry(entry.id, { title, body });
-                                    setEditing(false);
-                                }}
-                            >
-                                {t('admin.memo.save', 'Save')}
-                            </Button>
-                        </div>
-                    </div>
+                    <EntryEditor
+                        entry={entry}
+                        onSave={onEditEntry}
+                        onClose={() => setEditing(false)}
+                    />
                 ) : (
                     <div>
                         <div className="flex items-baseline justify-between">

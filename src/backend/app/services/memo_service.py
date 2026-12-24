@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.exceptions import ConflictError
 from app.models import MemoComment, MemoEntry, MemoParentType
 from app.schemas.memos import MemoRead, MemoTemplate
 
@@ -273,12 +274,18 @@ class MemoService:
         title: str | None = None,
         body: str | None = None,
         position: int | None = None,
+        expected_updated_at: datetime | None = None,
     ) -> MemoEntry:
-        entry = await db.get(MemoEntry, entry_id)
+        # Locked, and re-read: the caller already holds a copy from before the lock.
+        entry = await db.get(
+            MemoEntry, entry_id, with_for_update=True, populate_existing=True
+        )
         if entry is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Memo entry not found"
             )
+        if expected_updated_at is not None and entry.updated_at != expected_updated_at:
+            raise ConflictError("memo_entry_changed")
         if title is not None:
             entry.title = title
         if body is not None:

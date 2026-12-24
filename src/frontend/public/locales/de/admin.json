@@ -957,8 +957,7 @@
             "to_open": "Zum Öffnen",
             "active": "Aktiv",
             "link_copied": "Studienlink kopiert!",
-            "logged_out": "Erfolgreich abgemeldet",
-            "switched_project": "Zu {{name}} gewechselt"
+            "logged_out": "Erfolgreich abgemeldet"
         },
         "dashboard": {
             "title": "Dashboard",

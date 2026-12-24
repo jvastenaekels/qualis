@@ -8,6 +8,8 @@ import { renderWithProviders, screen, within } from '@/test-utils/test-utils';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ProjectMembersPage from './ProjectMembersPage';
+import { toast } from 'sonner';
+import { ApiError } from '@/api/client';
 import { useAuthStore } from '@/store/useAuthStore';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -209,5 +211,18 @@ describe('ProjectMembersPage invite modal accessible names (Task 6.7b)', () => {
         expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://example.com/join/abc');
         expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+    });
+
+    it('leaves a refusal the API client already showed to that one message', async () => {
+        const user = userEvent.setup();
+        createInvitation.mockRejectedValueOnce(new ApiError(409, 'already_member', 'error'));
+        renderWithProviders(<ProjectMembersPage />);
+
+        await user.click(await screen.findByRole('button', { name: /invite member/i }));
+        await user.type(screen.getByLabelText(/email/i), 'ada@x.io');
+        await user.click(screen.getByRole('button', { name: /send|invite|create/i }));
+
+        expect(createInvitation).toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
     });
 });

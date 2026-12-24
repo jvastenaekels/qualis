@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, EmailStr, Field
 
+from .common import NewPassword
+
 
 class Token(BaseModel):
     """Schema for returning an access token or 2FA requirement.
@@ -62,4 +64,4 @@ class PasswordResetConfirm(BaseModel):
     """Schema for confirming a password reset via email-link JWT."""
 
     token: str
-    new_password: str = Field(min_length=8)
+    new_password: NewPassword = Field(min_length=8)

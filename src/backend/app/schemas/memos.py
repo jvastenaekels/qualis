@@ -54,6 +54,8 @@ class MemoEntryUpdate(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=200)
     body: str | None = Field(None, max_length=10000)
     position: int | None = None
+    # `updated_at` of the version being edited. Absent: no check (older pages).
+    expected_updated_at: datetime | None = None
 
 
 class MemoEntryRead(BaseModel):

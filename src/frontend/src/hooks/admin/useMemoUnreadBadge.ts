@@ -9,10 +9,11 @@ import {
     getConcourseMemoUnreadApiAdminConcoursesCidMemoUnreadGet,
     getStudyMemoUnreadApiAdminStudiesSidMemoUnreadGet,
 } from '@/api/generated';
-import { getLastSeen } from '@/components/admin/memo/memoLastSeen';
+import { getLastSeen, MEMO_SEEN_EVENT } from '@/components/admin/memo/memoLastSeen';
 
 /**
- * Fetches the number of unread memo comments for the given parent on mount.
+ * Fetches the number of unread memo comments for the given parent on mount;
+ * back to 0 once the memo is shown.
  *
  * "Unread" = comments newer than the last time the current user expanded the
  * memo accordion, authored by someone other than the current user, and not
@@ -48,8 +49,16 @@ export function useMemoUnreadBadge(
                 // Silent — badge is non-critical UX.
             });
 
+        // A count still on its way was asked before the memo was shown: drop it too.
+        const clear = () => {
+            cancelled = true;
+            setCount(0);
+        };
+        window.addEventListener(MEMO_SEEN_EVENT, clear);
+
         return () => {
             cancelled = true;
+            window.removeEventListener(MEMO_SEEN_EVENT, clear);
         };
     }, [parentType, parentId, currentUserId]);
 

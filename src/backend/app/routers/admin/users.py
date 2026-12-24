@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.config import settings
 from ...database import get_db
-from ...dependencies import PaginationParams, check_superuser
+from ...dependencies import PaginationParams, check_superuser, user_by_email
 from ...limiter import limiter
 from ...models import User
 from ...schemas.common import PaginatedResponse
@@ -82,12 +82,10 @@ async def create_account_invitation(
     No project is attached and no password is set: the invitee chooses it
     on /register. The e-mail goes out only when SMTP is configured; the
     link is always returned so the superuser can hand it over directly.
-    Declared before the ``/{user_id}`` routes. Exact-match ``user_by_email``
-    would miss ``A@X.FI`` against ``a@x.fi``, so the lookup folds case here.
+    Declared before the ``/{user_id}`` routes.
     """
     email = str(invitation_in.email).lower()
-    existing = await db.execute(select(User.id).where(func.lower(User.email) == email))
-    if existing.first() is not None:
+    if await user_by_email(db, email) is not None:
         raise HTTPException(status_code=409, detail="email_already_registered")
 
     # Keep scripts/cleanup_consumed_email_tokens.py retention at or above this

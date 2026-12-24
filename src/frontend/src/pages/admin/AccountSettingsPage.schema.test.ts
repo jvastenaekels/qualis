@@ -50,6 +50,14 @@ describe('AccountSettingsPage zod schemas', () => {
             }
         });
 
+        it('rejects a new_password over the 72 bytes the server reads', () => {
+            const result = schema.safeParse({
+                current_password: 'old-secret',
+                new_password: 'é'.repeat(37),
+            });
+            expect(result.success).toBe(false);
+        });
+
         it('rejects a new_password shorter than 8 characters', () => {
             const result = schema.safeParse({
                 current_password: 'oldpass',

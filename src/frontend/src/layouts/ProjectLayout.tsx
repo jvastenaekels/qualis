@@ -4,6 +4,7 @@
  * Licensed under the GNU Affero General Public License v3.0 or later.
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Outlet, useParams, Navigate } from 'react-router-dom';
 import { useGetProjectApiAdminProjectsSlugGet } from '@/api/generated';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,16 +14,21 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useAdminStore } from '@/store/useAdminStore';
 
+/** Everything the server answers for "the current project", named in a header and not in the key. */
+const PROJECT_KEYS = /^\/api\/admin\/(studies|concourses)/;
+
 /**
  * ProjectLayout
  *
  * Fetches and validates project context based on URL slug.
- * Provides project data to all nested routes via context.
+ * Provides project data to all nested routes via context, and draws them only once that
+ * project is the current one: their requests would otherwise be made for the previous one.
  */
 export default function ProjectLayout() {
     const { projectSlug } = useParams<{ projectSlug: string }>();
-    const { setCurrentProject } = useAuthStore();
+    const { currentProject, setCurrentProject } = useAuthStore();
     const { setActiveProject } = useAdminStore();
+    const queryClient = useQueryClient();
 
     const {
         data: project,
@@ -37,14 +43,19 @@ export default function ProjectLayout() {
     // Sync store state when project is fetched
     useEffect(() => {
         if (project) {
+            if (useAuthStore.getState().currentProject?.id !== project.id) {
+                queryClient.removeQueries({
+                    predicate: ({ queryKey }) => PROJECT_KEYS.test(String(queryKey[0])),
+                });
+            }
             // biome-ignore lint/suspicious/noExplicitAny: casting for store compatibility
             setCurrentProject(project as any);
             setActiveProject(project.id);
         }
-    }, [project, setCurrentProject, setActiveProject]);
+    }, [project, queryClient, setCurrentProject, setActiveProject]);
 
     // Loading state
-    if (isLoading) {
+    if (isLoading || (project && currentProject?.id !== project.id)) {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <Skeleton className="h-[600px] w-full max-w-5xl" />

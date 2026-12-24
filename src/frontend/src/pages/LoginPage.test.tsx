@@ -8,6 +8,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test-utils/test-utils';
 import LoginPage from './LoginPage';
+import { toast } from 'sonner';
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock('@/api/mutator', () => ({
     customInstance: vi.fn(),
@@ -20,6 +23,7 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 }));
 
 import { customInstance } from '@/api/mutator';
+import { ApiError } from '@/api/client';
 
 const mockedCustomInstance = vi.mocked(customInstance);
 
@@ -86,6 +90,21 @@ describe('LoginPage', () => {
         expect(passwordInput).not.toHaveAttribute('placeholder', '••••••••');
         // Positive: the empty field genuinely looks empty.
         expect(passwordInput.placeholder).toBe('');
+    });
+
+    it.each([
+        ['account_inactive', /this account is deactivated/i],
+        ['email_not_verified', /confirm your email address first/i],
+    ])('says in words why the server refused: %s', async (code, words) => {
+        mockedCustomInstance.mockRejectedValueOnce(new ApiError(403, code, 'error'));
+        renderWithProviders(<LoginPage />);
+        fireEvent.change(screen.getByPlaceholderText(/name@example\.com/i), {
+            target: { value: 'a@b.io' },
+        });
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw12345678' } });
+        fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(words)));
     });
 
     describe('redirect after login', () => {

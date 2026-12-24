@@ -957,8 +957,7 @@
             "to_open": "Per aprire",
             "active": "Attivo",
             "link_copied": "Link dello studio copiato!",
-            "logged_out": "Disconnessione effettuata con successo",
-            "switched_project": "Passato a {{name}}"
+            "logged_out": "Disconnessione effettuata con successo"
         },
         "dashboard": {
             "title": "Dashboard",

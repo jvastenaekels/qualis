@@ -11,6 +11,8 @@
             "welcome_back": "Welcome back!",
             "error_401": "Invalid email or password",
             "error_generic": "Something went wrong. Please try again.",
+            "account_inactive": "This account is deactivated. Contact your administrator.",
+            "email_not_verified": "Confirm your email address first: open the link we sent you.",
             "reason_session_expired": "Your session has expired. Please sign in again.",
             "reason_auth_required": "Please sign in to continue.",
             "forgot_password_link": "Forgot password?",
@@ -47,6 +49,7 @@
                 "missing_token": "No token in the URL."
             }
         },
+        "password_too_long": "This password is too long: 72 characters at most, fewer with accents or emoji.",
         "password_reset": {
             "request_title": "Reset your password",
             "request_body": "Enter your email and we'll send a reset link.",
@@ -100,6 +103,7 @@
             "success_hint": "You can now log in to the administrative dashboard to begin collaborating.",
             "invalid_title": "Invalid invitation",
             "invalid_desc": "This invitation link is invalid or has expired.",
+            "project_deleted": "The project of this invitation no longer exists.",
             "missing_token_title": "Missing token",
             "missing_token_desc": "This page requires a valid invitation token. Please check the link you received.",
             "verifying": "Verifying your invitation...",
@@ -140,6 +144,7 @@
             "summary_filled_one": "{{n}} entry · click to view",
             "summary_filled_other": "{{n}} entries · click to view",
             "summary_unread": "{{n}} unread",
+            "changed_elsewhere": "Someone else saved this entry while you were writing. Your text is still above. Save replaces the version below, Cancel keeps it.",
             "add_entry": "Add entry",
             "export": "Export",
             "insert_template": "Insert from template",
@@ -980,8 +985,7 @@
             "to_open": "To open",
             "active": "Active",
             "link_copied": "Study link copied!",
-            "logged_out": "Logged out successfully",
-            "switched_project": "Switched to {{name}}"
+            "logged_out": "Logged out successfully"
         },
         "dashboard": {
             "title": "Dashboard",
@@ -2148,6 +2152,7 @@
                     },
                     "coming_soon": "Coming soon",
                     "invite_modal": {
+                        "already_member": "This person is already in the project. Change their role in the members list.",
                         "title": "Invite member",
                         "email_label": "Member email",
                         "role_label": "Assigned role",
