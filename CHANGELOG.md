@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.4](https://github.com/jvastenaekels/qualis/compare/v0.8.3...v0.8.4) (2026-12-24)
+
+
+### Bug fixes
+
+* **accounts:** a session stays on its own account, a new project on its own lists ([b6f6aea](https://github.com/jvastenaekels/qualis/commit/b6f6aea2cea3fe0ca7646047c826a1e22e64e29d))
+* **auth:** clear refusals, one-time codes used once ([663e889](https://github.com/jvastenaekels/qualis/commit/663e88938dac700fadf09cf1e5d9547f75e9a2eb))
+* **auth:** find an account whatever the case of its address ([4234cd4](https://github.com/jvastenaekels/qualis/commit/4234cd45efaab329f9fd60cacf9e98ebf7b54afd))
+* **concourse:** add a language, and sync without erasing translations ([564e13e](https://github.com/jvastenaekels/qualis/commit/564e13eededfd854d8312d0f867efa59dc85ab89))
+* **designer:** close the paths that still lost or mixed up texts ([b9e0760](https://github.com/jvastenaekels/qualis/commit/b9e0760d613d6d4d667f1a9dfe52e8d1549d2904))
+* **designer:** give back unsaved work after an expired session ([3002f6f](https://github.com/jvastenaekels/qualis/commit/3002f6f633cf56f72260e82f924e139c3fdbd806))
+* **designer:** never save an old draft over someone else's work ([db7ff05](https://github.com/jvastenaekels/qualis/commit/db7ff0509ed460ba4be7e0d6f4bf24aa84d544c6))
+* **designer:** removing a language no longer destroys its texts ([c95a994](https://github.com/jvastenaekels/qualis/commit/c95a99477050fa46ec48d329075c6c4e19f4d4b3))
+* **memo:** no silent overwrite, full-name mentions, a badge that clears ([fae7e6c](https://github.com/jvastenaekels/qualis/commit/fae7e6c17505b7ca0274fa0d50963a6e07f98073))
+* **projects:** invitations and roles say what really happened ([3afaff4](https://github.com/jvastenaekels/qualis/commit/3afaff4a392387647fb3fdb50113accbab0d599d))
+* **projects:** pages wait for their own project ([f6aca81](https://github.com/jvastenaekels/qualis/commit/f6aca81f76850f2635edc200c7294a14f87bb031))
+* **studies:** statements and questions keep the researcher's order ([3895bd2](https://github.com/jvastenaekels/qualis/commit/3895bd24636275ced9be3bcd33b6e1d8ccfc2088))
+
 ## [0.8.3](https://github.com/jvastenaekels/qualis/compare/v0.8.2...v0.8.3) (2026-12-23)
 
 
